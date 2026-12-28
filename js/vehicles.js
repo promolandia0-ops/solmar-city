@@ -8,7 +8,7 @@
 // ============================================================================
 (function () {
   const G = window.G, T = G.T, list = [];
-  const MAXC = 170, NTRAF = 34, NPARK = 40, NWORLD = 14;
+  const MAXC = 178, NTRAF = 34, NPARK = 40, NWORLD = 14;
   let IB, IG, IL, IW, IH, CG, RM = null, INFO = null;
   // class numbers: 0 sedan 1 SUV 2 hatch 3 supercar 4 GT 5 muscle 6 jeep 7 pickup 8 lowrider 9 van 10 taxi 11 old sedan
   const MIX = { //  sed suv hat sup  gt mus jeep pick low van taxi old
@@ -41,7 +41,7 @@
   // a car that was just re-placed out of sight becomes whatever drives / parks in that district
   function retype(v, w) {
     if (v.kind !== 'car' || v.cop || v.service || v.keep || v === G.lastCar) return; if (v.hp != null && (v.burnt || v.hp < v.hpMax || v.det || v.dents) && G.Veh.repair) G.Veh.repair(v);
-    v.origCol = null; v.prevColor = null; v.tuned = 0; v.acc = undefined; v.acc0 = undefined; setType(v, pickType(w || mixAt(v.x, v.z), Math.random()));
+    v.origCol = null; v.prevColor = null; v.tuned = 0; if (G.Garagem) G.Garagem.limpa(v); v.acc = undefined; v.acc0 = undefined; setType(v, pickType(w || mixAt(v.x, v.z), Math.random()));
   }
 
   function buildGeo() {
@@ -76,6 +76,7 @@
     if (G.Veh) G.Veh.inst = { IB, IG, IL, IW, IH };
   }
   let nCars = 0;
+  const RT = new Int8Array(MAXC).fill(-1); // wheels bought at the workshop (another class's wheel, scaled)
   const near = new Uint8Array(MAXC), NEARD = 38 * 38, FARD = 43 * 43;
   function compact() {
     if (!RM) return; const c = G.camera.position, mB = IB.instanceMatrix.array, mG = IG.instanceMatrix.array, mL = IL.instanceMatrix.array, mH = IH.instanceMatrix.array, mW = IW.instanceMatrix.array, col = IB.instanceColor.array, ty = G.CarGeo.aType.array;
@@ -90,7 +91,7 @@
         const s = b ? mB : g ? mG : mL, dx = s[o + 12] - c.x, dy = s[o + 13] - c.y, dz = s[o + 14] - c.z, d2 = dx * dx + dy * dy + dz * dz;
         if (pass === 0) near[k] = d2 < (near[k] ? FARD : NEARD) && nb.n < 60 ? 1 : 0;
         if (near[k] && pass) continue; if (near[k]) { const t = ty[k]; if (b) tnt(nb, put(nb, mB, o, t), k); if (g && ng.n < 60) put(ng, mG, o, t); if (on(mL, o) && nl.n < 60) put(nl, mL, o, t);
-          for (let w = 0; w < 4; w++) if (on(mW, (k * 4 + w) * 16) && nw.n < 240) put(nw, mW, (k * 4 + w) * 16, t); }
+          for (let w = 0; w < 4; w++) if (on(mW, (k * 4 + w) * 16) && nw.n < 240) put(nw, mW, (k * 4 + w) * 16, RT[k] >= 0 ? RT[k] : t); }
         else if ((d2 < 9000) === (pass === 0) && b) { tnt(fb, put(fb, mB, o, ty[k]), k); if (on(mL, o)) put(fl, mL, o, ty[k]); }
         if (night && pass === 0 && on(mH, o)) put(gl, mH, o, 0);
         if (pass === 0 && d2 < 14400) { const I = INFO[ty[k]], n = ao.n++, D = ao.instanceMatrix.array, q = n * 16; for (let i = 0; i < 16; i++) D[q + i] = s[o + i]; for (let i = 0; i < 3; i++) { D[q + i] *= I.hw; D[q + 8 + i] *= I.hl; D[q + 12 + i] += s[o + 4 + i] * 0.035; } }
@@ -254,7 +255,7 @@
         if (o.mode === 'traffic' && -vn > 2.5) { o.loco = Math.min(1.8, 0.5 - vn * 0.07); o.locS = Math.random() < 0.5 ? -1 : 1; }
         if (o.mode === 'traffic' && -vn > 2.5) { o.mode = 'parked'; o.touched = true; o.air = 0; o.pg = G.smoothGround(o.x, o.z); o.y = Math.max(o.y, 0); }
         o.touched = true;
-        if (v.mode === 'player' && -vn > 3) { G.sfx.play('crash', Math.min(1, -vn / 20)); G.shake(Math.min(0.8, -vn / 25)); if (G.crime) G.crime(o.mode === 'police' || o.cop ? 1 : 0.34, o.mode === 'police' || o.cop ? 'ramcop' : 'crash'); }
+        if (v.mode === 'player' && -vn > 3) { G.sfx.play('crash', Math.min(1, -vn / 20)); G.shake(Math.min(0.8, -vn / 25)); if (G.crime && !o.corrida) G.crime(o.mode === 'police' || o.cop ? 1 : 0.34, o.mode === 'police' || o.cop ? 'ramcop' : 'crash'); }
       }
     }
   }
@@ -369,9 +370,9 @@
     const I = INFO[v.type], gy = v.sc[1]; v.wrot += v.vf * dt / I.rw;
     if (v.mode === 'traffic') E.set(0, v.h, 0, 'YXZ'); else E.set(v.slopeP || 0, v.h, v.slopeR || 0, 'YXZ'); Q.setFromEuler(E); const base = MBase.compose(V.set(v.x, v.y - (v.droop || 0), v.z), Q, Sv.set(1, 1, 1));
     for (let w = 0; w < 4; w++) {
-      if (far) { IW.setMatrixAt(k * 4 + w, ZERO); continue; }
-      const rt = w & 1; E.set(rt ? -v.wrot : v.wrot, (w < 2 ? (v.mode === 'police' || v.mode === 'npc' ? -v.steer : v.steer) : 0) + (rt ? Math.PI : 0), 0, 'YXZ'); Q.setFromEuler(E);
-      Mw.compose(V.set((rt ? -1 : 1) * (w < 2 ? I.wx : I.wxr) * v.sc[0], I.rw * gy, I.ax[w >> 1] * v.sc[2]), Q, Sv.set(1, gy, gy));
+      if (far) { IW.setMatrixAt(k * 4 + w, ZERO); continue; } if (!w) RT[k] = v.rodaT >= 0 ? v.rodaT : -1;
+      const rt = w & 1; E.set(rt ? -v.wrot : v.wrot, (w < 2 ? ((v.mode === 'police' || v.mode === 'npc') && !v.pilot ? -v.steer : v.steer) : 0) + (rt ? Math.PI : 0), 0, 'YXZ'); Q.setFromEuler(E);
+      Mw.compose(V.set((rt ? -1 : 1) * (w < 2 ? I.wx : I.wxr) * v.sc[0], I.rw * gy, I.ax[w >> 1] * v.sc[2]), Q, v.rodaT >= 0 ? Sv.set(1, I.rw / INFO[v.rodaT].rw * gy, I.rw / INFO[v.rodaT].rw * gy) : Sv.set(1, gy, gy));
       IW.setMatrixAt(k * 4 + w, M.multiplyMatrices(base, Mw));
     }
   }
@@ -409,7 +410,7 @@
         } else if (v.mode === 'police') {
           const c = G.policeDrive ? G.policeDrive(v, dt) : [0, 0, false, false]; physics(v, dt, c[0], c[1], c[2], c[3]);
         } else if (v.mode === 'traffic') {
-          if (G.CFG && G.CFG.cars < 1) { if ((v.k * 7) % 20 >= G.CFG.cars * 20) { v.hidden = v.cfgOff = true; draw(v, dt); continue; } } if (v.cfgOff) { v.cfgOff = false; v.hidden = false; }
+          const cf = (G.CFG ? G.CFG.cars : 1) * (G.raceOn ? 0.4 : 1); if (cf < 1) { if ((v.k * 7) % 20 >= cf * 20) { v.hidden = v.cfgOff = true; draw(v, dt); continue; } } if (v.cfgOff) { v.cfgOff = false; v.hidden = false; }
           if (G.Traffic && G.Traffic.step) { G.Traffic.step(v, dt, t, recycle); draw(v, dt); continue; } // [TRANSITO] traffic AI lives in traffic2.js
           const sg = v.seg; v.stun = Math.max(0, v.stun - dt);
           let want = v.stun > 0 ? 0 : sg.type === 'C' ? 7.5 : sg.type === 'R' ? 16 : sg.type === 'W' ? (sg.r.type === 'hwy' ? 25 : sg.r.type === 'dirt' ? 9 : 16) : 13.5;
@@ -432,7 +433,7 @@
           else if (Math.abs(v.vx) + Math.abs(v.vz) > 0.05 || v.air > 0 || v.spin) physics(v, dt, 0, 0, true, false);
           if (recycle && v.kind === 'car') {
             const d = Math.hypot(v.x - P.x, v.z - P.z);
-            if (v.frota) { /* frota.js keeps it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax || v.dents)) G.Veh.repair(v); settle(v); } }
+            if (v.frota || v.meu) { /* frota.js / garagem.js keep it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax || v.dents)) G.Veh.repair(v); settle(v); } }
             else if (v.hidden || d > 360) {
               // keep the street busy: far parked cars become new traffic or new parked cars near the player
               const nT = list.filter((o) => o.mode === 'traffic').length;

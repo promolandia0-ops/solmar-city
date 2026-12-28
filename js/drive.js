@@ -56,7 +56,7 @@
     const fx = Math.sin(v.h), fz = Math.cos(v.h); let vx = v.vx * fx + v.vz * fz, vy = -(v.vx * -fz + v.vz * fx);
     if (v.spin) { s.r += v.spin * 0.5; v.spin *= 0.4; }
     if ((s.sT -= dt) < 0) { s.sT = 0.08; s.surf = D.surface(v.x, v.z); }
-    const wet = G.WK ? G.WK.wet || 0 : 0, mu = K.mu * (1 + (K.df || 0) * (v.vx * v.vx + v.vz * v.vz)) * s.surf[0] * (loose ? K.lg : 1) * (1 - (loose ? 0.3 : 0.2) * wet) * (v.grip || 1) * (s.ld > 0 ? 0.8 : 1) * (aid === 0 ? 1.36 : aid === 1 ? 1.26 : 1), sp = Math.abs(vx); // the aids also give racing-game grip
+    const wet = G.WK ? G.WK.wet || 0 : 0, mu = K.mu * (1 + (K.df || 0) * (v.vx * v.vx + v.vz * v.vz)) * s.surf[0] * (loose ? K.lg * (1 + (v.alt || 0) * 1.6) : 1 - (v.alt || 0) * 0.35) * (1 - (loose ? 0.3 : 0.2) * wet) * (v.grip || 1) * (s.ld > 0 ? 0.8 : 1) * (aid === 0 ? 1.36 : aid === 1 ? 1.26 : 1), sp = Math.abs(vx); // the aids also give racing-game grip
     // ---- steering: speed-limited angle, quick return, assist steers into a slide
     // the wheel is wound on progressively (thumb buttons are 0/1): quick in town, calmer at speed, quicker still to straighten or counter-steer
     const sens = v.pilot ? 1.4 : S.steer || 1; s.ld = Math.max(0, (s.ld || 0) - dt); { const e = st - (s.st || 0), rel = Math.abs(st) < Math.abs(s.st || 0) || st * (s.st || 0) < 0, q = (rel ? 8.5 : 7 - 3.6 * Math.min(1, sp / 42)) * sens * dt; s.st = (s.st || 0) + cl(e, -q, q); }
@@ -93,7 +93,7 @@
     s.gz = (s.gz || 0) + (gas - (s.gz || 0)) * Math.min(1, dt * 3.5); s.hit = Math.max(0, (s.hit || 0) - dt); let dT = 0, dM = 0;
     if (aid < 2) {
       const u0 = -s.st, spd = Math.hypot(vx, vy);
-      if (!s.dr0 && vx > 8.5 && s.hit <= 0 && Math.abs(u0) > 0.3 && (hb || (vx > 15 && !gas && !brake && s.gz > 0.35 && Math.abs(u0) > 0.75 && Math.abs(s.ay) > 0.62 * mu * g0))) { s.dr0 = Math.sign(u0); s.dt = 0; s.ou = 0; s.dA = Math.max(0, -beta * s.dr0); }
+      if (!s.dr0 && vx > 8.5 && s.hit <= 0 && Math.abs(u0) > 0.3 && (hb || (!v.pilot && vx > 15 && !gas && !brake && s.gz > 0.35 && Math.abs(u0) > 0.75 && Math.abs(s.ay) > 0.62 * mu * g0))) { s.dr0 = Math.sign(u0); s.dt = 0; s.ou = 0; s.dA = Math.max(0, -beta * s.dr0); }
       if (s.dr0) {
         const D0 = s.dr0, u = u0 * D0, A0 = -beta * D0; s.dt += dt; s.ou = u < 0.12 && !hb ? s.ou + dt : 0; const out = s.ou > 0.16 || u < -0.2 || brake > 0.5 || s.of; if (out) s.of = 1;
         const want = out ? 0 : cl((hb ? 0.52 : 0.4) + 0.24 * u, 0.12, 0.8) * (0.86 + 0.28 * K.rear); s.dA += cl(want - s.dA, -dt * 2, dt * 2.4);

@@ -53,7 +53,7 @@
     hibisco: { r: 0.9, far: 'none', c: '#4f7d33', near(g) { crown(g, [[0, 0.65, 0, 0.8, 0.75], [-0.5, 0.5, 0.4, 0.55, 0.5]], 14, 0.8, 'broad', col('#4a7832'), ['flower', colF('#d8354f'), 0.35]); } },
   };
   // ---------------------------------------------------------------- placement
-  const DY = 96, tiles = new Map(), put = (sp, x, z, s, y) => { const k = Math.floor(x / DY) + ',' + Math.floor(z / DY); let t = tiles.get(k); if (!t) tiles.set(k, (t = { x: (Math.floor(x / DY) + 0.5) * DY, z: (Math.floor(z / DY) + 0.5) * DY, l: [] })); t.l.push([sp, x, y == null ? G.terrain(x, z) : y, z, s, rnd() * 6.283, rr(0.82, 1.16), SP[sp].far !== 'none' ? G.addCol(x - 0.28, x + 0.28, z - 0.28, z + 0.28, G.terrain(x, z) + 3, false) : null]); FL.n = (FL.n || 0) + 1; };
+  const DY = 96, tiles = new Map(), put = (sp, x, z, s, y) => { const k = Math.floor(x / DY) + ',' + Math.floor(z / DY); let t = tiles.get(k); if (!t) tiles.set(k, (t = { x: (Math.floor(x / DY) + 0.5) * DY, z: (Math.floor(z / DY) + 0.5) * DY, l: [] })); t.l.push([sp, x, y == null ? G.terrain(x, z) : y, z, s, rnd() * 6.283, rr(0.82, 1.16), SP[sp].far !== 'none' ? G.addCol(x - 0.28, x + 0.28, z - 0.28, z + 0.28, G.terrain(x, z) + 7, false) : sp === 'bananeira' ? G.addCol(x - 0.17, x + 0.17, z - 0.17, z + 0.17, G.terrain(x, z) + 2.2, false) : null]); FL.n = (FL.n || 0) + 1; };
   const free = (x, z, r) => { for (let a = -r; a <= r + 0.01; a += 2) for (let b = -r; b <= r + 0.01; b += 2) if (O.occAt(x + a, z + b)) return false; return true; };
   const pk = (w) => { let t = 0; for (const k in w) t += w[k]; t *= rnd(); for (const k in w) if ((t -= w[k]) <= 0) return k; return Object.keys(w)[0]; };
   const MIX = {
