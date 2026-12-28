@@ -1,6 +1,6 @@
 // ============================================================================
 // SOLMAR CITY — gps.js (owner: lead)
-// GPS like GTA: mark a destination on the big map ("MARCAR ROTA"), the route is
+// GPS: mark a destination on the big map ("MARCAR ROTA"), the route is
 // computed on the real road network (Solmar street grid + serra road + island
 // highways/roads, A*), drawn on the minimap and the big map, with a 3D beacon at
 // the destination. Clears itself when you arrive (or tap "LIMPAR ROTA").
@@ -30,21 +30,23 @@
     return prev;
   }
   function build() {
-    // Solmar street grid
-    const gi = [];
+    // Solmar street grid (old map only)
+    const gi = []; if (!(G.World && G.World.nova)) {
     for (let i = 0; i < G.NX; i++) { gi[i] = []; for (let j = 0; j < G.NZ; j++) gi[i][j] = addNode(G.X0 + i * G.S, G.Z0 + j * G.S); }
     for (let i = 0; i < G.NX; i++) for (let j = 0; j < G.NZ; j++) { if (i + 1 < G.NX) link(gi[i][j], gi[i + 1][j]); if (j + 1 < G.NZ) link(gi[i][j], gi[i][j + 1]); }
     // beach avenue along the promenade
     { let prev = gi[G.NX - 1][0]; for (let j = 1; j < G.NZ; j++) { link(prev, gi[G.NX - 1][j]); prev = gi[G.NX - 1][j]; } }
+    }
     if (G.ROAD) polyline(G.ROAD, 60);
     const ends = [];
-    if (G.World) for (const r of G.World.roads) { const P = r.P; polyline(P, G.World.nova ? 28 : 60); ends.push(P[0], P[P.length - 1]); }
+    if (G.World) for (const r of G.World.roads) { const P = r.P; if (G.World.nova && r.joints) { // a station every 28 m and exactly where another street arrives
+      const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = cum[cum.length - 1], n = Math.max(1, Math.round(L / 28)), S = Array.from({ length: n + 1 }, (_, i) => L * i / n).concat(r.joints.map((j) => j.s)).sort((a, b) => a - b); let prev = -1, i = 1; for (const v of S) { while (i < P.length - 1 && cum[i] < v) i++; const t = G.clamp((v - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), 0, 1), q = addNode(P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t); if (prev >= 0) link(prev, q); prev = q; } } else polyline(P, 60); ends.push(P[0], P[P.length - 1]); }
     // connect road ends / crossings to the nearest node of another chain (within 70 m)
     const n0 = nodes.length;
     for (let i = 0; i < n0; i++) {
       const [x, z] = nodes[i]; if (adj[i].length > 2) continue;
       let best = -1, bd = 70;
-      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const l = H.get((Math.floor(x / HC) + dx) * 100003 + Math.floor(z / HC) + dz); if (l) for (const k of l) { if (k === i || adj[i].some((e) => e[0] === k)) continue; const d = Math.hypot(nodes[k][0] - x, nodes[k][1] - z); if (d < bd && d > 0.5) { bd = d; best = k; } } }
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const l = H.get((Math.floor(x / HC) + dx) * 100003 + Math.floor(z / HC) + dz); if (l) for (const k of l) { if (k === i || adj[i].some((e) => e[0] === k)) continue; const d = Math.hypot(nodes[k][0] - x, nodes[k][1] - z); if (d < bd && d > 0.5) { let ok = true; if (G.World && G.World.nova) for (let m = 1; m < 6 && ok; m++) { const X = x + (nodes[k][0] - x) * m / 6, Z = z + (nodes[k][1] - z) * m / 6, q = G.roadAt(X, Z); ok = !!q && q.d < q.o.w / 2 + 2.5; } if (ok) { bd = d; best = k; } } } }
       if (best >= 0 && adj[i].length <= 1) link(i, best);
     }
   }
@@ -73,6 +75,8 @@
   GPS.set = (x, z, silent) => {
     const P = G.Player, o = P.vehicle || P, a = nearestNode(o.x, o.z, 2000), b = nearestNode(x, z, 2000);
     let path = a >= 0 && b >= 0 ? astar(a, b) : null;
+    // leave from (and arrive at) the point of the street beside you, not at the last corner behind
+    const passou = (p, A, B) => { const dx = B[0] - A[0], dz = B[1] - A[1]; return (p[0] - A[0]) * dx + (p[1] - A[1]) * dz > 0; }; if (path) { while (path.length > 1 && passou([o.x, o.z], path[0], path[1])) { const A = path[0], B = path[1], L2 = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2, t = ((o.x - A[0]) * (B[0] - A[0]) + (o.z - A[1]) * (B[1] - A[1])) / L2; if (t >= 1) { path.shift(); continue; } path[0] = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; break; } while (path.length > 1 && passou([x, z], path[path.length - 1], path[path.length - 2])) { const m = path.length - 1, A = path[m], B = path[m - 1], L2 = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2, t = ((x - A[0]) * (B[0] - A[0]) + (z - A[1]) * (B[1] - A[1])) / L2; if (t >= 1) { path.pop(); continue; } path[m] = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; break; } }
     path = path ? [[o.x, o.z], ...path, [x, z]] : [[o.x, o.z], [x, z]];
     GPS.route = path; GPS.dest = [x, z]; GPS.t = 0;
     beacon.position.set(x, G.ground(x, z), z); beacon.visible = true;

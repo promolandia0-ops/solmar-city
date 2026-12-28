@@ -24,6 +24,8 @@
     coxinha: { name: 'Coxinha', ico: '🍗', price: 7, kind: 'food', hp: 20 },
     pastel: { name: 'Pastel de Carne', ico: '🥟', price: 9, kind: 'food', hp: 25 },
     podrao: { name: 'Cachorro-Quente', ico: '🌭', price: 12, kind: 'food', hp: 35 },
+    pipoca: { name: 'Pipoca', ico: '🍿', price: 8, kind: 'food', hp: 15 },
+    xestadio: { name: 'X-Estádio', ico: '🍔', price: 18, kind: 'food', hp: 50 },
     xtudo: { name: 'X-Tudo', ico: '🍔', price: 22, kind: 'food', hp: 60 },
     acai: { name: 'Açaí 500ml', ico: '🍧', price: 18, kind: 'food', hp: 40, stam: 0.5 },
     pf: { name: 'Prato Feito', ico: '🍛', price: 25, kind: 'food', hp: 80 },
@@ -36,6 +38,7 @@
     conv: { title: 'Conveniência', items: ['raio', 'turbo', 'agua', 'refri', 'coxinha', 'cerveja', 'cigarro'] },
     bar: { title: 'Boteco', items: ['cerveja', 'caipirinha', 'cachaca', 'pastel', 'coxinha', 'pf', 'refri', 'cigarro'] },
     lanche: { title: 'Lanchonete', items: ['podrao', 'xtudo', 'pastel', 'acai', 'refri', 'agua', 'cafe'] },
+    estadio: { title: 'Barraca do Estádio', items: ['pipoca', 'podrao', 'xestadio', 'refri', 'agua', 'cerveja'] },
     metro: { title: 'Carrinho', items: ['agua', 'refri', 'coxinha', 'pastel', 'cafe', 'turbo'] },
     praia: { title: 'Barraca', items: ['coco', 'agua', 'refri', 'cerveja', 'caipirinha', 'acai', 'turbo'] },
   };
