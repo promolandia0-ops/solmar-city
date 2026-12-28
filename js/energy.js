@@ -43,6 +43,8 @@
     estadio: { title: 'Barraca do Estádio', items: ['pipoca', 'podrao', 'xestadio', 'refri', 'agua', 'cerveja'] },
     banca: { title: 'Banca de Jornal', items: ['jornal', 'chiclete', 'agua', 'refri', 'cigarro'] },
     pipoca: { title: 'Pipoqueiro', items: ['pipoca', 'refri', 'agua'] },
+    pf: { title: 'Lanchonete', items: ['pf', 'xtudo', 'podrao', 'pastel', 'coxinha', 'acai', 'refri', 'agua', 'cafe'] },
+    feira: { title: 'Feira', items: ['pastel', 'banana', 'maca', 'queijo', 'coco', 'suco'] },
     metro: { title: 'Carrinho', items: ['agua', 'refri', 'coxinha', 'pastel', 'cafe', 'turbo'] },
     praia: { title: 'Barraca', items: ['coco', 'agua', 'refri', 'cerveja', 'caipirinha', 'acai', 'turbo'] },
   };
@@ -51,9 +53,9 @@
   const saveBag = () => { try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch (e) {} };
   const effect = (it) => (it.kind === 'usar' ? 'usar / tirar' : it.kind === 'ler' ? 'as manchetes do dia' : it.kind === 'food' ? '+' + it.hp + ' vida' : it.kind === 'energy' ? 'energia ' + it.boost + ' s' : it.kind === 'drink' ? '+' + Math.round(it.stam * 100) + '% fôlego' : it.kind === 'alcohol' ? 'álcool' : '+' + it.hp + ' vida, relaxa');
   G.Food = {
-    ITEMS, MAX: MAXF, effect, count: (id) => bag[id] || 0, stam: () => stam,
-    add(id, n = 1) { if (!ITEMS[id] || (bag[id] || 0) + n > MAXF) return false; bag[id] = (bag[id] || 0) + n; saveBag(); return true; },
-    use(id) { if (!(bag[id] > 0)) return false; if (ITEMS[id].kind === 'usar' && id !== 'bola') { apply(ITEMS[id]); return true; } bag[id]--; if (!bag[id]) delete bag[id]; saveBag(); apply(ITEMS[id]); return true; },
+    ITEMS, MENUS, MAX: MAXF, effect, count: (id) => bag[id] || 0, stam: () => stam,
+    add(id, n = 1) { if (ITEMS[id] && ITEMS[id].inv) return G.Inv ? G.Inv.add(ITEMS[id].inv, n) : false; if (!ITEMS[id] || (bag[id] || 0) + n > MAXF) return false; bag[id] = (bag[id] || 0) + n; saveBag(); return true; },
+    use(id) { if (!(bag[id] > 0)) return false; if (ITEMS[id].kind === 'usar' && id !== 'bola' && !ITEMS[id].gasta) { apply(ITEMS[id]); return true; } bag[id]--; if (!bag[id]) delete bag[id]; saveBag(); apply(ITEMS[id]); return true; },
   };
   const DRINKS = Object.values(ITEMS).filter((i) => i.kind === 'energy');
   let stam = 1, boostT = 0, boostMul = 1, tired = false, ui, bar, icon, spots = [], cooler, near = null, menu = null, drunk = 0, smokeT = 0, smoke;

@@ -13,7 +13,7 @@
     ['loja0', 'Conveniência', 'C', -640, -240, 17, 15], ['loja1', 'Conveniência', 'C', -160, 720, 17, 15], ['loja2', 'Conveniência', 'C', 560, -560, 17, 15], ['loja3', 'Conveniência', 'C', -1500, 150, 17, 15], ['loja4', 'Conveniência', 'C', 1000, 640, 17, 15],
     ['oficina0', 'Oficina', 'O', 1000, 120, 22, 18], ['oficina1', 'Oficina', 'O', -900, 300, 22, 18], ['oficina2', 'Oficina', 'O', -700, -500, 22, 18],
     ['casa0', 'Casa à venda', 'H', -1050, 200, 20, 19], ['casa1', 'Casa à venda', 'H', -500, 640, 20, 19], ['casa2', 'Casa à venda', 'H', -1300, -100, 20, 19], ['casa3', 'Casa à venda', 'H', 640, 520, 20, 19], ['casa4', 'Casa à venda', 'H', -900, -480, 20, 19],
-    ['armas1', 'Loja de Armas', 'A', -500, 170, 14, 14], ['armas2', 'Loja de Armas', 'A', 850, 640, 14, 14], ['quartel1', 'Quartel', 'M', -1500, -930, 40, 30], ['banco', 'Banco Solmar', '$', -210, 670, 26, 24], ['farma0', 'Farmácia', '+', 300, -330, 15, 14], ['farma1', 'Drogaria', '+', -620, 210, 15, 14],
+    ['armas1', 'Loja de Armas', 'A', -500, 170, 14, 14], ['armas2', 'Loja de Armas', 'A', 850, 640, 14, 14], ['quartel1', 'Quartel', 'M', -1500, -930, 40, 30], ['banco', 'Banco Solmar', '$', -210, 670, 26, 24], ['farma0', 'Farmácia Solmar', '+', 300, -330, 15, 14], ['farma1', 'Drogaria Vida', '+', -620, 210, 15, 14],
   ];
   (G.obraHooks = G.obraHooks || []).push((O) => {
     const { Kit, M, models, addLot, rect, occ } = O, def = (id, w, d, fn, o = {}) => (models[id] = { id, w, d, kinds: '', fn, ...o });

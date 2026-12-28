@@ -315,11 +315,12 @@
     let best = null, bd = 1e9; for (const o of OFF) if (o.active && !o.dead && !o.inCar) { const d = Math.hypot(o.x - P.x, o.z - P.z); if (d < bd) { bd = d; best = o; } }
     for (const o of OFF) if (o.active && !o.dead && !o.inCar) o.st = o === best ? 'arrest' : 'cover';
   }
+  setTimeout(() => { if (G.Police) G.Police._prender = () => doBust(); }, 0);
   function doBust() {
     const P = G.Player;
     const fine = Math.min(5000, Math.round(G.money * 0.15)); G.money -= fine; G.refreshMoney && G.refreshMoney();
     busted.style.display = 'grid'; G.shake(0.3);
-    setTimeout(() => { busted.style.display = 'none'; G.toast(fine ? `Fiança paga: $${fine}` : 'Liberado pela delegacia', 2.6); }, 2600);
+    setTimeout(() => { busted.style.display = 'none'; G.toast(fine ? `Fiança paga: $${fine}` : 'Liberado pela delegacia', 2.6); }, 2600); /* booked and released: he walks out of the police station */ setTimeout(() => { const D = G.DEST && (G.DEST.delegacia || G.DEST.policia); if (D && G.travel && !P.vehicle && !(G.Health && G.Health.dead) && Math.hypot(D[0] - P.x, D[1] - P.z) > 40) G.travel(D[0], D[1]); }, 1500); G.Police._presos = (G.Police._presos || 0) + 1;
     heat = 0; stars = 0; cool = 0; chaseT = 0; pending.length = 0; G.wanted = 0; drawStars();
     P.handsUp = false; ARREST.on = false; G.Police.arresting = false;
     for (const o of OFF) if (o.active && !o.dead) o.st = 'return';

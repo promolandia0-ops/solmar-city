@@ -194,7 +194,7 @@
   DS.builders.splice(1, 0, { name: 'lugares', label: 'Montando as lojas por dentro…', fn() {
     HOUSES.forEach((h, i) => { const at = findLot(h.key || 'casa' + i); if (at) house(h, at); });
     STORES.forEach(([n, near, name, a, b], i) => { const at = findLot('loja' + i); if (at) store(i, at, name, a, b); });
-    SHOPS.forEach(([n, near, name], i) => { const at = findLot('oficina' + i); if (at) shop(i, at, name); });
+    SHOPS.forEach(([n, near, name], i) => { const at = findLot('oficina' + i); if (at) shop(i, at, name); }); { const at = findLot('oficina3'); if (at) shop(3, at, 'OFICINA DO LESTE'); }
   } });
 
   // ---------------------------------------------------------------- workshop menu + phone app

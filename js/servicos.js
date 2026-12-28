@@ -74,7 +74,7 @@
     PL.LATE.push(Object.assign(K, { after: () => K.done() })); for (const u of [-3.4, 1.2, 5.8]) staff(u > 0 ? 'ternof' : 'terno1', [{ ...K.pt(u, 15.2, { h: 0 }), wait: 1e9, talk: 1 }], { kind: u > 0 ? 'woman' : 'man' }); staff('pm3', [{ ...K.pt(4, 5.4, { h: PI }), wait: 1e9 }]);
   }
   DS.builders.push({ name: 'servicos', label: 'Abrindo delegacia, quartel e postos…', fn() {
-    delegacia('delegacia', 'Centro'); delegacia('delegacia2', 'Vila Leste'); quartel(); ['posto1', 'posto2', 'posto3', 'posto4'].forEach((k, i) => posto(k, 'Posto ' + ['Norte', 'Leste', 'Zona Sul', 'Alto Leste'][i], i)); armas('armas1'); armas('armas2'); banco();
+    delegacia('delegacia', 'Centro'); delegacia('delegacia2', 'Vila Leste'); quartel(); ['posto1', 'posto2', 'posto3', 'posto4'].forEach((k, i) => posto(k, 'Posto ' + ['Norte', 'Leste', 'Zona Sul', 'Alto Leste'][i], i)); [['posto5', 'Posto Familiar'], ['posto6', 'Posto da Avenida'], ['posto7', 'Posto do Parque'], ['posto8', 'Posto da Estrada'], ['posto9', 'Posto Vila Vermelha']].forEach(([k, n], i) => posto(k, n, i + 1)); armas('armas1'); armas('armas2'); banco();
     // soldiers around the base: guards, patrols, a formation on the yard
     const y = (k) => S.list.find((q) => q.key === k), c = y('comando'), pt = (x, z, o = {}) => ({ x, z, h: null, ...o }); if (c && !G.Forca) { // forca.js keeps the garrison of the fort
       const f = Math.sin(c.h), g = Math.cos(c.h); for (let i = 0; i < 8; i++) staff(['eb1', 'eb2', 'eb3'][i % 3], [pt(c.x - f * 4 + g * (-5 + (i % 4) * 3.2), c.z - g * 4 - f * (-5 + (i % 4) * 3.2) + (i > 3 ? 2.4 : 0), { wait: 1e9, h: c.h })]); }
