@@ -515,14 +515,14 @@
           float kG = smoothstep(-0.02, 0.1, (b0.g - b0.r) / mxg) * smoothstep(0.1, 0.3, chr), kP = (1.0 - smoothstep(0.16, 0.34, chr)) * (1.0 - kG), kS = (1.0 - kG) * (1.0 - kP) * smoothstep(0.2, 0.4, b0.r), kD = max(0.0, 1.0 - kG - kP - kS);
           float dC = length(vGW - cameraPosition), nr = 1.0 - smoothstep(14.0, 60.0, dC), md = 1.0 - smoothstep(60.0, 260.0, dC); vec2 gx = vGW.xz;
           vec4 t1 = texture2D(uSplat, gx * 0.42), t2 = texture2D(uSplat, vec2(gx.y, -gx.x) * 0.093 + 0.31); float m1 = texture2D(uDetail, gx * 0.0035 + 0.17).r, m2 = texture2D(uDetail, vec2(gx.y, gx.x) * 0.017 + 0.4).r, big = m1 * 0.55 + m2 * 0.45;
-          vec3 cG = b0 * mix(vec3(0.72, 0.84, 0.62), vec3(1.42, 1.24, 0.95), smoothstep(0.25, 0.75, big)); cG = mix(cG, vec3(0.26, 0.17, 0.085), smoothstep(0.62, 0.8, m2) * smoothstep(0.35, 0.7, t2.a) * 0.55); cG *= mix(1.0, 0.74 + 0.5 * t1.r, nr) * mix(1.0, 0.68 + 0.62 * t2.r, md);
+          vec3 cG = b0 * mix(vec3(0.88, 0.94, 0.84), vec3(1.12, 1.08, 0.96), smoothstep(0.2, 0.8, big)); cG *= mix(1.0, 0.87 + 0.26 * t1.r, nr) * mix(1.0, 0.88 + 0.24 * t2.r, md); // one calm green: fine blades, no speckle
           vec3 cS = b0 * (0.86 + 0.26 * big) * mix(1.0, 0.8 + 0.4 * t1.g, nr) * mix(1.0, 0.88 + 0.24 * t2.g, md);
           vec3 cP = b0 * (0.8 + 0.36 * big) * mix(1.0, 0.6 + 0.62 * t1.b, 1.0 - smoothstep(30.0, 90.0, dC)) * (0.9 + 0.2 * t2.a);
           vec3 cD = b0 * (0.75 + 0.5 * big) * mix(1.0, 0.55 + 0.85 * t1.a, nr) * (0.8 + 0.4 * t2.a);
           diffuseColor.rgb = cG * kG + cS * kS + cP * kP + cD * kD;
           vec2 su = (vGW.xz - uSB.xy) / uSB.z; float sh0 = (su.x < 0.0 || su.y < 0.0 || su.x > 1.0 || su.y > 1.0) ? 9.0 : texture2D(uSF, su).r * 255.0 - 7.0; float sw = 1.2 * sin(vGW.x * 0.11 + vGW.z * 0.07) + 1.1 * sin(uTm * 0.55 + vGW.x * 0.013 + vGW.z * 0.017);
           gWet = max(kS, kD * 0.6) * smoothstep(-6.8, -3.2, sh0 + sw * 0.8) ; diffuseColor.rgb *= 1.0 - gWet * 0.45; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 0.96, 1.05), gWet);
-          gRel = t1.g * kS * 0.8 + t1.r * kG * 1.2 + t1.b * kP * 0.55 + t1.a * kD; gRel *= 1.0 - smoothstep(8.0, 34.0, dC); `)
+          gRel = t1.g * kS * 0.8 + t1.r * kG * 0.3 + t1.b * kP * 0.55 + t1.a * kD; gRel *= 1.0 - smoothstep(8.0, 34.0, dC); `)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.22, gWet);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -582,7 +582,7 @@
   }
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(pScene, FSQ); };
   G.noPost = /[?&]nopost/.test(location.search);
-  G.postEnabled = () => (G.CFG ? G.CFG.fx : G.qi >= 1) && !G.noPost && !(G.perfLevel >= 4);
+  G.postEnabled = () => (G.CFG ? G.CFG.fx : G.qi >= 1) && !G.noPost; // (turning the target off mid-game would recompile every shader: level 4 only drops the bloom)
   renderer.info.autoReset = false;
   G.warmTarget = () => { if (G.Bodies) for (const k in G.Bodies.cache) { const e = G.Bodies.cache[k]; if (e.ready && e.mat.map) renderer.initTexture(e.mat.map); } if (G.postEnabled()) { ensureRT(); renderer.setRenderTarget(post.rt); } };
   G.render = () => {
@@ -591,7 +591,7 @@
     ensureRT();
     const p = cur || G.PRESETS[0];
     renderer.setRenderTarget(post.rt); renderer.render(scene, camera);
-    post.n = (post.n || 0) + 1; if (!(G.perfLevel >= 2 && post.n % 3)) { brightMat.uniforms.tSrc.value = post.rt.texture; brightMat.uniforms.uTexel.value.set(1 / post.w, 1 / post.h);
+    post.n = (post.n || 0) + 1; if (!(G.perfLevel >= 4 || G.perfLevel >= 2 && post.n % 3)) { brightMat.uniforms.tSrc.value = post.rt.texture; brightMat.uniforms.uTexel.value.set(1 / post.w, 1 / post.h);
     brightMat.uniforms.uTh.value = 1.0 - 0.25 * G.smooth(0.3, 0.7, p.night);
     pass(brightMat, post.a1);
     blurMat.uniforms.tSrc.value = post.a1.texture; blurMat.uniforms.uDir.value.set(1 / post.a1.width, 0); pass(blurMat, post.b1);
@@ -600,7 +600,7 @@
     blurMat.uniforms.tSrc.value = post.a2.texture; blurMat.uniforms.uDir.value.set(0, 2 / post.a2.height); pass(blurMat, post.b2); }
     const cu = compMat.uniforms;
     cu.tScene.value = post.rt.texture; cu.tB1.value = post.a1.texture; cu.tB2.value = post.b2.texture;
-    const dk = G.WK.dark; cu.uBloom.value = p.bloom * (1 + dk * 0.3) + G.WK.flash * 0.6; cu.uGrade.value.set(p.grade[0] * (1 - dk * 0.04), p.grade[1] * (1 - dk * 0.01), p.grade[2] * (1 + dk * 0.04)); cu.uSat.value = p.sat * (1 - dk * 0.28); cu.uVig.value = 0.32 + dk * 0.12;
+    const dk = G.WK.dark; cu.uBloom.value = G.perfLevel >= 4 ? 0 : p.bloom * (1 + dk * 0.3) + G.WK.flash * 0.6; cu.uGrade.value.set(p.grade[0] * (1 - dk * 0.04), p.grade[1] * (1 - dk * 0.01), p.grade[2] * (1 + dk * 0.04)); cu.uSat.value = p.sat * (1 - dk * 0.28); cu.uVig.value = 0.32 + dk * 0.12;
     pass(compMat, null);
   };
 

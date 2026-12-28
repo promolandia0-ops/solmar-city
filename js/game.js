@@ -147,7 +147,7 @@
       if (dv) { // chase camera sized to the car: sits low, falls back under power, looks into the corner, swings with a damped spring
         const I = (G.Veh.info && G.Veh.info(v)) || { hl: 2.36, H: 1.45 }, ex = (r) => 1 - Math.exp(-dt * r), yr = G.clamp(dv.r || 0, -1.6, 1.6);
         dist = (2.15 + I.hl + I.H * 0.55) * [1, 1.6, 0.82, 1][camMode]; ty = v.y + I.H * 0.62 + 0.3 + (camMode === 1 ? 0.35 : 0);
-        cam.dz = (cam.dz || 0) + (G.clamp(dv.ax * 0.1, -0.8, 1.1) + Math.min(0.35, sp * 0.01) - (cam.dz || 0)) * ex(2.6); dist += cam.dz;
+        cam.dz = (cam.dz || 0) + (G.clamp(dv.ax * 0.13, -0.9, 1.35) + (v.nitroOn ? 0.7 : 0) + Math.min(0.35, sp * 0.01) - (cam.dz || 0)) * ex(3); dist += cam.dz;
         cam.revT = v.vf < -1.2 ? (cam.revT || 0) + dt : v.vf > 0.4 ? 0 : cam.revT || 0; const back = cam.revT > 0.45 && camMode !== 3;
         const idle = clock - lastCamInput; if (idle < 1.1) cam.yv = 0;
         if (idle > 1.1 && (sp > 1.2 || camMode === 3)) {
@@ -163,7 +163,7 @@
         cam.yaw += G.angD(cam.yaw, v.h + back) * Math.min(1, dt * (2 + sp * 0.06));
         cam.pitch += (0.16 - cam.pitch) * Math.min(1, dt * 1.5);
       }
-      fovT = dv ? 60 + 34 * (1 - Math.exp(-sp / 30)) + (v.nitroOn ? 7 : 0) + (camMode === 3 ? 6 : 0) : 62 + Math.min(20, sp * 0.36) + (v.nitroOn ? 9 : 0); cam.vk = Math.min(1, (cam.vk || 0) + dt * 1.5);
+      fovT = dv ? 60 + 34 * (1 - Math.exp(-sp / 30)) + (v.nitroOn ? 13 : dv.bo > 0 ? 5 : 0) + (camMode === 3 ? 6 : 0) : 62 + Math.min(20, sp * 0.36) + (v.nitroOn ? 9 : 0); cam.vk = Math.min(1, (cam.vk || 0) + dt * 1.5);
     } else {
       cam.vk = 0; tx = P.x; ty = P.y + 1.55; tz = P.z;
       { // over-the-shoulder follow camera: closer, a touch to the right, swings behind him when he turns, breathes with the speed
@@ -176,7 +176,7 @@
       if (P.swim) { const S = G.Agua.S; cam.wy = cam.wy == null || Math.abs(cam.wy - P.y) > 4 ? P.y : cam.wy + (P.y - cam.wy) * (1 - Math.exp(-dt * (S.under ? 7 : 3))); ty = cam.wy + (S.under ? 0.15 : 0.55); dist = S.under ? 3.5 : 3.7; fovT = 62 + Math.min(8, Math.hypot(P.vx, P.vz) * 2); } // diving: the camera follows under water
       else cam.wy = null;
     }
-    cam.fov += (fovT - cam.fov) * Math.min(1, dt * 3);
+    cam.fov += (fovT - cam.fov) * Math.min(1, dt * (v && v.nitroOn ? 5 : 3));
     cam.tgt.set(tx, ty, tz);
     const cp = Math.cos(cam.pitch);
     let px = tx - Math.sin(cam.yaw) * cp * dist, py = ty + Math.sin(cam.pitch) * dist, pz = tz - Math.cos(cam.yaw) * cp * dist;
@@ -196,16 +196,17 @@
     else { camera.lookAt(cam.tgt); if (!v && cam.rl) camera.rotateZ(cam.rl); }
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
+  G.camStep = (dt) => { G.subQ = 1; updateCamera(dt); G.subQ = 0; if (G.afterCam && !G.camOverride) G.afterCam(dt); };
   const _bv = new T.Vector3(), _be = new T.Euler();
   function driveView(dt, v, mode) { // look-ahead, road feel, bonnet view
     const sp = Math.abs(v.vf || 0), f = Math.sin(v.h), c = Math.cos(v.h), loose = v.drv.surf[2], on = v.air > 0.05 ? 0 : 1;
-    const amp = on * (Math.max(0, sp - 38) * 0.00045 + loose * Math.min(1, sp / 18) * 0.014), n1 = Math.sin(clock * 31) + Math.sin(clock * 47 + 1.3), n2 = Math.sin(clock * 37 + 2) + Math.sin(clock * 53); // smooth, frame-rate independent
+    const amp = on * (Math.min(0.016, Math.max(0, sp - 34) * 0.0005) + (v.nitroOn ? 0.008 : 0) + loose * Math.min(1, sp / 18) * 0.014), n1 = Math.sin(clock * 31) + Math.sin(clock * 47 + 1.3), n2 = Math.sin(clock * 37 + 2) + Math.sin(clock * 53); // smooth, frame-rate independent
     if (mode === 3) {
       const I = G.Veh.info(v), sk = cam.shake * 0.12; _be.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); _bv.set(0, I.cam[1] * v.sc[1], I.cam[2] * v.sc[2]).applyEuler(_be); camera.position.set(v.x + _bv.x, v.y + _bv.y + n1 * amp * 0.5 + (Math.random() - 0.5) * sk, v.z + _bv.z);
       _be.set(G.clamp(0.07 + (cam.pitch - 0.15) * 0.6, -0.5, 0.7) + (v.pitch || 0) + n2 * amp * 0.25, G.angD(0, cam.yaw) + Math.PI, 0, 'YXZ'); _be.x = -_be.x; camera.quaternion.setFromEuler(_be); camera.rotateZ(-(v.roll || 0) * 0.7); cam.pos.copy(camera.position); return;
     }
     camera.position.y += n1 * amp; const s = n2 * amp * 0.7; camera.position.x += c * s; camera.position.z -= f * s;
-    cam.tgt.x += f * cam.lk + c * cam.ls; cam.tgt.z += c * cam.lk - f * cam.ls; cam.tgt.y -= cam.lk * Math.tan(G.clamp(v.slopeP || 0, -0.4, 0.4)); camera.lookAt(cam.tgt); camera.rotateZ(G.clamp(cam.ls, -1, 1) * -0.012);
+    cam.tgt.x += f * cam.lk + c * cam.ls; cam.tgt.z += c * cam.lk - f * cam.ls; cam.tgt.y -= cam.lk * Math.tan(G.clamp(v.slopeP || 0, -0.4, 0.4)); camera.lookAt(cam.tgt); camera.rotateZ(G.clamp(cam.ls, -1.3, 1.3) * -0.03);
   }
   G.shake = (a) => { cam.shake = Math.max(cam.shake, a); if (a > 0.3 && G.CFG && G.CFG.vib && navigator.vibrate) try { navigator.vibrate(Math.min(120, a * 110) | 0); } catch (e) {} };
   G.camNext = () => { camMode = (camMode + 1) % camModes(); return camMode; }; Object.defineProperty(G, 'camMode', { get: () => (camModes() === 3 && camMode === 3 ? 0 : camMode) });
@@ -216,11 +217,14 @@
   function initAudio() {
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     const master = AC.createGain(); master.gain.value = 0.8; master.connect(AC.destination);
-    const comp = AC.createDynamicsCompressor(); comp.connect(master);
+    // mix: comp glues the world; the guns skip it and only meet the limiter (squashing them is what made shots sound like rubber); the shaper never lets a peak past 0.97
+    const lim = AC.createDynamicsCompressor(), clip = AC.createWaveShaper(), comp = AC.createDynamicsCompressor(), set = (n, t, k, r, a, l) => { n.threshold.value = t; n.knee.value = k; n.ratio.value = r; n.attack.value = a; n.release.value = l; };
+    set(comp, -18, 12, 6, 0.006, 0.18); set(lim, -4, 3, 16, 0.002, 0.09); { const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); } clip.curve = c; }
+    comp.connect(lim); lim.connect(clip); clip.connect(master);
     // volume groups used by the settings menu
-    const bus = (n) => { const g = AC.createGain(); g.connect(comp); return g; }, B = (G.buses = { master, fx: bus(), engine: bus(), amb: bus(), voice: bus() });
+    const bus = (n) => { const g = AC.createGain(); g.connect(comp); return g; }, B = (G.buses = { master, fx: bus(), engine: bus(), amb: bus(), voice: bus() }); B.gun = AC.createGain(); B.gun.connect(lim);
     G.AC = AC; G.sfxOut = B.fx; G.ambOut = B.amb; G.voiceOut = B.voice;
-    G.applyVol = () => { const S = G.CFG || { vol: 1, vEng: 1, vFx: 1, vVoice: 1, vAmb: 1 }, t = AC.currentTime, s = (g, x) => g.gain.setTargetAtTime(x, t, 0.03); s(master, 0.9 * S.vol); s(B.fx, S.vFx); s(B.engine, S.vEng); s(B.amb, S.vAmb); s(B.voice, S.vVoice * 1.1); }; G.applyVol();
+    G.applyVol = () => { const S = G.CFG || { vol: 1, vEng: 1, vFx: 1, vVoice: 1, vAmb: 1 }, t = AC.currentTime, s = (g, x) => g.gain.setTargetAtTime(x, t, 0.03); s(master, 0.9 * S.vol); s(B.fx, S.vFx); s(B.gun, S.vFx * 1.35); s(B.engine, S.vEng); s(B.amb, S.vAmb); s(B.voice, S.vVoice * 1.1); }; G.applyVol();
     const noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // ocean
     const ns = AC.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true;
@@ -230,12 +234,6 @@
     const cs = AC.createBufferSource(); cs.buffer = noiseBuf; cs.loop = true; cs.playbackRate.value = 0.5;
     const cf = AC.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 180; cf.Q.value = 0.6;
     const cg = AC.createGain(); cg.gain.value = 0; cs.connect(cf); cf.connect(cg); cg.connect(B.amb); cs.start();
-    // engine
-    const o1 = AC.createOscillator(), o2 = AC.createOscillator(), o3 = AC.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sine';
-    const ef = AC.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 600; ef.Q.value = 3;
-    const eg = AC.createGain(); eg.gain.value = 0;
-    const o2g = AC.createGain(); o2g.gain.value = 0.35;
-    o1.connect(ef); o2.connect(o2g); o2g.connect(ef); o3.connect(ef); ef.connect(eg); eg.connect(B.engine); o1.start(); o2.start(); o3.start();
     // horn
     const h1 = AC.createOscillator(), h2 = AC.createOscillator(); h1.type = h2.type = 'square'; h1.frequency.value = 392; h2.frequency.value = 494;
     const hf = AC.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 1800; const hg = AC.createGain(); hg.gain.value = 0;
@@ -245,7 +243,7 @@
     sfx.play = (n, v = 1) => {
       if (!AC) return;
       if (n === 'coin') { tone(988, 0, 0.12, 0.25 * v, 'square'); tone(1319, 0.08, 0.3, 0.22 * v, 'square'); }
-      else if (n === 'crash') burst(0.5, 900, 0.9 * v);
+      else if (n === 'crash') G.Som.crash(v);
       else if (n === 'thud') burst(0.18, 300, 0.7 * v);
       else if (n === 'splash') burst(0.9, 1600, 0.6 * v, 'bandpass');
       else if (n === 'land') burst(0.25, 200, 0.8 * v);
@@ -254,13 +252,7 @@
       else if (n === 'nitro') burst(0.6, 3000, 0.4 * v, 'highpass');
       else if (n === 'stunt') { tone(523, 0, 0.15, 0.2, 'square'); tone(659, 0.12, 0.15, 0.2, 'square'); tone(784, 0.24, 0.35, 0.22, 'square'); }
     };
-    sfx.engine = (on, rpm = 0, load = 0, kind = 'car') => {
-      const t = AC.currentTime, base = kind === 'jet' ? 70 : 38;
-      const f = kind === 'v4' ? 14 + rpm * 205 : base + rpm * (kind === 'jet' ? 140 : 105); // v4: firing frequency of the real rpm
-      o1.frequency.setTargetAtTime(f, t, 0.05); o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); o3.frequency.setTargetAtTime(f * 0.25, t, 0.05);
-      ef.frequency.setTargetAtTime(300 + rpm * 1400 + load * 600, t, 0.05);
-      eg.gain.setTargetAtTime(on ? 0.11 + load * 0.08 : 0, t, 0.1);
-    };
+    sfx.engine = G.Som.engine; // som.js: one signature per class of vehicle
     sfx.horn = (on) => hg.gain.setTargetAtTime(on ? 0.12 : 0, AC.currentTime, 0.02);
     // police siren: wailing square through a band-pass, LFO-driven pitch
     const so = AC.createOscillator(); so.type = 'square'; so.frequency.value = 900;
@@ -505,14 +497,14 @@
   let lastMode = '';
   function updateHUD(dt) {
     const P = G.Player, v = P.vehicle;
-    const mode = v ? v.kind : P.swim ? 'swim' : 'foot';
+    const temN = v && !v.fake && !v.noNitro && (v.kind === 'car' || v.kind === 'jet'), mode = v ? v.kind + (temN ? '+n' : '') : P.swim ? 'swim' : 'foot'; // only cars and jet skis carry nitro
     if (mode !== lastMode) {
       lastMode = mode;
-      const L = v && v.fake ? ['', '', '', '', ''] : v ? ['ACELERA', 'RÉ', 'FREIO MÃO', v.btnD !== undefined ? v.btnD : v.kind === 'moto' || v.kind === 'bike' ? 'EMPINAR' : v.noNitro ? '' : 'NITRO', v.kind === 'bike' ? '' : 'BUZINA'] : (mode === 'swim' ? ['SUBIR', 'NADAR+', 'MERGULHAR', '', ''] : ['PULAR', 'CORRER', '', '', '']);
+      const L = v && v.fake ? ['', '', '', '', ''] : v ? ['ACELERA', 'RÉ', 'FREIO MÃO', v.btnD !== undefined ? v.btnD : v.kind === 'moto' || v.kind === 'bike' ? 'EMPINAR' : temN ? 'NITRO' : '', v.kind === 'bike' ? '' : 'BUZINA'] : (mode === 'swim' ? ['SUBIR', 'NADAR+', 'MERGULHAR', '', ''] : ['PULAR', 'CORRER', '', '', '']);
       ['bA', 'bB', 'bC', 'bD', 'bE'].forEach((id, i) => { $(id).textContent = L[i]; $(id).style.display = L[i] ? 'grid' : 'none'; });
-      $('speed').style.display = v ? 'block' : 'none';
+      $('speed').style.display = v ? 'block' : 'none'; $('nitro').style.display = temN ? 'block' : 'none'; $('bD').style.backgroundImage = ''; $('bD')._n = -1;
     }
-    if (v) { const d = v.drv, r = $('rev'); r.style.display = d ? 'block' : 'none'; if (d) { r.firstChild.style.width = Math.min(100, d.rpm / 68).toFixed(0) + '%'; r.firstChild.style.background = d.rpm > 6200 ? '#ff4d3d' : '#fff'; } $('gear').textContent = d ? (v.vf < -0.6 ? 'R · ' : d.gear + 1 + 'ª · ') : ''; $('kmh').textContent = Math.round(Math.abs(v.vf || 0) * 3.6); $('nitroBar').style.width = ((v.nitro ?? 1) * 100).toFixed(0) + '%'; }
+    if (v) { const d = v.drv, r = $('rev'); r.style.display = d ? 'block' : 'none'; if (d) { r.firstChild.style.width = Math.min(100, d.rpm / 68).toFixed(0) + '%'; r.firstChild.style.background = d.rpm > 6200 ? '#ff4d3d' : '#fff'; } $('gear').textContent = d ? (v.vf < -0.6 ? 'R · ' : d.gear + 1 + 'ª · ') : ''; $('kmh').textContent = Math.round(Math.abs(v.vf || 0) * 3.6); if (temN) { const q = Math.round((v.nitro ?? 1) * 50) * 2, e = $('bD'), k = q + (v.nitroOn ? 1000 : 0); if (e._n !== k) { e._n = k; const col = v.nitroOn ? '#ffb03a' : q < 10 ? '#ff4d3d' : '#29b6ff'; $('nitroBar').style.width = q + '%'; $('nitroBar').style.background = col; e.style.backgroundImage = `linear-gradient(0deg,${col}99 ${q}%,transparent ${q}%)`; } } }
     const near = !v && G.Veh ? G.Veh.nearest(P.x, P.z, 5.5) : null;
     const b = $('bAct');
     if (G.actLabel) { b.style.display = 'block'; b.textContent = G.actLabel; G.actLabel = null; }
@@ -570,10 +562,11 @@
   let cullI = 0; const lastC = { x: 1e9, z: 1e9 }, ordA = [], ordB = [], ordC = [], ordD = [];
   function cullOne(c, cx, cz, vd) {
     const f = G.focus, L = G.lightDir, cast = c.m.castShadow || c.cast, sr = (G.sun.shadow.camera.right * 1.42 + c.r) ** 2, small = c.r < 1.3 ? 2500 : 1e12, lowD = c.lowD2;
-    ordA.length = ordB.length = ordC.length = ordD.length = 0;
+    ordA.length = ordB.length = ordC.length = ordD.length = 0; vd *= G.lodK ? G.lodK * G.lodK : 1; const CN = G.cone, cr = c.r + 12;
     for (let i = 0; i < c.n; i++) {
       const x = c.pos[i * 3], y = c.pos[i * 3 + 1], z = c.pos[i * 3 + 2], dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz; if (d2 > c.maxD2 * vd) continue;
       let sh = false; if (cast) { const px = x - f.x, py = y - f.y, pz = z - f.z, p2 = px * px + py * py + pz * pz; if (p2 < small) { const k = px * L.x + py * L.y + pz * L.z; sh = p2 - k * k < sr; } }
+      if (!sh && CN && dx * CN.x + dz * CN.z < CN.k * Math.sqrt(d2) - cr) continue; // behind the camera and throwing no shadow into view
       (d2 > lowD ? (sh ? ordC : ordD) : sh ? ordA : ordB).push(i);
     }
     const fill = (m, attrs, A1, B1) => {
@@ -586,8 +579,8 @@
   }
   function runCull() {
     const cx = camera.position.x, cz = camera.position.z, vd = G.CFG ? G.CFG.dist * G.CFG.dist : 1; if (!culled.length) return;
-    const all = Math.hypot(cx - lastC.x, cz - lastC.z) > 25; lastC.x = cx; lastC.z = cz;
-    let left = all ? 1e9 : 2500, k = culled.length; while (k-- > 0 && left > 0) { const c = culled[cullI++ % culled.length]; left -= c.n; cullOne(c, cx, cz, vd); }
+    const all = Math.hypot(cx - lastC.x, cz - lastC.z) > 25; lastC.x = cx; lastC.z = cz; const giro = G.coneUpdate ? G.coneUpdate() : 0;
+    let left = all || giro > 1 ? 1e9 : giro ? 12000 : 2500, k = culled.length; while (k-- > 0 && left > 0) { const c = culled[cullI++ % culled.length]; left -= c.n; cullOne(c, cx, cz, vd); }
   }
   G.cullStats = () => culled.map((c) => [c.m.name || c.m.geometry.type, c.m.count + '/' + c.n, Math.round(Math.sqrt(c.maxD2))]);
 

@@ -294,6 +294,24 @@
     if (v.kind === 'car' && v.origCol && !v.cop) G.Veh.recolor(v, v.origCol);
     v.origCol = null; v.wreckT = 0;
   }
+  // loose parts: a bumper bar in the car's colour and a few dark plastic bits; 14 meshes at most, one shared geometry each
+  const DEB = []; let debG = null, debM = null, debI = 0;
+  function debris(v, x, z, nx, nz, sp) {
+    if (!debG) { const a = [], b = 1.55; for (let i = 0; i < 5; i++) { const u = (i / 4 - 0.5) * b, g = new T.BoxGeometry(b / 4 + 0.02, 0.2, 0.09); g.rotateY(-u * 0.35); g.translate(u, 0, -u * u * 0.22); a.push(g); } debG = [G.merge(a), new T.BoxGeometry(0.34, 0.05, 0.24)]; debM = new T.MeshStandardMaterial({ color: 0x17181a, roughness: 0.8 }); }
+    const near = DEB.some((d) => d.t < 4 && d.v === v && d.big), n = sp > 16 ? 4 : 2; if (G.Veh.inst && v.k != null) G.Veh.inst.IB.getColorAt(v.k, _c); else _c.set(0x888888);
+    for (let i = near ? 1 : 0; i < n; i++) {
+      const big = i === 0; let d = DEB.find((q) => q.t >= 9 && q.big === big); if (!d) { if (DEB.length < 14) { d = { m: new T.Mesh(debG[big ? 0 : 1], big ? new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2 }) : debM), big, t: 9 }; d.m.castShadow = true; G.scene.add(d.m); DEB.push(d); } else d = DEB.filter((q) => q.big === big).sort((p, q) => q.t - p.t)[0]; } if (!d) continue;
+      if (big) d.m.material.color.copy(_c); d.v = v; d.t = 0; d.r = 0; d.m.visible = true; d.m.scale.setScalar(1); d.m.position.set(x + nx * 0.2, v.y + 0.45, z + nz * 0.2); d.m.rotation.set(0, v.h, 0);
+      const k = 1.5 + Math.random() * 2.5; d.vx = (v.vx || 0) * 0.45 + nz * (Math.random() - 0.5) * 5 + nx * k * 0.4; d.vz = (v.vz || 0) * 0.45 - nx * (Math.random() - 0.5) * 5 + nz * k * 0.4; d.vy = 2 + Math.random() * 2.5; d.w = (Math.random() - 0.5) * 12; d.w2 = (Math.random() - 0.5) * 10;
+    }
+  }
+  function stepDebris(dt) {
+    for (const d of DEB) {
+      if (d.t >= 9) continue; d.t += dt; const m = d.m, p = m.position; if (d.t >= 9) { m.visible = false; continue; } if (d.t > 8.4) m.scale.setScalar((9 - d.t) / 0.6 + 0.01); if (d.r) continue;
+      d.vy -= 16 * dt; p.x += d.vx * dt; p.y += d.vy * dt; p.z += d.vz * dt; m.rotation.y += d.w * dt; m.rotation.x += d.w2 * dt; const g = G.ground(p.x, p.z) + (d.big ? 0.09 : 0.03);
+      if (p.y < g) { p.y = g; d.vy = d.vy < -1.5 ? -d.vy * 0.35 : 0; d.vx *= 0.6; d.vz *= 0.6; d.w *= 0.5; d.w2 *= 0.4; if (Math.hypot(d.vx, d.vz) < 0.25 && !d.vy) { d.r = 1; m.rotation.x = d.big ? Math.PI / 2 : 0; } }
+    }
+  }
   // impacts from vehicles.js physics (substeps: keep the strongest hit of a short window)
   function onImpact(v, sp, x, z, other) {
     if (!v || v.fake || v.cj || v.kind === 'jet') return;
@@ -307,9 +325,9 @@
     const mine = v.mode === 'player', two = v.kind === 'moto' || v.kind === 'bike', dmg = Math.min(Math.pow(Math.max(0, sp - 6), 1.35) * (mine ? 2.1 : 0.7) * k, Math.max(0, (v.hp || 1000) - (two ? 60 : 130)));
     if (v.kind === 'car') {
       const P = G.player, near = Math.hypot(v.x - P.x, v.z - P.z) < 110;
-      if (near) { const dx = v.x - x, dz = v.z - z, l = Math.hypot(dx, dz) || 1; dent(v, x, v.y + 0.62 * (v.sc ? v.sc[1] : 1), z, dx / l, dz / l, Math.min(0.42, (sp - 3.5) * 0.024), 0.5 + Math.min(0.7, sp * 0.03)); }
-      if (sp > 15 && !v.glassBroken) { v.glassBroken = 1; if (v.det) showGlass(v.det.glass, v); if (near && G.Combat) G.Combat.sparks(_p.set(v.x, v.y + 1.1, v.z), 14, _n.set(0, 1, 0), '#cfe8ff', 2.5); }
-      if (sp > 26 && v.glassBroken === 1) { v.glassBroken = 2; if (v.det) showGlass(v.det.glass, v); }
+      if (near) { const dx = v.x - x, dz = v.z - z, l = Math.hypot(dx, dz) || 1; dent(v, x, v.y + 0.62 * (v.sc ? v.sc[1] : 1), z, dx / l, dz / l, Math.min(0.5, (sp - 3) * 0.034), 0.55 + Math.min(0.75, sp * 0.036)); if (sp > 9) debris(v, x, z, dx / l, dz / l, sp); }
+      if (sp > 9.5 && !v.glassBroken) { v.glassBroken = 1; if (v.det) showGlass(v.det.glass, v); if (near && G.Combat) G.Combat.sparks(_p.set(v.x, v.y + 1.1, v.z), 14, _n.set(0, 1, 0), '#cfe8ff', 2.5); }
+      if (sp > 17 && v.glassBroken === 1) { v.glassBroken = 2; if (v.det) showGlass(v.det.glass, v); }
     }
     if (sp > 9 && G.Combat && G.Combat.sparks && Math.hypot(v.x - G.player.x, v.z - G.player.z) < 60) G.Combat.sparks(_p.set(x, v.y + 0.5, z), Math.min(24, sp | 0), _n.set(0, 0.6, 0), '#ffcf70', 3 + sp * 0.1);
     damage(v, dmg, _p.set(x, v.y + 0.6, z), { src: v.mode === 'player' || (other && other.mode === 'player') ? 'player' : null });
@@ -411,7 +429,7 @@
     update(dt) {
       if (!SMOKE) return;
       if (G.vdmgTest && (G.clock || 0) > 0.05 && !G.vdmgDone) runTest();
-      updateDamage(dt); syncDet(); updateDriveBy(dt);
+      updateDamage(dt); syncDet(); stepDebris(dt); updateDriveBy(dt);
       const r = G.renderer; if (r) { const H = r.domElement.height; SMOKE.m.uniforms.uScale.value = FIRE.m.uniforms.uScale.value = H * 0.5 / Math.tan(G.camera.fov * Math.PI / 360); }
       stepSystem(SMOKE, dt, 0.25, 0.9); stepSystem(FIRE, dt, 2.2, 1.4);
     },

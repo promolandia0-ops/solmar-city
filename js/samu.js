@@ -367,7 +367,10 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     if (d < 0.08) { M.spd = 0; return true; }
     M.h += G.angD(M.h, Math.atan2(dx, dz)) * Math.min(1, dt * 9);
     const s = Math.min(speed, d / Math.max(dt, 1e-3), 0.6 + d * 2.2); M.spd = s;
-    M.x += (dx / d) * s * dt; M.z += (dz / d) * s * dt;
+    const ox = M.x, oz = M.z; M.x += (dx / d) * s * dt; M.z += (dz / d) * s * dt;
+    if (d > 1.6 && G.Veh && G.Veh.pushOut(M, 0.32)) { // walks around cars, not through them
+      if ((M.x - ox) * dx / d + (M.z - oz) * dz / d < s * dt * 0.35) { if (!M.sd) M.sd = Math.random() < 0.5 ? 1 : -1; M.x += (-dz / d) * M.sd * s * dt; M.z += (dx / d) * M.sd * s * dt; if (Math.hypot(M.x - ox, M.z - oz) < s * dt * 0.2) { M.sdT = (M.sdT || 0) + dt; if (M.sdT > 0.6) { M.sd = -M.sd; M.sdT = 0; } } G.Veh.pushOut(M, 0.32); }
+    }
     return false;
   }
   function drawMedic(dt, extra) {
@@ -440,56 +443,77 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
   // ===================================================================== ambulance driving
   function ambStart(pl) {
     AMB.plan = pl; AMB.on = true; AMB.lights = true; AMB.doorOpen = false; AMB.h = pl.h;
-    AMB.x = pl.S[0]; AMB.z = pl.S[1]; AMB.v = pl.L > 0 ? 13 : 0; AMB.state = pl.L > 0 ? 'in' : 'stopped'; AMB.blockT = 0; AMB.t = 0; AMB.pitch = 0;
+    AMB.x = pl.S[0]; AMB.z = pl.S[1]; AMB.v = pl.L > 0 ? 13 : 0; AMB.state = pl.L > 0 ? 'in' : 'stopped'; AMB.blockT = 0; AMB.t = 0; AMB.pitch = 0; AMB.lat = 0; AMB.latT = 0; AMB.far = 0;
+    for (let k = 0; k < 20 && pl.L > 12 && G.Veh && ambHits(AMB.x, AMB.z, AMB.h); k++) { pl.L -= 3; const [a, b] = fwdOf(pl.h); AMB.x = pl.F[0] - a * pl.L; AMB.z = pl.F[1] - b * pl.L; } // never appears inside a car
     AMB.y = G.ground(AMB.x, AMB.z);
   }
+  // the ambulance as a body in the vehicle list: cars and the player collide with it, traffic opens the way (emg)
+  const BODY = { kind: 'ambulancia', sub: 'samu', x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, vf: 0, spin: 0, steer: 0, wrot: 0, mode: 'drive', hidden: true, solid: true, noEnter: true, fake: true, circ: [-2, -0.7, 0.7, 2], cr: 1.05, hl: 3.1, hw: 1.12, mass: 40, reach: 3, bbox: [-1.1, 0.4, -3.05, 1.1, 2.85, 3.05, 99], air: 0, pitch: 0, roll: 0, vname: '', ext() {} };
+  function syncBody() {
+    if (!G.Veh) return; if (!BODY.inL) { BODY.inL = true; G.Veh.list.push(BODY); }
+    const mv = AMB.on && (AMB.state === 'in' || AMB.state === 'out'), [a, b] = fwdOf(AMB.h), s = mv ? AMB.v * (AMB.state === 'out' ? AMB.dir : 1) : 0;
+    BODY.hidden = !AMB.on; BODY.x = AMB.x; BODY.z = AMB.z; BODY.y = AMB.y; BODY.h = AMB.h; BODY.vf = s; BODY.vx = a * s; BODY.vz = b * s; BODY.spin = 0; BODY.emg = mv && !!AMB.siren;
+  }
+  function ambHits(x, z, h) { const H = G.Traffic && G.Traffic.boxHit; if (!H) return null; for (const v of G.Veh.list) { if (v === BODY || v.hidden || !(v.kind === 'car' || v.solid) || Math.abs(v.x - x) > 14 || Math.abs(v.z - z) > 14 || Math.abs((v.y || 0) - AMB.y) > 2.6) continue; if (H(x, z, h, 3.05, 1.08, v)) return v; } return null; }
+  // free metres in front of the bumper if it drove `side` metres to the left of where it is now
+  function ambFree(fx, fz, side, max) {
+    let best = max; const lx = fz, lz = -fx;
+    const t = (x, z, hl, hw, h) => { const dx = x - AMB.x, dz = z - AMB.z; if (Math.abs(dx) > max + 9 || Math.abs(dz) > max + 9) return; const c = h == null ? 1 : Math.abs(Math.sin(h) * fx + Math.cos(h) * fz), s = Math.sqrt(Math.max(0, 1 - c * c)), al = dx * fx + dz * fz, lat = dx * lx + dz * lz - side; if (al < 0 || Math.abs(lat) > 1.25 + hw * c + hl * s) return; best = Math.min(best, Math.max(0, al - 3.1 - hl * c - hw * s)); };
+    for (const v of G.Veh ? G.Veh.list : []) { if (v === BODY || v.hidden || !(v.kind === 'car' || v.solid) || Math.abs((v.y || 0) - AMB.y) > 2.6) continue; const d = G.Traffic && G.Traffic.dims ? G.Traffic.dims(v) : [2.35, 0.95]; t(v.x, v.z, d[0], d[1], v.h); }
+    for (const q of G.peds || []) if (!q.hidden && q.mode !== 'off') t(q.x, q.z, 0.4, 0.4); const P = G.Player; if (P && !P.vehicle && !(P.y - AMB.y > 3)) t(P.x, P.z, 0.4, 0.4);
+    return best;
+  }
+  function ambDrive(dt, dir, want, rem) { // moves along the planned line, swinging to a free side around whatever stands in it
+    const pl = AMB.plan, [ax, az] = fwdOf(pl.h), fx = ax * dir, fz = az * dir, lx = fz, lz = -fx, L = AMB.lat * dir;
+    let free = ambFree(fx, fz, (AMB.latT * dir) - L, 34);
+    AMB.thk = (AMB.thk || 0) - dt;
+    if (AMB.thk <= 0) { AMB.thk = 0.25; const look = Math.min(rem, 11 + AMB.v * 1.1);
+      if (free < look || AMB.latT) { let pick = null, bs = -1e9; for (const o of [0, 1.4, -1.4, 2.8, -2.8, 4.2, -4.2]) { const f = Math.min(ambFree(fx, fz, o - L, 34), Math.max(look, 14)); if (f < Math.min(look, 9)) continue; if (o && (!clearBox(AMB.x + fx * 6 + lx * (o - L), AMB.z + fz * 6 + lz * (o - L), pl.h) || !clearBox(AMB.x + fx * 11 + lx * (o - L), AMB.z + fz * 11 + lz * (o - L), pl.h))) continue; const s = f - Math.abs(o) * 1.2 - Math.abs(o - AMB.latT * dir) * 0.6; if (s > bs) { bs = s; pick = o; } }
+        if (pick != null) { AMB.latT = pick * dir; free = ambFree(fx, fz, pick - L, 34); } } }
+    const near = ambFree(fx, fz, 0, 12); if (near < 2.2) free = Math.min(free, near); // what is right at the bumper counts whatever the plan
+    want = Math.min(want, Math.sqrt(2 * 5 * Math.max(0, free - 1.1)));
+    const acc = clamp(want - AMB.v, -9 * dt, 4 * dt); AMB.v = Math.max(0, AMB.v + acc);
+    const st = Math.min(AMB.v * dt, Math.max(0, rem)), dl = clamp(AMB.latT - AMB.lat, -AMB.v * 0.36 * dt, AMB.v * 0.36 * dt), sl = dl * dir;
+    const nx = AMB.x + fx * st + lx * sl, nz = AMB.z + fz * st + lz * sl, yaw = AMB.v > 0.3 ? Math.atan2(dl, Math.max(0.01, st)) * 0.9 : 0, nh = AMB.h + G.angD(AMB.h, pl.h + clamp(yaw, -0.34, 0.34)) * Math.min(1, dt * 5);
+    const hit = ambHits(nx, nz, nh);
+    if (hit && (!ambHits(AMB.x, AMB.z, AMB.h) || Math.hypot(hit.x - nx, hit.z - nz) < Math.hypot(hit.x - AMB.x, hit.z - AMB.z))) AMB.v = 0;
+    else { AMB.x = nx; AMB.z = nz; AMB.h = nh; AMB.lat += dl; }
+    if (AMB.v < 0.25 && rem > 0.3) { const b0 = AMB.blockT; AMB.blockT += dt; if (Math.floor(b0 / 1.6) !== Math.floor(AMB.blockT / 1.6)) G.sfx.horn && G.sfx.horn(true); else if (AMB.blockT % 1.6 > 0.35) G.sfx.horn && G.sfx.horn(false); } else { if (AMB.blockT) G.sfx.horn && G.sfx.horn(false); AMB.blockT = 0; }
+    return [acc, st];
+  }
+  function ambPark() { const pl = AMB.plan; AMB.far = Math.hypot(pl.F[0] - AMB.x, pl.F[1] - AMB.z); if (AMB.far < 0.1) AMB.far = 0; pl.Lf += AMB.far; pl.F = [AMB.x, AMB.z]; AMB.v = 0; AMB.state = 'stopped'; AMB.lat = AMB.latT = 0; AMB.blockT = 0; G.sfx.horn && G.sfx.horn(false); } // where it could get to: the medic does the rest on foot
   function ambUpdate(dt) {
     if (!AMB.on) return;
-    const pl = AMB.plan, [fx, fz] = fwdOf(AMB.h); AMB.t += dt;
-    let acc = 0;
+    const pl = AMB.plan, [px, pz] = fwdOf(pl.h); AMB.t += dt;
     if (AMB.state === 'in') {
-      const rem = (pl.F[0] - AMB.x) * fx + (pl.F[1] - AMB.z) * fz;
-      let want = Math.min(15, Math.sqrt(2 * 5.5 * Math.max(0, rem)) + 0.4);
-      want = Math.min(want, carAhead(fx, fz));
-      acc = clamp(want - AMB.v, -9 * dt, 4 * dt); AMB.v += acc;
-      const step = Math.min(AMB.v * dt, Math.max(0, rem));
-      AMB.x += fx * step; AMB.z += fz * step;
-      if (rem < 0.04 || AMB.t > 25) { AMB.x = pl.F[0]; AMB.z = pl.F[1]; AMB.v = 0; AMB.state = 'stopped'; }
+      const rem = (pl.F[0] - AMB.x) * px + (pl.F[1] - AMB.z) * pz, [acc] = ambDrive(dt, 1, Math.min(15, Math.sqrt(2 * 5.5 * Math.max(0, rem)) + 0.4), rem);
       AMB.pitch += (clamp(acc / dt, -9, 4) * -0.0045 - AMB.pitch) * Math.min(1, dt * 5);
+      if (rem < 0.06 || AMB.blockT > (rem < 30 ? 2.5 : 7) || AMB.t > 40) ambPark();
     } else if (AMB.state === 'out') {
-      const back = AMB.dir < 0;
-      let want = 14; if (!back) want = Math.min(want, carAhead(fx, fz)); else want = 6;
-      acc = clamp(want - AMB.v, -9 * dt, 3.2 * dt); AMB.v += acc;
-      AMB.x += fx * AMB.v * dt * AMB.dir; AMB.z += fz * AMB.v * dt * AMB.dir; AMB.dist += AMB.v * dt;
+      const [acc, st] = ambDrive(dt, AMB.dir, AMB.dir < 0 ? 6 : 14, Math.max(0, AMB.maxDist - AMB.dist)); AMB.dist += st;
       AMB.pitch += (-(acc / dt) * 0.004 * AMB.dir - AMB.pitch) * Math.min(1, dt * 4);
-      if (AMB.dist > AMB.maxDist || AMB.t > 14) { AMB.on = false; AMB.state = 'gone'; }
+      if ((AMB.dist > AMB.maxDist - 0.5 || AMB.t > 14) && !inView(AMB.x, AMB.z) || AMB.t > 45) { AMB.on = false; AMB.state = 'gone'; G.sfx.horn && G.sfx.horn(false); }
     } else { AMB.pitch *= Math.exp(-dt * 4); AMB.v = 0; }
+    const [fx, fz] = fwdOf(AMB.h);
     // follow the ground (pitch from front/back wheels)
     const gf = G.ground(AMB.x + fx * 1.95, AMB.z + fz * 1.95), gb = G.ground(AMB.x - fx * 1.95, AMB.z - fz * 1.95);
     AMB.y = Math.max(gf, gb) * 0.5 + Math.min(gf, gb) * 0.5; AMB.pitch2 = -Math.atan2(gf - gb, 3.9);
     // siren volume by distance to the listener
     const cp = G.camera.position, d = Math.hypot(AMB.x - cp.x, AMB.z - cp.z);
     setSiren(AMB.siren ? clamp(1.25 - d / 140, 0, 1) * (AMB.sirenVol ?? 1) : 0);
-    // traffic yields to the scene
-    if (G.Veh) {
-      const obs = [[AMB.x, AMB.z], [AMB.x + fx * 2.6, AMB.z + fz * 2.6], [AMB.x - fx * 2.6, AMB.z - fz * 2.6]];
-      if (M.on) obs.push([M.x, M.z]); const P = G.Player; if (P && !P.vehicle) obs.push([P.x, P.z]);
-      for (const v of G.Veh.list) {
+    // traffic stops for the medic and for the patient on the asphalt (the ambulance itself is a body they see)
+    if (G.Veh && AMB.state === 'stopped') {
+      const obs = []; if (M.on) obs.push([M.x, M.z]); const P = G.Player; if (P && !P.vehicle) obs.push([P.x, P.z]);
+      if (obs.length) for (const v of G.Veh.list) {
         if (v.mode !== 'traffic' || v.hidden || Math.abs(v.x - AMB.x) > 50 || Math.abs(v.z - AMB.z) > 50) continue;
         const vx = Math.sin(v.h), vz = Math.cos(v.h);
-        for (const [ox, oz] of obs) { const dx = ox - v.x, dz = oz - v.z, al = dx * vx + dz * vz, lat = Math.abs(dx * vz - dz * vx); if (al > 0 && al < 24 && lat < 3.4) { v.stun = Math.max(v.stun || 0, 0.5); break; } }
+        for (const [ox, oz] of obs) { const dx = ox - v.x, dz = oz - v.z, al = dx * vx + dz * vz, lat = Math.abs(dx * vz - dz * vx); if (al > 0 && al < 13 && lat < 1.9) { v.stun = Math.max(v.stun || 0, 0.4); break; } }
       }
     }
   }
-  function carAhead(fx, fz) {
-    let want = 99; if (!G.Veh) return want;
-    for (const v of G.Veh.list) { if (v.hidden || v.kind !== 'car') continue; const dx = v.x - AMB.x, dz = v.z - AMB.z; if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue; const al = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); if (al > 0 && al < 14 && lat < 2.3) want = Math.min(want, Math.max(0, (al - 6.5) * 1.3)); }
-    if (want < 0.3) { AMB.blockT += 1 / 60; if (AMB.blockT > 3.5) { G.sfx.horn && G.sfx.horn(false); return 99; } } else AMB.blockT = 0;
-    return want;
-  }
   function ambLeave() {
-    const pl = AMB.plan; AMB.state = 'out'; AMB.v = 0; AMB.dist = 0; AMB.t = 0; AMB.doorOpen = false;
-    if (pl.Lf >= 24) { AMB.dir = 1; AMB.maxDist = pl.Lf + 30; } else { AMB.dir = -1; AMB.maxDist = Math.max(pl.L, 20); }
+    const pl = AMB.plan; AMB.state = 'out'; AMB.v = 0; AMB.lat = AMB.latT = 0; AMB.blockT = 0; pl.h = AMB.h; AMB.dist = 0; AMB.t = 0; AMB.doorOpen = false;
+    if (pl.Lf >= 24) { AMB.dir = 1; AMB.maxDist = pl.Lf + (inView(AMB.x + fwdOf(pl.h)[0] * pl.Lf, AMB.z + fwdOf(pl.h)[1] * pl.Lf) ? 0 : 6); } else { AMB.dir = -1; AMB.maxDist = Math.max(pl.L, 20); }
   }
   function ambDoorPos() { const [fx, fz] = fwdOf(AMB.h), [lx, lz] = leftOf(AMB.h); return [AMB.x + lx * 1.55 + fx * 1.35, AMB.z + lz * 1.55 + fz * 1.35]; }
 
@@ -975,7 +999,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       const look = new T.Vector3().lerpVectors(new T.Vector3(AMB.x, AMB.y + 1.4, AMB.z), bg.pv, 0.3);
       shot(cx, bg.pv.y + 0.9, cz, look.x, look.y, look.z, 46, cut);
       if (AMB.state === 'stopped') { AMB.siren = false; setPhase('door'); }
-      if (S.pt > 20) { AMB.x = AMB.plan.F[0]; AMB.z = AMB.plan.F[1]; AMB.state = 'stopped'; }
+      if (S.pt > 42 && AMB.state !== 'stopped') ambPark();
     } else if (S.ph === 'door') {
       if (S.pt > 0.25 && !AMB.doorOpen) { AMB.doorOpen = true; SND.door(); }
       if (S.pt > 0.7) { const [dx, dz] = ambDoorPos(); M.x = dx; M.z = dz; M.h = AMB.h; M.on = true; M.kneel = 0; setPhase('run'); }
@@ -984,7 +1008,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       const arrived = medicWalkTo(bg.K[0], bg.K[1], 3.6, dt);
       if (S.pt > 0.6 && AMB.doorOpen) { AMB.doorOpen = false; SND.door(); }
       wideShot(cut);
-      if (arrived || S.pt > 7) { M.x = bg.K[0]; M.z = bg.K[1]; setPhase('kneel'); }
+      if (arrived || S.pt > 7 + AMB.far / 2) { M.x = bg.K[0]; M.z = bg.K[1]; setPhase('kneel'); }
     } else if (S.ph === 'kneel') {
       M.spd = 0; M.h += G.angD(M.h, Math.atan2(bg.chest.x - M.x, bg.chest.z - M.z)) * Math.min(1, dt * 8);
       M.kneel = Math.min(1, M.kneel + dt / 0.55);
@@ -1017,7 +1041,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       const [dx, dz] = ambDoorPos(); const ar = medicWalkTo(dx, dz, 1.7, dt);
       if (S.pt > 0.2 && !AMB.doorOpen && Math.hypot(dx - M.x, dz - M.z) < 2.2) { AMB.doorOpen = true; SND.door(); }
       leaveShot(cut);
-      if (ar || S.pt > 9) { M.on = false; setPhase('close'); }
+      if (ar || S.pt > 9 + AMB.far / 1.2) { M.on = false; setPhase('close'); }
     } else if (S.ph === 'close') {
       if (S.pt > 0.2 && AMB.doorOpen) { AMB.doorOpen = false; SND.door(); }
       leaveShot(cut);
@@ -1120,11 +1144,11 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
   function callUpdate(dt) {
     C.pt += dt; S.t += dt; const p = P(), o = p.vehicle || p;
     const next = (ph) => { C.ph = ph; C.pt = 0; };
-    if (S.t > 75) { abortCall(); return; }
+    if (S.t > 110 + AMB.far * 2) { abortCall(); return; }
     if (C.ph === 'arrive') { if (AMB.state === 'stopped') { AMB.siren = false; next('door'); } }
     else if (C.ph === 'door') {
       if (C.pt > 0.2 && !AMB.doorOpen) { AMB.doorOpen = true; SND.door(); }
-      if (C.pt > 0.6) { const [dx, dz] = ambDoorPos(); M.x = dx; M.z = dz; M.h = AMB.h; M.on = true; M.kneel = 0; C.targets = C.opts.revivePeds === false ? [] : downedPeds(AMB.x, AMB.z, 30); next('pick'); }
+      if (C.pt > 0.6) { const [dx, dz] = ambDoorPos(); M.x = dx; M.z = dz; M.h = AMB.h; M.on = true; M.kneel = 0; C.targets = C.opts.revivePeds === false ? [] : downedPeds(AMB.x, AMB.z, 30 + AMB.far); next('pick'); }
     } else if (C.ph === 'pick') {
       if (C.pt > 0.4 && AMB.doorOpen) { AMB.doorOpen = false; SND.door(); }
       C.cur = C.targets.shift();
@@ -1132,7 +1156,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     } else if (C.ph === 'toPed') {
       const q = C.cur; if (q.fall) q.fall.t = Math.min(q.fall.t, q.fall.lie - 1); // keep him down until treated
       const [cx, cz, hx, hz] = pedChest(q), sx = hz, sz = -hx, kx = cx + sx * 0.62, kz = cz + sz * 0.62;
-      if (medicWalkTo(kx, kz, 3.4, dt) || C.pt > 10) { M.x = kx; M.z = kz; next('treat'); }
+      if (medicWalkTo(kx, kz, 3.4, dt) || C.pt > 10 + AMB.far / 2) { M.x = kx; M.z = kz; next('treat'); }
     } else if (C.ph === 'treat') {
       const q = C.cur, [cx, cz] = pedChest(q); if (q.fall) q.fall.t = Math.min(q.fall.t, q.fall.lie - 1);
       M.h += G.angD(M.h, Math.atan2(cx - M.x, cz - M.z)) * Math.min(1, dt * 8);
@@ -1142,7 +1166,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       M.kneel = Math.max(0, M.kneel - dt / 0.6); if (M.kneel <= 0) next('pick');
     } else if (C.ph === 'toPlayer') {
       const d = Math.hypot(o.x - AMB.x, o.z - AMB.z);
-      if (p.vehicle || d > 12) {
+      if (p.vehicle || d > 12 + AMB.far) {
         C.wait += dt; if (C.wait > 0.1 && C.wait < 0.2 && !C.told) { C.told = true; G.toast('SAMU chegou! Vá até a ambulância pra ser atendido', 3); }
         const [dx, dz] = ambDoorPos(); medicWalkTo(dx, dz, 1.4, dt);
         if (C.wait > 14) next('return');
@@ -1150,7 +1174,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
         const dd = Math.hypot(o.x - M.x, o.z - M.z);
         if (dd > 1.25) medicWalkTo(o.x - (o.x - M.x) / dd * 1.1, o.z - (o.z - M.z) / dd * 1.1, 2.6, dt);
         else { M.spd = 0; M.h += G.angD(M.h, Math.atan2(o.x - M.x, o.z - M.z)) * Math.min(1, dt * 6); M.clip = 'agree'; next('heal'); }
-        if (C.pt > 12) next('return');
+        if (C.pt > 12 + AMB.far / 2) next('return');
       }
     } else if (C.ph === 'heal') {
       M.h += G.angD(M.h, Math.atan2(o.x - M.x, o.z - M.z)) * Math.min(1, dt * 6);
@@ -1163,7 +1187,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     } else if (C.ph === 'return') {
       const [dx, dz] = ambDoorPos();
       if (Math.hypot(dx - M.x, dz - M.z) < 2 && !AMB.doorOpen) { AMB.doorOpen = true; SND.door(); }
-      if (medicWalkTo(dx, dz, 1.8, dt) || C.pt > 14) { M.on = false; next('close'); }
+      if (medicWalkTo(dx, dz, 1.8, dt) || C.pt > 14 + AMB.far / 1.2) { M.on = false; next('close'); }
     } else if (C.ph === 'close') {
       if (C.pt > 0.2 && AMB.doorOpen) { AMB.doorOpen = false; SND.door(); }
       if (C.pt > 0.7) { ambLeave(); next('leave'); if (C.revived) G.toast(`SAMU reanimou ${C.revived} pessoa${C.revived > 1 ? 's' : ''}`, 2); C.revived = 0; }
@@ -1209,7 +1233,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       else if (S.mode === 'scene') sceneUpdate(dt);
       else if (S.mode === 'call') callUpdate(dt);
       toonUpdate(dt);
-      ambUpdate(dt);
+      ambUpdate(dt); syncBody();
       if (!AMB.on && !toon.on && this._warm <= 0) setSiren(0);
       drawAmbulance(dt);
       drawMedic(dt, M.cpr || (M.kneel > 0 && S.mode === 'scene') ? { arms: chestTarget() } : M.kneel > 0 ? { arms: chestTarget() } : null);

@@ -456,7 +456,7 @@
   }
   function shell(p, right) {
     const s = FX.shells[FX.shellI]; FX.shellI = (FX.shellI + 1) % FX.shells.length;
-    s.p.copy(p); s.v.copy(right).multiplyScalar(1.6 + Math.random()).addScaledVector(UP, 1.8 + Math.random()); s.r = Math.random() * 6; s.t = 0;
+    s.p.copy(p); s.v.copy(right).multiplyScalar(1.6 + Math.random()).addScaledVector(UP, 1.8 + Math.random()); s.r = Math.random() * 6; s.t = 0; s.snd = 0; s.big = S.cur === 'boito' || S.cur === 'auto12';
   }
   const _sv = new T.Vector3(), _E2 = new T.Euler();
   function updateFX(dt) {
@@ -484,7 +484,7 @@
     FX.shells.forEach((s, i) => {
       if (s.t > 2.5) return; any = true; s.t += dt;
       s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt); s.r += dt * 18;
-      const g = G.ground(s.p.x, s.p.z) + 0.006; if (s.p.y < g) { s.p.y = g; if (s.v.y < -1) { s.v.y *= -0.35; s.v.x *= 0.5; s.v.z *= 0.5; } else { s.v.set(0, 0, 0); } }
+      const g = G.ground(s.p.x, s.p.z) + 0.006; if (s.p.y < g) { s.p.y = g; if (s.v.y < -1) { if (!s.snd) { s.snd = 1; sound(s.big ? 'casing12' : 'casing', s.p.x, s.p.y, s.p.z, G.sub || !surfSoft(s.p.x, s.p.z) ? 1 : 0.25); } s.v.y *= -0.35; s.v.x *= 0.5; s.v.z *= 0.5; } else { s.v.set(0, 0, 0); } }
       _E2.set(0, s.r, s.v.lengthSq() > 0.01 ? s.r * 2 : 0); _Q.setFromEuler(_E2); _M.compose(s.p, _Q, _S1.set(1, 1, 1));
       if (s.t > 2.5) _M.makeScale(0, 0, 0);
       FX.shellIM.setMatrixAt(i, _M);
@@ -515,6 +515,7 @@
     s.connect(fl); fl.connect(g); g.connect(out); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.05); return g;
   }
   function gunSound(w, x, y, z, mine) {
+    if (G.Som) { G.Som.gun(w.id || (w.snd && w.snd[0] === 700 ? 'lanca' : 'ak47'), mine ? [1, 0, 0, 0] : spatial(x, y, z), mine); return; }
     if (!audio()) return; const ac = A.ac;
     let [gain, pan, delay, d] = spatial(x, y, z); const [fc, fb, th, len, vol] = w.snd;
     gain = Math.min(1.2, gain * vol * (mine ? 1.25 : 1)); if (gain < 0.01) return;
@@ -530,6 +531,7 @@
   }
   function tone2(f, dt, dur, vol, out) { const ac = A.ac, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + dt; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.03); }
   function sound(kind, x, y, z, v = 1) {
+    if (G.Som && G.Som.hit(kind, x == null ? [1, 0, 0, 0] : spatial(x, y, z), v)) return;
     if (!audio()) return; const ac = A.ac; const P = G.Player;
     const [gain, pan, delay] = x == null ? [1, 0, 0] : spatial(x, y, z); const t0 = ac.currentTime + delay, out = ac.createStereoPanner(); out.pan.value = pan; out.connect(G.sfxOut);
     const g = gain * v;
@@ -679,7 +681,7 @@
   function updateFlinch(dt) {
     for (let i = FL.length - 1; i >= 0; i--) { const p = FL[i]; p.flT -= dt; const r = p.c && p.c.root;
       if (p.fall || p.dead || !r) { FL.splice(i, 1); continue; }
-      r.rotation.x = p.flT > 0 ? -0.24 * Math.sin((p.flT / 0.28) * Math.PI) : 0;
+      const fk = p.flT > 0 ? Math.sin((p.flT / 0.28) * Math.PI) : 0, low = (p.hitY || 1.2) < 0.8; r.rotation.x = -(p.flB || 1) * (low ? -0.2 : 0.26) * fk; r.rotation.z = (p.hitS || 0) * (low ? 0.1 : 0.17) * fk; // pushed the way the bullet goes, over the side that was hit; a leg shot folds him forward
       if (p.flT > 0 && G.People?.visualHead) { const f = G.clamp(1 - p.flT / 0.28, 0, 1); G.People.visualHead(p.c, p.flHead ? 'hitHead' : 'hit', f, 0.8 * Math.sin(Math.PI * f)); }
       if (p.flT <= 0) FL.splice(i, 1); }
   }
@@ -694,8 +696,8 @@
     } else {
       // light hits: flinch (short stagger, spoils the aim); heavy or repeated hits knock him down
       p.hurtN = (p.hurtN || 0) + dmg;
-      if (!p.fall && (dmg >= 45 || p.hurtN > 60)) { p.hurtN = 0; if (p.hit) p.hit(d.x * 4, d.z * 4); else G.People.startFall(p, d.x * 4, d.z * 4); if (p.fall && p.armed) p.fall.lie = Math.min(p.fall.lie, 1.4); }
-      else if (!p.fall) { p.flT = 0.28; p.flHead = !!head; p.x += d.x * 0.12; p.z += d.z * 0.12; if (!FL.includes(p)) FL.push(p); if (p.armed) { p.armed.cd = Math.max(p.armed.cd, 0.35) + 0.1; p.armed.shake = 0.6; } }
+      if (!p.fall && (dmg >= 45 || p.hurtN > (byPlayer && !head && p.hitY < 0.8 ? 30 : 60))) { p.hurtN = 0; if (p.hit) p.hit(d.x * 4, d.z * 4); else G.People.startFall(p, d.x * 4, d.z * 4); if (p.fall && p.armed) p.fall.lie = Math.min(p.fall.lie, 1.4); }
+      else if (!p.fall) { p.flT = 0.28; p.flHead = !!head; p.flB = d.x * Math.sin(p.h || 0) + d.z * Math.cos(p.h || 0) > 0 ? -1 : 1; p.x += d.x * 0.12; p.z += d.z * 0.12; if (!FL.includes(p)) FL.push(p); if (p.armed) { p.armed.cd = Math.max(p.armed.cd, 0.35) + 0.1; p.armed.shake = 0.6; } }
       if (byPlayer && G.crime) G.crime(0.3, 'hurt');
       if (byPlayer && !p.armedTried && p.kind === 'man' && Math.random() < 0.15) { p.armedTried = true; p._armAfterFall = true; }
     }
@@ -703,6 +705,7 @@
   function applyHit(h, o, d, w, src, dmgMul = 1) {
     const end = _hp.copy(o).addScaledVector(d, h.t), byPlayer = src === 'player';
     const dmg = w.dmg * dmgMul * (h.t > w.range * 0.6 ? 0.75 : 1); h.dmg = dmg * (h.head ? 2.4 : 1);
+    if (h.kind === 'ped' || h.kind === 'cop') { const q = h.obj; q.hitY = end.y - (q.y || 0); q.hitS = Math.sign((end.x - q.x) * Math.cos(q.h || 0) - (end.z - q.z) * Math.sin(q.h || 0)) || 1; }
     if (h.kind === 'ped') { damagePed(h.obj, dmg, d, src, h.head); puff(end, '#8a3a34', 0.24, 0.3, 0.1); sound('punch', end.x, end.y, end.z, 0.6); }
     else if (h.kind === 'cop') { if (h.obj.damage) h.obj.damage(dmg * (h.head ? 2.4 : 1), d, src, h.head); puff(end, '#7f4a4a', 0.24, 0.3, 0.1); sound('punch', end.x, end.y, end.z, 0.6); }
     else if (h.kind === 'player') { if (G.Health) G.Health.damage(dmg * 0.55, 'tiro'); hitFrom(o.x, o.z); vib(45); G.shake(0.22); puff(end, '#b9b0a2', 0.22, 0.3, 0.2); }
@@ -715,14 +718,15 @@
       const v = h.obj; if (G.Veh.damage) G.Veh.damage(v, dmg, end, { glass: h.glass, src, n: h.n, bullet: true }); else { v.shotDmg = (v.shotDmg || 0) + dmg; if (h.glass && !v.glassBroken) v.glassBroken = true; }
       if (!G.Veh.damage && v.shotDmg > 1400 && !v.burnt && !v.cop) { v.burnt = true; G.Veh.recolor(v, '#1b1a19'); explode(new T.Vector3(v.x, v.y + 0.8, v.z), src); }
       if (byPlayer && v.mode === 'traffic' && Math.random() < 0.6) { v.stun = 3; }
-    } else if (h.kind === 'wall') { decal(end, h.n); sparks(end, 5, h.n, '#ffd080', 3); puff(end, '#b6aea0', 0.55, 0.8, 0.25); sound('impact', end.x, end.y, end.z, 0.6); }
-    else if (h.kind === 'ground') { decal(end, h.n); const sand = end.x > G.PROM.x1 && end.x < G.coastX(end.z) + 5; puff(end, sand ? '#d9c39a' : '#9a948a', sand ? 0.9 : 0.55, 0.9, 0.5); sparks(end, sand ? 0 : 3, h.n, '#ffd080', 2.5); }
-    else if (h.kind === 'water') { puff(end, '#eef6ff', 0.9, 0.7, 1.4); }
+    } else if (h.kind === 'wall') { decal(end, h.n); sparks(end, 5, h.n, '#ffd080', 3); puff(end, '#b6aea0', 0.55, 0.8, 0.25); sound('impact', end.x, end.y, end.z, 0.8); if (Math.random() < 0.14) sound('ricochet', end.x, end.y, end.z, 1); }
+    else if (h.kind === 'ground') { decal(end, h.n); const sand = end.x > G.PROM.x1 && end.x < G.coastX(end.z) + 5; puff(end, sand ? '#d9c39a' : '#9a948a', sand ? 0.9 : 0.55, 0.9, 0.5); sparks(end, sand ? 0 : 3, h.n, '#ffd080', 2.5); sound(sand || surfSoft(end.x, end.z) ? 'terra' : 'concreto', end.x, end.y, end.z, 0.8); }
+    else if (h.kind === 'water') { puff(end, '#eef6ff', 0.9, 0.7, 1.4); sound('agua', end.x, end.y, end.z, 0.8); }
     else if (h.obj && h.obj.damage) h.obj.damage(dmg, d, src, h.head);
     return end;
   }
   const hitFrom = (x, z) => { if (G.Health && G.Health.hitFrom) G.Health.hitFrom(x, z); }; // damage direction arc
   const vib = (ms) => { if ((!G.CFG || G.CFG.vib) && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+  const surfSoft = (x, z) => !!(G.Drive && G.Drive.surface(x, z)[2]); // grass, sand, dirt
   // a gun fires: effects + sound + hit
   const _o = new T.Vector3(), _d2 = new T.Vector3();
   function shot(o, d, w, src, opts = {}) {
@@ -895,7 +899,14 @@
   const swap = () => (S.last !== S.cur && S.owned[S.last] ? select(S.last) : cycle(1)); // chip: the last two weapons
   function startReload() {
     const w = W[S.cur], a = S.owned[S.cur]; if (!w.mag || w.noReload || !a || a.mag >= w.mag || a.res <= 0 || S.reload > 0) return;
-    S.reload = w.reload; sound(S.cur === 'boito' ? 'pump' : 'reload', null, null, null);
+    S.reload = w.reload; S.relK = 0;
+  }
+  // the reload is heard in the order the hands do it: [share of the reload, sound]
+  const RSTEP = { pistol: [[0.08, 'magOut'], [0.5, 'magIn'], [0.84, 'bolt']], revolver: [[0.06, 'magOut'], [0.2, 'casing', 1.2], [0.4, 'round'], [0.52, 'round'], [0.64, 'round'], [0.88, 'magIn']], rifle: [[0.1, 'magOut'], [0.52, 'magIn'], [0.82, 'bolt']], bolt: [[0.05, 'bolt'], [0.22, 'magOut'], [0.55, 'magIn'], [0.85, 'bolt']], belt: [[0.05, 'bolt'], [0.2, 'magOut'], [0.5, 'magIn'], [0.62, 'round'], [0.7, 'round'], [0.88, 'bolt']] };
+  function reloadSteps(w) {
+    const f = 1 - Math.max(0, S.reload) / w.reload, id = S.cur, L = id === 'boito' ? null : id === 'lanca' ? RSTEP.rifle.slice(1) : RSTEP[id === 'auto12' ? 'rifle' : RSTYLE(id)] || RSTEP.rifle;
+    if (!L) { const n = Math.min(w.mag - S.owned[id].mag, S.owned[id].res), k = f > 0.9 ? n + 1 : Math.floor(f / 0.88 * n + 0.6); if (k > S.relK) { S.relK = k; sound(k > n ? 'pump' : 'round', null, null, null, 0.9); } return; } // one shell at a time, then the pump
+    while (S.relK < L.length && f >= L[S.relK][0]) { sound(L[S.relK][1], null, null, null, L[S.relK][2] || 0.9); S.relK++; }
   }
   function endReload(f = 1) { const w = W[S.cur], a = S.owned[S.cur], n = Math.min(Math.ceil((w.mag - a.mag) * f), a.res); a.mag += n; a.res -= n; S.reload = 0; persist(); }
 
@@ -1333,12 +1344,12 @@
     }
     // recoil: climbs with a steady side pattern, softer after a few bullets, comes back when the finger lets go
     const r = w.recoil * G.lerp(0.62, 0.5, S.adsK) * (S.recP > 0.07 ? 0.25 : 1) * (0.9 + Math.random() * 0.2), ry = r * (w.rx || 0.3) * Math.sin(S.shotN * 0.85 + 0.4);
-    if (!w.scope || S.adsK < 0.5) { G.cam.pitch -= r; G.cam.yaw += ry; S.recP += r; S.recY += ry; } else { G.cam.pitch -= r * 0.5; S.recP += r * 0.5; } S.shotN++;
+    if (!w.scope || S.adsK < 0.5) { const k = S.shotN ? 1 : 1.35; G.cam.pitch -= r * k; G.cam.yaw += ry; S.recP += r * k; S.recY += ry; } else { G.cam.pitch -= r * 0.5; S.recP += r * 0.5; } S.shotN++;
     S.heat = Math.min(1, S.heat + (w.auto ? 0.13 : 0.3));
-    muzzleFlash(mz, _aimDir, w.rocket ? 1.2 : w.hold === 'rifle' ? 0.6 : 0.42); gunSound(w, mz.x, mz.y, mz.z, true); vib(w.auto ? 12 : 22);
+    muzzleFlash(mz, _aimDir, w.rocket ? 1.4 : (w.pellets ? 1.05 : w.hold === 'rifle' ? 0.8 : 0.55) + w.recoil * 2); puff(_t1.copy(mz).addScaledVector(_aimDir, 0.12), '#d9d5cd', 0.32 + w.recoil * 6, w.auto ? 0.28 : 0.55, 0.5); gunSound(w, mz.x, mz.y, mz.z, true); vib(w.auto ? 12 : 22);
     if (S.cur !== 'taurus' && !w.rocket) shell(_tmp.copy(mz).addScaledVector(_aimDir, -w.muzzle * 0.7), _sp.set(-Math.cos(G.cam.yaw), 0, Math.sin(G.cam.yaw)));
-    if (S.cur === 'boito') setTimeout(() => sound('pump'), 260);
-    G.shake(Math.min(0.25, w.recoil * 1.6));
+    if (S.cur === 'boito') setTimeout(() => sound('pump'), 260); else if (w.scope && a.mag > 0) setTimeout(() => sound('bolt', null, null, null, 0.8), 420);
+    G.shake(Math.min(0.28, 0.02 + w.recoil * 2.1));
     // police / witnesses
     if (G.crime) G.crime(0.2, 'shoot', { x: P.x, z: P.z, wit: witnesses(P.x, P.z, 45) });
     if (G.Police && G.Police.provoke) G.Police.provoke(P.x, P.z);
@@ -1396,7 +1407,7 @@
     if (S.recP > 0 && inp.camDY > 0) S.recP = Math.max(0, S.recP - inp.camDY * 0.004); // the player already pulled down: don't give it back twice
     if (S.saveT > 0 && (S.saveT -= dt) <= 0) persist(); // spent ammo is saved a moment after the last shot
     if (S.autoRel > 0 && (S.autoRel -= dt) <= 0) startReload();
-    if (S.reload > 0) { S.reload -= dt; if (S.reload <= 0) endReload(); else if (S.cur === 'boito' && S.firePressed && S.owned.boito.mag > 0) endReload(1 - S.reload / w.reload); }
+    if (S.reload > 0) { S.reload -= dt; reloadSteps(w); if (S.reload <= 0) endReload(); else if (S.cur === 'boito' && S.firePressed && S.owned.boito.mag > 0) endReload(1 - S.reload / w.reload); }
     ui.rel.classList.toggle('idle', !(S.reload > 0)); if (S.reload > 0) ui.rel.style.setProperty('--p', (1 - S.reload / w.reload).toFixed(3));
     // aiming state: ADS (toggle) or gun raised by firing
     if (S.aimHeld && inp.run && !S.fireHeld && inp.my > 0.5) S.aimHeld = false; // sprinting lowers the gun
@@ -1454,7 +1465,7 @@
     setD(ui.x, showX ? 'block' : 'none'); setD(ui.scope, scoped && usable ? 'block' : 'none');
     if (scoped) { P.c.root.visible = false; if (g) g.visible = false; if (S.vest) S.vest.visible = false; }
     if (showX) {
-      const gap = Math.max(4, spreadNow(w) * innerHeight / 2 / Math.tan((AIMC.k > 0.5 ? AIMC.fov : 62) * Math.PI / 360) + 2); S.gap = S.gap ? S.gap + (gap - S.gap) * Math.min(1, dt * 22) : gap;
+      const gap = Math.max(4, spreadNow(w) * innerHeight / 2 / Math.tan((AIMC.k > 0.5 ? AIMC.fov : 62) * Math.PI / 360) + 2 + S.kick * innerHeight * 0.13); S.gap = S.gap ? S.gap + (gap - S.gap) * Math.min(1, dt * 22) : gap;
       const gs = S.gap.toFixed(1) + 'px'; if (gs !== S.gapS) { S.gapS = gs; ui.x.style.setProperty('--g', gs); }
       S.over = !!(S.near && S.near.t.threat >= 2 && S.near.ang < Math.atan((S.near.t.r || 0.36) / S.near.hd) + 0.004); if (!S.near && G.CFG && !G.CFG.aim && (S.ovT = (S.ovT || 0) + 1) % 4 === 0) { const a = aimCamPose(P), h = trace(_t2.copy(a.pos).addScaledVector(a.dir, a.adv).clone(), a.dir, w.range, 'player'); S.over0 = !!(h.obj && !NOBODY[h.kind] && (h.obj.armed || h.obj.hostile || h.obj.threat >= 2)); }
       const cl = (S.over || (G.CFG && !G.CFG.aim && S.over0) ? 'foe' : '') + (raised ? '' : ' idle'); if (ui.x._c !== cl) { ui.x._c = cl; ui.x.className = cl; }

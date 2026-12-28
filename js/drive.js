@@ -56,39 +56,61 @@
     const fx = Math.sin(v.h), fz = Math.cos(v.h); let vx = v.vx * fx + v.vz * fz, vy = -(v.vx * -fz + v.vz * fx);
     if (v.spin) { s.r += v.spin * 0.5; v.spin *= 0.4; }
     if ((s.sT -= dt) < 0) { s.sT = 0.08; s.surf = D.surface(v.x, v.z); }
-    const wet = G.WK ? G.WK.wet || 0 : 0, mu = K.mu * (1 + (K.df || 0) * (v.vx * v.vx + v.vz * v.vz)) * s.surf[0] * (loose ? K.lg : 1) * (1 - 0.2 * wet) * (aid === 0 ? 1.12 : 1), sp = Math.abs(vx);
+    const wet = G.WK ? G.WK.wet || 0 : 0, mu = K.mu * (1 + (K.df || 0) * (v.vx * v.vx + v.vz * v.vz)) * s.surf[0] * (loose ? K.lg : 1) * (1 - 0.2 * wet) * (aid === 0 ? 1.36 : aid === 1 ? 1.26 : 1), sp = Math.abs(vx); // the aids also give racing-game grip
     // ---- steering: speed-limited angle, quick return, assist steers into a slide
-    const sens = S.steer || 1, inS = Math.sign(st) * Math.pow(Math.abs(st), 1.35), vmaxA = Math.atan(L * mu * g0 / Math.max(9, sp * sp)) + (aid === 2 ? 0.16 : 0.1);
+    // the wheel is wound on progressively (thumb buttons are 0/1): quick in town, calmer at speed, quicker still to straighten or counter-steer
+    const sens = S.steer || 1; { const e = st - (s.st || 0), rel = Math.abs(st) < Math.abs(s.st || 0) || st * (s.st || 0) < 0, q = (rel ? 8.5 : 7 - 3.6 * Math.min(1, sp / 42)) * sens * dt; s.st = (s.st || 0) + cl(e, -q, q); }
+    const inS = Math.sign(s.st) * Math.pow(Math.abs(s.st), 1.35), vmaxA = Math.atan(L * mu * g0 / Math.max(9, sp * sp)) + (aid === 2 ? 0.16 : 0.115);
     const beta = sp > 4 ? Math.atan2(vy, sp) : 0; let tgt = -inS * Math.min(0.6, vmaxA) * Math.min(1.25, 0.75 + 0.25 * sens);
     if (vx > 5) tgt += cl(beta, -0.55, 0.55) * (aid === 0 ? 0.85 : aid === 1 ? 0.78 : 0.2);
     tgt = cl(tgt, -0.62, 0.62); const rate = (Math.abs(tgt) < Math.abs(s.d) ? 5.2 : 3.1) * sens; s.d += cl(tgt - s.d, -rate * dt, rate * dt);
     // ---- engine + gearbox
-    const back = thr < -0.05 && vx < 0.6, brake = thr < -0.05 && !back ? -thr : thr > 0.05 && vx < -0.6 ? thr : 0, gas = back ? -thr : brake ? 0 : Math.max(0, thr);
-    if (nitro && v.nitro > 0 && gas > 0) { if (!v.nitroOn) G.sfx.play('nitro'); v.nitro = Math.max(0, v.nitro - dt * 0.2); v.nitroOn = true; } else { v.nitro = Math.min(1, v.nitro + dt * 0.05); v.nitroOn = false; }
+    const back = thr < -0.05 && vx < 0.6, brake = thr < -0.05 && !back ? -thr : thr > 0.05 && vx < -0.6 ? thr : 0, brk = (s.bk = brake ? Math.min(1, (s.bk || 0) + dt * 5) : 0) * 0.55 + 0.45;
+    // nitro: one thumb is enough (it holds the throttle by itself); works until empty, then needs a little charge to light again
+    const nit = nitro && !brake && !back && !v.onFire && v.nitro > (v.nitroOn ? 0 : s.nl ? 0.25 : 0.05); if (!nitro) s.nl = 0; else if (v.nitro <= 0) s.nl = 1; if (nit && !v.nitroOn) G.sfx.play('nitro'); v.nitroOn = !!nit;
+    v.nitro = nit ? Math.max(0, v.nitro - dt * 0.22) : Math.min(1, v.nitro + dt * (0.035 + 0.05 * Math.min(1, sp / 45) + (s.dr > 0.5 ? 0.2 : 0)));
+    const gas = nit ? 1 : back ? -thr : brake ? 0 : Math.max(0, thr);
     const ratio = back ? K.g[0] : K.g[Math.min(s.gear, K.n - 1)], wr = (sp / RW) * ratio * TW0, topV = K.top / 3.6 * (1 + 0.2 * ((v.acc || 1) - 1)); s.shift = Math.max(0, s.shift - dt);
     const slipRev = gas * cl(1 - sp / 9, 0, 1) * 2600; s.rpm += (cl(Math.max(900 + gas * 900, wr + slipRev), 850, RED + 250) - s.rpm) * Math.min(1, dt * 14);
     if (!back && s.shift <= 0) { if (wr > RED * (0.62 + 0.33 * gas) && s.gear < K.n - 1) { s.gear++; s.shift = K.n > 6 ? 0.07 : 0.15; } else if (s.gear > 0 && (sp / RW) * K.g[s.gear - 1] * TW0 < RED * (0.42 + 0.3 * gas)) { s.gear--; s.shift = 0.1; } }
     if (back) s.gear = 0;
-    let drive = gas * K.T * torque(Math.max(wr, 1800)) * ratio * 0.88 / RW * (s.shift > 0 ? 0.25 : 1); if (v.nitroOn) drive += K.m * 6.5; drive *= v.acc || 1; drive *= cl((topV * (v.nitroOn ? 1.12 : 1) + 1.4 - sp) / 2.5, 0, 1); if (v.maxV) drive *= cl((v.maxV - sp) / 5, 0, 1); if (back) drive = -drive * cl(1 - sp / 13, 0, 1);
+    let drive = gas * K.T * torque(Math.max(wr, 1800)) * ratio * 0.88 / RW * (s.shift > 0 ? 0.25 : 1); drive *= (v.acc || 1) * (aid === 2 ? 1 : 1.16 + 0.1 * cl(1 - sp / 16, 0, 1)); drive *= cl((topV + 1.4 - sp) / 2.5, 0, 1); if (v.maxV) drive *= cl((v.maxV - sp) / 5, 0, 1); if (back) drive = -drive * cl(1 - sp / 13, 0, 1);
+    // pushes on the body, not through the tyres (grip used to swallow the nitro): nitro, and the kick out of a drift
+    s.bo = Math.max(0, (s.bo || 0) - dt); const topN = topV * 1.2; let push = nit ? (0.6 + 0.32 * K.T * K.g[0] * 0.88 / RW / K.m) * cl((topN + 1 - sp) / (topN * 0.16), 0, 1) + K.cd * sp * sp / K.m * (sp > topV * 0.8 ? 0.85 : 0) : 0; if (s.bo > 0 && gas > 0.3) push += 4.2 * cl((topN - sp) / 8, 0, 1); if (v.maxV) push *= cl((v.maxV - sp) / 5, 0, 1);
     // ---- loads (weight moves back when accelerating, forward when braking)
     const W = K.m * g0, tr = K.m * s.ax * K.cg / L, Nf = cl(W * 0.5 - tr, W * 0.12, W * 0.88), Nr = W - Nf;
     let Fr = drive * K.rear, Ff = drive * (1 - K.rear); const capR = mu * Nr, capF = mu * Nf, tc = aid === 2 ? 1.25 : aid === 1 ? 0.93 : 0.8; // traction control
     Fr = cl(Fr, -capR * tc, capR * tc); Ff = cl(Ff, -capF * tc, capF * tc);
-    const dir = Math.sign(vx) || 1, bf = brake * K.br * mu * W * (aid === 2 ? 1 : 0.94); if (brake) { Ff -= dir * bf * 0.6; Fr -= dir * bf * 0.4; }
+    const dir = Math.sign(vx) || 1, bf = brake * brk * K.br * mu * W * (aid === 2 ? 1 : 0.94); if (brake) { Ff -= dir * bf * 0.6; Fr -= dir * bf * 0.4; }
     if (hb) Fr = cl(Fr * 0.5 - dir * capR * 0.55, -capR, capR);
     // ---- lateral tyre forces with the friction circle
     const den = Math.max(3, sp), af = Math.atan2(vy + a * s.r, den) - s.d * dir, ar = Math.atan2(vy - b * s.r, den);
     const latF = capF * Math.sqrt(Math.max(0.12, 1 - Math.pow(Math.min(1, Ff / capF), 2))), latR = capR * Math.sqrt(Math.max(0.1, 1 - Math.pow(Math.min(1, Math.abs(Fr) / capR), 2))) * (hb ? 0.42 : aid === 0 ? 1.1 : 1.03) * (K.tail && gas > 0.7 && aid ? K.tail : 1); // tail: loves to step out under power
     const lo = cl(1 - (Math.abs(vx) - 1.2) / 3, 0, 1); const Fyf = -latF * tyre(af) * (1 - lo), Fyr = -latR * tyre(ar) * (1 - lo);
     const cd = Math.cos(s.d), sd = Math.sin(s.d), slope = s.sp; // slope pitch: + nose down
-    let ax = (Ff * cd - Fyf * sd + Fr - K.cd * vx * sp - (0.0085 * W + 3 * sp) * (loose ? 1 + (s.surf[1] - 1) * K.ld : 1) * Math.min(1, sp) * dir) / K.m + g0 * Math.sin(slope), ay = (Fyf * cd + Ff * sd + Fyr) / K.m - g0 * Math.sin(s.sr) * 0.7;
-    if (!gas && !brake) ax -= Math.min(sp, 1) * dir * (0.55 + (s.gear < 2 ? 0.5 : 0.2)); // engine braking
+    let ax = push + (Ff * cd - Fyf * sd + Fr - K.cd * vx * sp - (0.0085 * W + 3 * sp) * (loose ? 1 + (s.surf[1] - 1) * K.ld : 1) * Math.min(1, sp) * dir) / K.m + g0 * Math.sin(slope), ay = (Fyf * cd + Ff * sd + Fyr) / K.m - g0 * Math.sin(s.sr) * 0.7;
+    // ---- arcade drift (aids on): the car holds a slide angle chosen with the wheel while the path keeps bending; never spins
+    s.gz = (s.gz || 0) + (gas - (s.gz || 0)) * Math.min(1, dt * 3.5); s.hit = Math.max(0, (s.hit || 0) - dt); let dT = 0, dM = 0;
+    if (aid < 2) {
+      const u0 = -s.st, spd = Math.hypot(vx, vy);
+      if (!s.dr0 && vx > 8.5 && s.hit <= 0 && Math.abs(u0) > 0.3 && (hb || (vx > 15 && !gas && !brake && s.gz > 0.35 && Math.abs(u0) > 0.75 && Math.abs(s.ay) > 0.62 * mu * g0))) { s.dr0 = Math.sign(u0); s.dt = 0; s.ou = 0; s.dA = Math.max(0, -beta * s.dr0); }
+      if (s.dr0) {
+        const D0 = s.dr0, u = u0 * D0, A0 = -beta * D0; s.dt += dt; s.ou = u < 0.12 && !hb ? s.ou + dt : 0; const out = s.ou > 0.16 || u < -0.2 || brake > 0.5 || s.of; if (out) s.of = 1;
+        const want = out ? 0 : cl((hb ? 0.52 : 0.4) + 0.24 * u, 0.12, 0.8) * (0.86 + 0.28 * K.rear); s.dA += cl(want - s.dA, -dt * 2, dt * 2.4);
+        const path = out ? cl(u, 0, 0.5) : 0.85 + 0.35 * cl(u, -0.5, 1); dM = D0 * path * mu * g0; s.dr = Math.min(1, (s.dr || 0) + dt * 7);
+        dT = cl(drive / K.m, 0, mu * g0 * 0.42) * 0.9 - Math.sin(Math.min(1.2, Math.abs(beta))) * mu * g0 * (hb ? 0.5 : gas > 0.3 ? 0.42 : 0.6) - brake * mu * g0 * 0.8 - K.cd * spd * spd / K.m + push;
+        const wr0 = dM / Math.max(5, spd) + D0 * (s.dA - A0) * 5.5; s.r += (wr0 - s.r) * Math.min(1, dt * 11);
+        if (out && (A0 < 0.07 || s.ou > 1.1) || vx < 5.5 || s.hit > 0) { if (s.dt > 0.55 && vx > 7 && s.hit <= 0 && !brake) s.bo = Math.min(1, 0.4 + s.dt * 0.22); s.r *= 0.4; s.dr0 = 0; s.of = 0; }
+      } else s.dr = Math.max(0, (s.dr || 0) - dt * 9);
+      if (s.dr0 && s.dr > 0) { const cb = Math.cos(beta), sb = Math.sin(beta), k = s.dr; ax += (dT * cb - dM * sb + g0 * Math.sin(slope) - ax) * k; ay += (dT * sb + dM * cb - ay) * k; }
+    } else s.dr = s.dr0 = 0;
+    if (!gas && !brake && !s.dr0) ax -= Math.min(sp, 1) * dir * (0.55 + (s.gear < 2 ? 0.5 : 0.2)); // engine braking
     const ar2 = (a * (Fyf * cd + Ff * sd) - b * Fyr) / (K.m * L * L * 0.2);
-    vx += (ax + s.r * vy) * dt; vy += (ay - s.r * vx) * dt; s.r += ar2 * dt;
+    vx += (ax + s.r * vy) * dt; vy += (ay - s.r * vx) * dt; if (!s.dr0) s.r += ar2 * dt;
     if (brake && Math.sign(vx) !== dir) vx = 0; if (!gas && !brake && Math.abs(vx) < 0.35 && Math.abs(slope) < 0.12) vx *= Math.exp(-10 * dt);
     if ((hb || brake) && Math.abs(vx) < 0.4) vx = 0;
     // stability aid: pulls the yaw rate toward what the wheel asks for
-    if (aid < 2 && sp > 5 && !hb) { const want = cl(vx * Math.tan(s.d) / (L * (1 + 0.0024 * vx * vx)), -mu * g0 / sp, mu * g0 / sp); s.r += (want - s.r) * Math.min(1, dt * (aid === 0 ? 4 : 2)); }
+    if (aid < 2 && sp > 5 && !hb && !s.dr0) { const want = cl(vx * Math.tan(s.d) / (L * (1 + 0.0024 * vx * vx)), -mu * g0 / sp, mu * g0 / sp); s.r += (want - s.r) * Math.min(1, dt * (aid === 0 ? 6 : 4) * (s.hit > 0 ? 0.15 : 1)); }
     // parking speeds: pure geometry
     if (lo > 0) { const kr = vx * Math.tan(s.d) / L; s.r += (kr - s.r) * lo * Math.min(1, dt * 22); vy += (b * kr * 0.3 - vy) * lo * Math.min(1, dt * 22); }
     s.r = cl(s.r, -3.2, 3.2); v.h += s.r * dt;
@@ -127,12 +149,36 @@
   }
   function puff(x, y, z, a, sand) { const p = SM.reduce((m, q) => (q.t > m.t ? q : m)); p.t = 0; p.a = a; p.s.position.set(x, y + 0.25, z); p.s.material.color.set(sand ? '#c9b48c' : '#ffffff'); p.s.visible = true; p.vx = (Math.random() - 0.5) * 0.8; p.vz = (Math.random() - 0.5) * 0.8; }
   function squeal(vol, f) {
-    const AC = G.AC; if (!AC || !G.sfxOut) return;
+    const AC = G.AC; if (!AC || !G.sfxOut || G.Som) return; // tyres are heard through som.js
     if (!sk) { const n = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = AC.createBufferSource(); s.buffer = n; s.loop = true; const b1 = AC.createBiquadFilter(); b1.type = 'bandpass'; b1.Q.value = 9; const b2 = AC.createBiquadFilter(); b2.type = 'bandpass'; b2.Q.value = 5; const g = AC.createGain(); g.gain.value = 0; s.connect(b1); s.connect(b2); b1.connect(g); b2.connect(g); g.connect(G.sfxOut); s.start(); sk = { b1, b2, g }; }
     const t = AC.currentTime; sk.g.gain.setTargetAtTime(vol, t, 0.06); sk.b1.frequency.setTargetAtTime(f, t, 0.08); sk.b2.frequency.setTargetAtTime(f * 1.7, t, 0.08);
   }
+  // nitro: two flames at the tail (one shared additive material) + a steady hiss; speed streaks: one LineSegments in camera space
+  let FL = [], flM, ST, sP, hs = null, spA = 0; const NS = 46;
+  function buildFx() {
+    flM = new T.MeshBasicMaterial({ color: 0x6fc4ff, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, vertexColors: true });
+    const g = new T.ConeGeometry(0.13, 1, 8, 3, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, -0.5); const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const k = cl(-p.getZ(i), 0, 1), w = 1 - k; c.set([w * w + 0.5 * k * w, w * 0.9 + 0.1 * k * w, w * 1.6], i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3));
+    for (let i = 0; i < 2; i++) { const m = new T.Mesh(g, flM); m.visible = false; m.frustumCulled = false; m.renderOrder = 6; m.rotation.order = 'YXZ'; m.matrixAutoUpdate = false; m.onBeforeRender = () => { if (m.lug) { m.lug(); m.updateMatrix(); m.matrixWorld.copy(m.matrix); } }; /* placed at draw time, when the car has already moved this frame */ G.scene.add(m); G.noReflect.push(m); FL.push(m); }
+    const sg = new T.BufferGeometry(), a = new Float32Array(NS * 6), ca = new Float32Array(NS * 6); sP = []; for (let i = 0; i < NS; i++) { const an = Math.random() * 6.283; sP.push({ a: an, r: 1.5 + Math.random() * 2, z: Math.random() * 26 }); ca.set([0.9, 0.95, 1, 0, 0, 0], i * 6); }
+    sg.setAttribute('position', new T.BufferAttribute(a, 3).setUsage(T.DynamicDrawUsage)); sg.setAttribute('color', new T.BufferAttribute(ca, 3));
+    ST = new T.LineSegments(sg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); ST.frustumCulled = false; ST.visible = false; ST.renderOrder = 7; ST.matrixAutoUpdate = false; ST.onBeforeRender = (r, sc, cam) => ST.matrixWorld.copy(cam.matrixWorld); G.scene.add(ST); G.noReflect.push(ST);
+  }
+  function hiss(vol) {
+    const AC = G.AC; if (!AC || !G.sfxOut || (!hs && !vol)) return;
+    if (!hs) { const n = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = AC.createBufferSource(); s.buffer = n; s.loop = true; const b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 1500; b.Q.value = 0.7; const l = AC.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 170; const lg = AC.createGain(); lg.gain.value = 1.8; const g = AC.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); s.connect(l); l.connect(lg); lg.connect(g); g.connect(G.sfxOut); s.start(); hs = g; }
+    if (hs.v !== vol) { hs.v = vol; hs.gain.setTargetAtTime(vol, AC.currentTime, vol ? 0.05 : 0.15); }
+  }
+  function fx(v, dt) {
+    const car = v && v.kind === 'car' && v.drv && v.mode === 'player', on = !!(car && v.nitroOn); hiss(on ? 0.3 : 0);
+    if (on) { const I = G.Veh.info && G.Veh.info(v) || { hl: 2.3 }, hl = I.hl * (v.sc ? v.sc[2] : 1) - 0.04; for (let i = 0; i < 2; i++) { const lx = i ? -0.48 : 0.48, y = 0.34, m = FL[i], l = 0.9 + Math.random() * 0.7; m.lug = () => { const f = Math.sin(v.h), c = Math.cos(v.h); m.position.set(v.x + c * lx - f * hl, v.y + y + Math.sin(v.pitch || 0) * hl, v.z - f * lx - c * hl); m.rotation.set(v.pitch || 0, v.h, 0); }; m.scale.set(1 + Math.random() * 0.35, 1 + Math.random() * 0.35, l); } flM.opacity = 0.75 + Math.random() * 0.25; }
+    for (const m of FL) m.visible = on;
+    const sp = car ? Math.hypot(v.vx, v.vz) : 0, t = car && G.camMode !== 1 ? cl((sp - 31) / 40, 0, 0.42) + (on ? 0.3 : 0) : 0; spA += (t - spA) * Math.min(1, dt * 4); ST.visible = spA > 0.02; if (!ST.visible) return;
+    const a = ST.geometry.attributes.position.array, L = 0.8 + sp * 0.035; for (let i = 0; i < NS; i++) { const p = sP[i]; p.z -= dt * (sp * 0.9 + 12); if (p.z < 1.2) { p.z = 20 + Math.random() * 6; p.a = Math.random() * 6.283; } const x = Math.cos(p.a) * p.r * 1.5, y = Math.sin(p.a) * p.r, o = i * 6; a[o] = x; a[o + 1] = y; a[o + 2] = -p.z; a[o + 3] = x; a[o + 4] = y; a[o + 5] = -p.z - L; }
+    ST.geometry.attributes.position.needsUpdate = true; ST.material.opacity = spA;
+  }
   let pT = 0;
-  G.register({ name: 'drive', label: 'Calibrando os pneus…', init: build, update(dt) {
+  G.register({ name: 'drive', label: 'Calibrando os pneus…', init() { build(); buildFx(); }, update(dt) {
+    fx(G.Player && G.Player.vehicle, dt);
     for (const p of SM) if (p.t < 1.3) { p.t += dt; const k = p.t / 1.3; p.s.scale.setScalar(0.6 + k * 2.6); p.s.position.x += p.vx * dt; p.s.position.z += p.vz * dt; p.s.position.y += dt * 0.55; p.s.material.opacity = p.a * (1 - k); if (k >= 1) p.s.visible = false; }
     const v = G.Player && G.Player.vehicle; if (!v || v.kind !== 'car' || !v.drv || v.mode !== 'player' || v.air > 0.08) { squeal(0, 900); last = {}; if (v && v.air > 0.08) return; return; }
     const s = v.drv, sp = Math.hypot(v.vx, v.vz), R = Math.max(s.hb * 0.9, s.spinW * 0.7, s.lock * 0.8, cl((s.slipR - 0.15) * 4, 0, 1)), F = Math.max(s.lock * 0.8, cl((s.slipF - 0.17) * 3.5, 0, 0.9)), loose = s.surf[2];

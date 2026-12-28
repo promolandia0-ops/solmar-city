@@ -195,7 +195,7 @@
   scene.add(sun, sun.target);
   { // shadow pass draws only the first userData.ns instances of a set (the ones that can throw a shadow into view)
     const sm = renderer.shadowMap, r0 = sm.render, SS = (G.shadowSets = new Set());
-    sm.render = function (l, s, c) { if (!sm.enabled || (!sm.autoUpdate && !sm.needsUpdate)) return r0.call(sm, l, s, c); for (const m of SS) { m._cnt = m.count; m.count = Math.min(m.count, m.userData.ns); } try { r0.call(sm, l, s, c); } finally { for (const m of SS) m.count = m._cnt; } }; }
+    sm.render = function (l, s, c) { if (!sm.enabled || (!sm.autoUpdate && !sm.needsUpdate)) return r0.call(sm, l, s, c); for (const m of SS) { m._cnt = m.count; m.count = m.userData.ns; } try { r0.call(sm, l, s, c); } finally { for (const m of SS) m.count = m._cnt; } }; }
   G.sunDir = new T.Vector3(1, 0.3, 0).normalize(); // direction TO the sun (sky)
   G.lightDir = G.sunDir.clone();                   // direction TO the main light (sun or moon)
 
@@ -240,7 +240,7 @@
   G.reflectEvery = 1; G.noReflect = G.noReflect || []; let wf = 0;
   const wOrig = water.onBeforeRender;
   water.onBeforeRender = function (r, s, c) {
-    if (wf++ % G.reflectEvery !== 0) return;
+    if (wf++ % Math.max(G.reflectEvery, G.reflectFar || 1) !== 0) return;
     const a = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; // don't re-render shadows for the mirror
     const hid = G.noReflect || [], was = hid.map((o) => o.visible); for (const o of hid) o.visible = false; // small/near things skip the mirror pass
     wOrig.call(this, r, s, c); r.shadowMap.autoUpdate = a;

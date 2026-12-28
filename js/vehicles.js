@@ -232,12 +232,13 @@
   const CIRC = [-1.45, 0, 1.45], CR = 1.0;
   const circles = (v) => { const fx = Math.sin(v.h), fz = Math.cos(v.h), L = v.sc ? v.sc[2] : 1; return (v.circ || CIRC).map((o) => [v.x + fx * o * L, v.z + fz * o * L]); };
   const isSolid = (o) => o.kind === 'car' || o.solid; // [Veículos] motos / buses / trucks collide like cars
+  const massOf = (v) => v.mass || (v.kind === 'car' && G.Drive ? G.Drive.CARS[v.type || 0].m / 1450 : 1); // 1 = a sedan
   function collideCars(v) {
     for (const o of list) {
       const reach = 7 + (v.reach || 0) + (o.reach || 0);
       if (o === v || !isSolid(o) || o.hidden || o.dmgParent === v || v.dmgParent === o || Math.abs((o.y || 0) - (v.y || 0)) > 2.6 || (v.esmaga && o.kind === 'car' && Math.abs(v.vf) > 0.4) || (o.esmaga && v.amassado) /* [frota] other floor; tanks roll over cars */ || Math.abs(o.x - v.x) > reach || Math.abs(o.z - v.z) > reach) continue;
       const A = circles(v), B = circles(o), RR = (v.cr || CR) + (o.cr || CR); let best = null;
-      for (const a of A) for (const b of B) { const dx = a[0] - b[0], dz = a[1] - b[1], d = Math.hypot(dx, dz); if (d < RR && (!best || d < best.d)) best = { d, dx, dz, ax: a[0], az: a[1] }; }
+      for (const a of A) for (const b of B) { const dx = a[0] - b[0], dz = a[1] - b[1], d = Math.hypot(dx, dz); if (d < RR && (!best || d < best.d)) best = { d, dx, dz, ax: a[0], az: a[1], bx: b[0], bz: b[1] }; }
       if (!best) continue;
       const d = best.d || 0.01, nx = best.dx / d, nz = best.dz / d, pen = RR - d;
       const wv = (o.mass || 1) / ((v.mass || 1) + (o.mass || 1)), wo = 1 - wv; v.x += nx * pen * wv; v.z += nz * pen * wv; o.x -= nx * pen * wo; o.z -= nz * pen * wo; // the light one gives way
@@ -245,9 +246,12 @@
       const vn = (v.vx - o.vx) * nx + (v.vz - o.vz) * nz;
       if (vn < 0) {
         if (G.Veh.onImpact && -vn > 3) { G.Veh.onImpact(v, -vn, best.ax - nx * (v.cr || CR), best.az - nz * (v.cr || CR), o); G.Veh.onImpact(o, -vn, best.ax - nx * (v.cr || CR), best.az - nz * (v.cr || CR), v); }
-        const mv = v.mass || 1, mo = o.mass || 1, j = (-(1 + 0.25) * vn) / 2; v.vx += j * nx * 2 * mo / (mv + mo); v.vz += j * nz * 2 * mo / (mv + mo); o.vx -= j * nx * 2 * mv / (mv + mo); o.vz -= j * nz * 2 * mv / (mv + mo);
-        const lx = best.ax - v.x, lz = best.az - v.z, tq = (lx * nz - lz * nx) * j * 0.05;
-        v.spin += tq * Math.min(1.6, 2 * mo / (mv + mo)); o.spin = (o.spin || 0) - tq * Math.min(1.6, 2 * mv / (mv + mo));
+        // impulse at the point of contact: masses and yaw inertia (k² = L²/12) share it, so an off-centre hit spins the car the right way round
+        const mv = massOf(v), mo = massOf(o), kv = 2.1 * Math.pow((v.hl || 2.3) / 2.3, 2), ko = 2.1 * Math.pow((o.hl || 2.3) / 2.3, 2), px = best.ax - nx * (v.cr || CR), pz = best.az - nz * (v.cr || CR);
+        const cv = (pz - v.z) * nx - (px - v.x) * nz, co = (pz - o.z) * nx - (px - o.x) * nz, j = -1.22 * vn / (1 / mv + 1 / mo + cv * cv / (mv * kv) + co * co / (mo * ko));
+        v.vx += j * nx / mv; v.vz += j * nz / mv; o.vx -= j * nx / mo; o.vz -= j * nz / mo;
+        v.spin = G.clamp((v.spin || 0) + cv * j / (mv * kv) * 0.7, -4, 4); o.spin = G.clamp((o.spin || 0) - co * j / (mo * ko) * 0.7, -5, 5); if (v.drv && -vn > 3) v.drv.hit = Math.min(0.9, -vn * 0.05);
+        if (o.mode === 'traffic' && -vn > 2.5) { o.loco = Math.min(1.8, 0.5 - vn * 0.07); o.locS = Math.random() < 0.5 ? -1 : 1; }
         if (o.mode === 'traffic' && -vn > 2.5) { o.mode = 'parked'; o.touched = true; o.air = 0; o.pg = G.smoothGround(o.x, o.z); o.y = Math.max(o.y, 0); }
         o.touched = true;
         if (v.mode === 'player' && -vn > 3) { G.sfx.play('crash', Math.min(1, -vn / 20)); G.shake(Math.min(0.8, -vn / 25)); if (G.crime) G.crime(o.mode === 'police' || o.cop ? 1 : 0.34, o.mode === 'police' || o.cop ? 'ramcop' : 'crash'); }
@@ -261,7 +265,7 @@
     const fx = Math.sin(v.h), fz = Math.cos(v.h); let vf = v.vx * fx + v.vz * fz, vr = v.vx * -fz + v.vz * fx;
     const tyres = v.kind === 'car' && v.mode === 'player' && G.Drive; // the player's car: real tyre model (drive.js)
     const jet = v.kind === 'jet', MAX = nitro && v.nitro > 0 ? (v.maxN || 64) : jet ? 27 : (v.maxV || (v.cop ? 58 : 47)), ACC = v.acc || 1;
-    if (tyres) { /* nitro handled by drive.js */ } else if (nitro && v.nitro > 0 && thr > 0) { if (!v.nitroOn) G.sfx.play('nitro'); v.nitro = Math.max(0, v.nitro - dt * 0.22); v.nitroOn = true; } else { v.nitro = Math.min(1, v.nitro + dt * 0.06); v.nitroOn = false; }
+    if (tyres) { /* nitro handled by drive.js */ } else if (nitro && v.nitro > 0 && (thr > 0 || (jet && thr > -0.05 && (thr = 1)))) { if (!v.nitroOn) G.sfx.play('nitro'); v.nitro = Math.max(0, v.nitro - dt * 0.22); v.nitroOn = true; } else { v.nitro = Math.min(1, v.nitro + dt * 0.06); v.nitroOn = false; }
     const grounded = v.air <= 0.05;
     if (grounded && tyres) [vf, vr] = G.Drive.step(v, dt, thr, st, hb, nitro);
     else if (grounded) {
@@ -285,7 +289,9 @@
       if (!hit) continue;
       v.x += o.x - cx; v.z += o.z - cz;
       const into = v.vx * hit.x + v.vz * hit.z;
-      if (into < 0) { if (G.Veh.onImpact && into < -3) G.Veh.onImpact(v, -into, cx - hit.x * (v.cr || CR), cz - hit.z * (v.cr || CR), null); const rb = 1 + 0.25 / Math.max(1, v.mass || 1); v.vx -= hit.x * into * rb; v.vz -= hit.z * into * rb; v.spin += off * (hit.x * cfz - hit.z * cfx) * into * 0.03;
+      if (into < 0) { if (G.Veh.onImpact && into < -3) G.Veh.onImpact(v, -into, cx - hit.x * (v.cr || CR), cz - hit.z * (v.cr || CR), null); const gz = -into / (Math.hypot(v.vx, v.vz) || 1), rb = 1 + (gz < 0.45 ? 0.04 : 0.22) / Math.max(1, v.mass || 1); v.vx -= hit.x * into * rb; v.vz -= hit.z * into * rb;
+        { const tq = off * (hit.x * cfz - hit.z * cfx) * -into; if (v.kind === 'car') { v.spin = G.clamp((v.spin || 0) + tq * (gz < 0.45 ? 0.16 : 0.09), -2.6, 2.6); if (v.drv && into < -5 && gz >= 0.45) v.drv.hit = 0.5; } else v.spin += tq * 0.03; } // the wall turns the nose away from it (scraping loses little)
+
         if (into < -6 && v.mode === 'player') { G.sfx.play('crash', Math.min(1, -into / 25)); G.shake(Math.min(1, -into / 20)); } }
     }
     collideCars(v);
@@ -420,7 +426,8 @@
           if (recycle && v.wroad) { if (Math.hypot(v.x - P.x, v.z - P.z) > 800) placeWorld(v, true); }
           else if (recycle && !v.serra && Math.hypot(v.x - P.x, v.z - P.z) > 340) placeTraffic(v, false);
         } else {
-          if (Math.abs(v.vx) + Math.abs(v.vz) > 0.05 || v.air > 0 || v.spin) physics(v, dt, 0, 0, true, false);
+          if (v.loco > 0) { v.loco -= dt; physics(v, dt, v.loco > 0.8 ? 0.25 : v.vf > 1 ? -0.5 : 0, v.locS * Math.sin(v.loco * 5) * 0.9, true, false); } // just been hit: the driver fights the wheel, then brakes
+          else if (Math.abs(v.vx) + Math.abs(v.vz) > 0.05 || v.air > 0 || v.spin) physics(v, dt, 0, 0, true, false);
           if (recycle && v.kind === 'car') {
             const d = Math.hypot(v.x - P.x, v.z - P.z);
             if (v.frota) { /* frota.js keeps it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax)) G.Veh.repair(v); settle(v); } }

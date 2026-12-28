@@ -110,6 +110,13 @@
     return CV;
   }
   const railAt = () => null; G.railAt = railAt; G.roadAt = roadAt;
+  // where two streets share the ground the smaller one takes the height of the bigger one (over the whole crossing) and
+  // returns to its own grade along the next 70 m: without this the asphalt had a hidden step at the crossing and cars jumped
+  { const peso = (r, i) => ({ pon: 5, rod: 4, av: 3, cen: 2, rua: 1, beco: 0 }[r.k] || 0) * 1e6 + r.w * 1e4 - i, W0 = new Map(roads.map((r, i) => [r, peso(r, i)])); let nj = 0;
+    for (const r of roads.slice().sort((a, b) => W0.get(b) - W0.get(a))) { const n = r.P.length, at = [0], fix = []; for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(r.P[i][0] - r.P[i - 1][0], r.P[i][1] - r.P[i - 1][1]));
+      for (let i = 0; i < n; i++) { if (r.wet[i]) continue; const [x, z] = r.P[i], l = rhash.get(Math.floor(x / CELL) * 8192 + Math.floor(z / CELL)); if (!l) continue; let bs = 0, bh = 0; for (const [o, j] of l) { if (o === r || W0.get(o) < W0.get(r) || o.wet[j] || o.wet[j - 1]) continue; const a = o.P[j - 1], b = o.P[j], dx = b[0] - a[0], dz = b[1] - a[1], t = G.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), R = o.w / 2 + o.sw + 9; if (d > R) continue; const h = o.g[j - 1] + (o.g[j] - o.g[j - 1]) * t; if (Math.abs(h - r.g[i]) > 3) continue; const k = 1 / (0.5 + d) ** 4; bs += k; bh += k * h; } if (bs) fix.push([at[i], bh / bs - r.g[i], i]); }
+      if (!fix.length) continue; nj += fix.length; const g = r.g.slice(); let q = 0; for (let i = 0; i < n; i++) { if (r.wet[i]) continue; while (q < fix.length && fix[q][0] < at[i] - 1e-6) q++; const B2 = fix[q], A2 = fix[q - 1]; if (B2 && B2[2] === i) { g[i] = r.g[i] + B2[1]; continue; } const f = (F) => (F ? 1 - G.smooth(0, 70, Math.abs(F[0] - at[i])) : 0); if (A2 && B2) { const L = B2[0] - A2[0], t = (at[i] - A2[0]) / L; g[i] = r.g[i] + (L < 140 ? A2[1] + (B2[1] - A2[1]) * t * t * (3 - 2 * t) : A2[1] * f(A2) + B2[1] * f(B2)); } else { const F = A2 || B2; g[i] = r.g[i] + F[1] * f(F); } } for (let i = 0; i < n; i++) r.g[i] = g[i]; }
+    for (const c of CULS) if (c.r) c.y = c.r.g[c.e ? c.r.g.length - 1 : 0]; W0.clear(); void nj; }
   const blocked = (x, z, m = 0) => landSD(x, z) < 40 + m || (nearLake(x, z) && lakeD(x, z) < 8 + m);
   TT.push(performance.now() - TT0);
   // junctions: every road end that sits on another road
@@ -145,6 +152,7 @@
   const K = { centro: new T.Color('#8f8d87'), popular: new T.Color('#8d8068'), bairro: new T.Color('#5f8f3c'), quebrada: new T.Color('#7d8442'), quebrada2: new T.Color('#9a7d50'), industrial: new T.Color('#77736b'), lush: new T.Color('#4f8c34'), fair: new T.Color('#66a83f'), dirt: new T.Color('#6e5238') };
   for (const k in K) K[k].convertSRGBToLinear();
   function colorAt(x, z, h, slope) { const c = colorAt0(x, z, h, slope); if (c.g > c.r && c.g > c.b * 1.3) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; c.r += (l * 1.02 - c.r) * 0.5; c.g += (l * 1.12 - c.g) * 0.5; c.b += (l * 0.5 - c.b) * 0.5; c.multiplyScalar(0.72); } return c; }
+  G.World.corChao = colorAt; // flora.js paints the tufts with the colour of the ground they stand on
   // beach blocks between the middle street and the avenue are paved, like downtown
   const viaZ = (n) => { const v = MP.vias.find((q) => q[0] === n), P = v ? v[3] : null; return (x) => { if (!P) return null; for (let i = 1; i < P.length; i++) if (P[i][0] >= x && P[i - 1][0] <= x) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0] || 1); return null; }; }, zAv = viaZ('Avenida da Praia'), zMe = viaZ('Rua das Ondas');
   const piso = (G.World.piso = (x, z) => { if (x < -1040 || x > 562 || z < 780 || z > 1310) return false; const a = zAv(x), m = zMe(x); return a !== null && m !== null && z < a + 4 && z > m - 52; });
@@ -154,11 +162,11 @@
     const sd = landSD(x, z), sk = sandK(x, z), q = zoneAt(x, z), kd = q ? q.kind : '';
     if (sd < 48) { const w = G.smooth(48, 34, sd + n * 14); if (sk > 0.02 && w > 0) { tc.copy(C.sand).lerp(C.sandWet, G.smooth(9, 1, sd)).multiplyScalar(0.92 + n * 0.16); tc2.copy(C.grass).lerp(C.grass2, n); tc.lerp(tc2, 1 - w * sk); if (sk < 0.6 && sd < 16) tc.lerp(C.rock, (0.6 - sk) * 1.5); return tc; } if (sd < 15 + n * 10) return tc.copy(C.rock).lerp(C.rock2, G.noise(x * 0.3, z * 0.3)).multiplyScalar(0.75 + 0.5 * G.noise(x * 0.7, z * 0.7)); }
     if (nearLake(x, z)) { const l = lakeD(x, z); if (l < 5) return tc.copy(C.sandWet).lerp(C.dirt, 0.4); }
-    if (kd === 'airport' || kd === 'military') return tc.copy(C.grass2).lerp(C.dry, 0.45).multiplyScalar(0.85 + n * 0.25);
+    if (kd === 'airport' || kd === 'military') return tc.copy(K.bairro).lerp(C.grass2, 0.45).multiplyScalar(0.84 + n * 0.14);
     if (piso(x, z)) return tc.copy(K.centro).multiplyScalar(0.92 + n * 0.22);
     if (kd === 'quebrada') return tc.copy(K.quebrada2).lerp(K.quebrada, G.smooth(0.42, 0.62, n)).lerp(K.dirt, G.smooth(0.45, 0.75, G.noise(x * 0.09, z * 0.09)) * 0.7).multiplyScalar(0.8 + 0.3 * G.noise(x * 0.3, z * 0.3));
     if (kd === 'centro' || kd === 'industrial' || kd === 'noturna') return tc.copy(kd === 'industrial' ? K.industrial : K.centro).multiplyScalar(0.82 + n * 0.22);
-    { const m = G.noise(x * 0.045, z * 0.045), d = G.noise(x * 0.011 + 7, z * 0.011); tc.copy(kd === 'nobre' || kd === 'park' ? K.fair : K.bairro).lerp(C.grass2, m * 0.55).lerp(C.dry, G.smooth(0.66, 0.9, d) * 0.55).lerp(C.forest, G.smooth(0.6, 0.85, G.noise(x * 0.02 + 3, z * 0.02 + 9)) * 0.5); return tc.multiplyScalar(0.8 + 0.3 * m); }
+    { const m = G.noise(x * 0.045, z * 0.045), d = G.noise(x * 0.011 + 7, z * 0.011); tc.copy(kd === 'nobre' || kd === 'park' ? K.fair : K.bairro).lerp(C.grass2, m * 0.35).lerp(C.dry, G.smooth(0.66, 0.9, d) * 0.25).lerp(C.forest, G.smooth(0.6, 0.85, G.noise(x * 0.02 + 3, z * 0.02 + 9)) * 0.35); return tc.multiplyScalar(0.86 + 0.16 * m); }
     return tc.copy(C.grass).lerp(C.grass2, n);
   }
   let mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
@@ -258,13 +266,26 @@
       g.restore();
       const t = G.tex(c); return new T.MeshStandardMaterial({ map: t, normalMap: nm, normalScale: new T.Vector2(0.7, 0.7), roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     };
-    // pavement of small hand-cut stones, light with dark waves
-    const walk = (() => { const N = 256, c = G.cv(N, N), g = c.getContext('2d'), rn = Math.random; g.fillStyle = '#77726a'; g.fillRect(0, 0, N, N); const q = 256 / 36; for (let y = 0; y < 36; y++) for (let x = 0; x < 36; x++) { const u = (x + 0.5) / 36, v = (y + 0.5) / 36, w = Math.sin(u * 6.2832) * 0.14, f = ((v + w) * 2 + 4) % 1, dk = f < 0.36, b = dk ? 78 + rn() * 26 : 186 + rn() * 40; g.fillStyle = `rgb(${b + (dk ? 0 : 6)},${b + (dk ? 1 : 1)},${b - (dk ? -4 : 10)})`; g.save(); g.translate((x + 0.5) * q, (y + 0.5) * q); g.rotate((rn() - 0.5) * 0.25); g.fillRect(-q * 0.44, -q * 0.44, q * 0.88, q * 0.88); g.restore(); } const nm = bump(c, 0.22); return new T.MeshStandardMaterial({ map: G.tex(c), normalMap: nm, normalScale: new T.Vector2(0.5, 0.5), roughness: 0.82 }); })();
+    // pavements: one sheet with a column per district (4 m of pavement each) and a plain concrete kerb
+    // 0 seafront waves · 1 downtown grey hand-cut stone · 2 cement slabs with joints · 3 light granite · kerb
+    const pedra = (g, X, W2, H, nx, cor) => { const q = W2 / nx, ny = Math.round(H / q), qy = H / ny; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { g.fillStyle = cor((x + 0.5) / nx, (y + 0.5) / ny); g.save(); g.translate(X + (x + 0.5) * q, (y + 0.5) * qy); g.rotate((Math.random() - 0.5) * 0.2); g.fillRect(-q * 0.44, -qy * 0.44, q * 0.88, qy * 0.88); g.restore(); } }, gz = (b, t = 0) => `rgb(${b + t | 0},${b | 0},${b - t | 0})`;
+    const ondas = (u, v) => { const dk = ((v + Math.sin(u * 6.2832) * 0.14) * 2 + 4) % 1 < 0.36, b = dk ? 78 + Math.random() * 26 : 186 + Math.random() * 40; return dk ? gz(b, -2) : gz(b, 5); };
+    const passeio = (c, k) => new T.MeshStandardMaterial({ map: G.tex(c), normalMap: bump(c, k), normalScale: new T.Vector2(0.5, 0.5), roughness: 0.84 });
+    const onda = (() => { const c = G.cv(256, 256), g = c.getContext('2d'); g.fillStyle = '#77726a'; g.fillRect(0, 0, 256, 256); pedra(g, 0, 256, 256, 36, ondas); return passeio(c, 0.22); })(); // promenade ribbon (cidade.js)
+    const walk = (() => { const c = G.cv(1024, 256), g = c.getContext('2d'), rn = Math.random; g.fillStyle = '#77726a'; g.fillRect(0, 0, 240, 256); pedra(g, 0, 240, 256, 34, ondas);
+      g.fillStyle = '#83807a'; g.fillRect(240, 0, 240, 256); pedra(g, 240, 240, 256, 30, () => gz(150 + rn() * 26, 2));
+      const placa = (X, n, b, dv, junta, t) => { const q = 240 / n, m = Math.round(256 / q), qy = 256 / m; for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { g.fillStyle = gz(b + (rn() - 0.5) * dv, t); g.fillRect(X + x * q, y * qy, q, qy); } g.fillStyle = junta; for (let x = 0; x < n; x++) g.fillRect(X + x * q, 0, 1.6, 256); for (let y = 0; y < m; y++) g.fillRect(X, y * qy, 240, 1.6); };
+      placa(480, 3, 160, 12, 'rgba(92,88,80,.8)', 3); placa(720, 6, 196, 16, 'rgba(136,132,126,.75)', 3);
+      for (let i = 0; i < 5200; i++) { g.fillStyle = rn() < 0.5 ? 'rgba(0,0,0,.055)' : 'rgba(255,255,255,.07)'; g.fillRect(240 + rn() * 720, rn() * 256, 1 + rn() * 2, 1 + rn() * 2); }
+      g.fillStyle = '#a9a69f'; g.fillRect(960, 0, 64, 256); for (let i = 0; i < 700; i++) { g.fillStyle = rn() < 0.5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.07)'; g.fillRect(960 + rn() * 64, rn() * 256, 1 + rn() * 2, 1 + rn() * 3); } g.fillStyle = 'rgba(70,68,64,.7)'; for (const y of [0, 64, 128, 192]) g.fillRect(960, y, 64, 1.6);
+      return passeio(c, 0.2); })();
     const zeb = (() => { const c = G.cv(128, 32), g = c.getContext('2d'); g.clearRect(0, 0, 128, 32); g.fillStyle = 'rgba(232,230,222,.92)'; for (let x = 4; x < 128; x += 16) g.fillRect(x, 0, 9, 32); const m = new T.MeshStandardMaterial({ map: G.tex(c), roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }); m.map.wrapS = m.map.wrapT = T.ClampToEdgeWrapping; return m; })();
-    return { rod: mk('rod'), hwy: mk('hwy'), road: mk('road'), local: mk('local'), beco: mk('beco'), walk, zeb };
+    return { rod: mk('rod'), hwy: mk('hwy'), road: mk('road'), local: mk('local'), beco: mk('beco'), walk, onda, zeb };
   }
   function buildRoads() {
     const M = roadTextures(), chunks = new Map(); G.roadMats = M;
+    // which pavement: waves only by the sea
+    const tipo = (x, z) => { const q = zoneAt(x, z), k = q ? q.kind : ''; return (k === 'orla' || k === 'praia' || piso(x, z)) && landSD(x, z) < 330 ? 0 : k === 'centro' || k === 'noturna' || k === 'lazer' ? 1 : k === 'nobre' ? 3 : 2; }, UW = (t, m) => (t * 240 + 4 + G.clamp(m / 4, 0, 1) * 232) / 1024, UK = (m) => (966 + G.clamp(m, 0, 1) * 52) / 1024, GU = 0.17;
     const buf = (x, z, mat) => { const k = Math.floor(x / 500) + ',' + Math.floor(z / 500) + ',' + mat; let b = chunks.get(k); if (!b) chunks.set(k, (b = { mat, p: [], u: [], n: [], i: [] })); return b; };
     const quad = (b, A, Bq, Cq, D, ua, ub, uc, ud, nx = 0, ny = 1, nz = 0) => { const k = b.p.length / 3; b.p.push(...A, ...Bq, ...Cq, ...D); b.u.push(...ua, ...ub, ...uc, ...ud); for (let q = 0; q < 4; q++) b.n.push(nx, ny, nz);
       // wind so that the face normal agrees with n
@@ -294,10 +315,10 @@
         for (const [u0, u1] of runs) { if (u1 - u0 < 0.6) continue; const n = Math.max(1, Math.round((u1 - u0) / 7)); let p = at(u0), sp = u0;
           const F = (q, o, y) => [q.x + q.ux * sd * o, q.y + y, q.z + q.uz * sd * o];
           for (let k = 1; k <= n; k++) { const sq = u0 + (u1 - u0) * k / n, q = at(sq), b = buf(p.x, p.z, 'walk');
-            quad(b, F(p, i0, Y), F(p, i1, Y), F(q, i0, Y), F(q, i1, Y), [i0 / 4, sp / 4], [i1 / 4, sp / 4], [i0 / 4, sq / 4], [i1 / 4, sq / 4]);
-            quad(b, F(p, i0, -0.25), F(p, i0, Y), F(q, i0, -0.25), F(q, i0, Y), [0.1, sp / 4], [0.17, sp / 4], [0.1, sq / 4], [0.17, sq / 4], -p.ux * sd, 0, -p.uz * sd);
-            quad(b, F(p, i1, -0.25), F(p, i1, Y), F(q, i1, -0.25), F(q, i1, Y), [0.1, sp / 4], [0.17, sp / 4], [0.1, sq / 4], [0.17, sq / 4], p.ux * sd, 0, p.uz * sd); p = q; sp = sq; }
-          for (const [e, sg] of [[u0, -1], [u1, 1]]) { const q = at(e); quad(buf(q.x, q.z, 'walk'), F(q, i0, -0.25), F(q, i1, -0.25), F(q, i0, Y), F(q, i1, Y), [0, 0], [0.6, 0], [0, 0.07], [0.6, 0.07], q.dx * sg, 0, q.dz * sg); } }
+            const t = tipo(p.x + p.ux * sd * i1, p.z + p.uz * sd * i1), ug = UW(t, GU), u9 = UW(t, r.sw), v0 = sp / 4, v1 = sq / 4; quad(b, F(p, i0, Y), F(p, i0 + GU, Y), F(q, i0, Y), F(q, i0 + GU, Y), [UK(0), v0], [UK(1), v0], [UK(0), v1], [UK(1), v1]); quad(b, F(p, i0 + GU, Y), F(p, i1, Y), F(q, i0 + GU, Y), F(q, i1, Y), [ug, v0], [u9, v0], [ug, v1], [u9, v1]);
+            quad(b, F(p, i0, -0.25), F(p, i0, Y), F(q, i0, -0.25), F(q, i0, Y), [UK(0), v0], [UK(1), v0], [UK(0), v1], [UK(1), v1], -p.ux * sd, 0, -p.uz * sd);
+            quad(b, F(p, i1, -0.25), F(p, i1, Y), F(q, i1, -0.25), F(q, i1, Y), [UK(0), v0], [UK(1), v0], [UK(0), v1], [UK(1), v1], p.ux * sd, 0, p.uz * sd); p = q; sp = sq; }
+          for (const [e, sg] of [[u0, -1], [u1, 1]]) { const q = at(e); quad(buf(q.x, q.z, 'walk'), F(q, i0, -0.25), F(q, i1, -0.25), F(q, i0, Y), F(q, i1, Y), [UK(0), 0], [UK(0), r.sw / 4], [UK(1), 0], [UK(1), r.sw / 4], q.dx * sg, 0, q.dz * sg); } }
       }
       // zebra crossing on the side street at each junction with an avenue
       for (const e of [0, 1]) { const j = r.ends[e]; if (!j || j.o.type !== 'hwy' ) continue; const s = e ? L - j.o.w / 2 - 4.6 : j.o.w / 2 + 1.6, p = at(s), q = at(s + 3); quad(buf(p.x, p.z, 'zeb'), [p.x - p.ux * w / 2, p.y + 0.135, p.z - p.uz * w / 2], [p.x + p.ux * w / 2, p.y + 0.135, p.z + p.uz * w / 2], [q.x - q.ux * w / 2, q.y + 0.135, q.z - q.uz * w / 2], [q.x + q.ux * w / 2, q.y + 0.135, q.z + q.uz * w / 2], [0, 0], [1, 0], [0, 1], [1, 1]); }
@@ -325,7 +346,7 @@
     for (const c of CULS) { const E = c.r.P, n = E.length, q = c.e ? E[n - 2] : E[1], ang = Math.atan2(q[0] - c.x, q[1] - c.z), b = buf(c.x, c.z, 'local'), bw = buf(c.x, c.z, 'walk'), R1 = c.R, R2 = c.R + 2.6, K2 = 28, Y = c.y + G.CURB, Y0 = c.y + 0.125, YB = c.y - 0.2;
       for (let k = 0; k < K2; k++) { const a0 = (k / K2) * Math.PI * 2, a1 = ((k + 1) / K2) * Math.PI * 2, p0 = [c.x + Math.sin(a0) * R1, Y0, c.z + Math.cos(a0) * R1], p1 = [c.x + Math.sin(a1) * R1, Y0, c.z + Math.cos(a1) * R1]; const q0 = [c.x + Math.sin(a0) * 0.05, Y0, c.z + Math.cos(a0) * 0.05], q1 = [c.x + Math.sin(a1) * 0.05, Y0, c.z + Math.cos(a1) * 0.05]; quad(b, q0, p0, q1, p1, [0.45, 0.4], [0.45 + Math.sin(a0) * R1 / 9, 0.4 + Math.cos(a0) * R1 / 26], [0.45, 0.4], [0.45 + Math.sin(a1) * R1 / 9, 0.4 + Math.cos(a1) * R1 / 26]);
         const mid = (a0 + a1) / 2; if (Math.abs(G.angD(mid, ang)) < (c.R > 12 ? 0.44 : 0.52)) continue; const o0 = [c.x + Math.sin(a0) * R2, Y, c.z + Math.cos(a0) * R2], o1 = [c.x + Math.sin(a1) * R2, Y, c.z + Math.cos(a1) * R2], i0 = [p0[0], Y, p0[2]], i1 = [p1[0], Y, p1[2]];
-        quad(bw, i0, o0, i1, o1, [0, k / 2], [0.65, k / 2], [0, k / 2 + 0.5], [0.65, k / 2 + 0.5]); quad(bw, [p0[0], YB, p0[2]], i0, [p1[0], YB, p1[2]], i1, [0, k / 2], [0.07, k / 2], [0, k / 2 + 0.5], [0.07, k / 2 + 0.5], -Math.sin(mid), 0, -Math.cos(mid)); quad(bw, [o0[0], YB, o0[2]], o0, [o1[0], YB, o1[2]], o1, [0, k / 2], [0.07, k / 2], [0, k / 2 + 0.5], [0.07, k / 2 + 0.5], Math.sin(mid), 0, Math.cos(mid)); } }
+        const tp = tipo(c.x, c.z), g0 = [c.x + Math.sin(a0) * (R1 + GU), Y, c.z + Math.cos(a0) * (R1 + GU)], g1 = [c.x + Math.sin(a1) * (R1 + GU), Y, c.z + Math.cos(a1) * (R1 + GU)]; quad(bw, i0, g0, i1, g1, [UK(0), k / 2], [UK(1), k / 2], [UK(0), k / 2 + 0.5], [UK(1), k / 2 + 0.5]); quad(bw, g0, o0, g1, o1, [UW(tp, GU), k / 2], [UW(tp, 2.6), k / 2], [UW(tp, GU), k / 2 + 0.5], [UW(tp, 2.6), k / 2 + 0.5]); quad(bw, [p0[0], YB, p0[2]], i0, [p1[0], YB, p1[2]], i1, [UK(0), k / 2], [UK(1), k / 2], [UK(0), k / 2 + 0.5], [UK(1), k / 2 + 0.5], -Math.sin(mid), 0, -Math.cos(mid)); quad(bw, [o0[0], YB, o0[2]], o0, [o1[0], YB, o1[2]], o1, [UK(0), k / 2], [UK(1), k / 2], [UK(0), k / 2 + 0.5], [UK(1), k / 2 + 0.5], Math.sin(mid), 0, Math.cos(mid)); } }
     let tris = 0;
     for (const b of chunks.values()) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setIndex(b.i); g.computeBoundingSphere(); const m = new T.Mesh(g, M[b.mat]); m.receiveShadow = true; m.name = 'rua_' + b.mat; m.matrixAutoUpdate = false; if (b.mat === 'zeb') m.renderOrder = 1; G.scene.add(m); G.noReflect.push(m); tris += b.i.length / 3; }
     G.World.roadTris = tris;

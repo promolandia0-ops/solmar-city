@@ -49,6 +49,7 @@
     Câmera: [['cam', 'Velocidade da câmera', 'sl', [0.3, 2.5, 0.1, pct]], ['camAds', 'Velocidade mirando', 'sl', [0.3, 2, 0.1, pct]], ['inv', 'Inverter cima/baixo', 'sw']],
     Créditos: [
       ['cmu', 'Captura de movimento — Carnegie Mellon University', 'text', 'The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217'],
+      ['corpo', 'Ravi e Theo (corpo, rosto e pele)', 'text', 'Baseados em “Reom”, malha de ComplexAce, morphs e texturas de Hope (CharMorph). Licença Creative Commons Atribuição (CC BY). Modificados para o Solmar City. Calça e tênis: Microsoft Rocketbox (MIT).'],
       ['ual', 'Universal Animation Library — Quaternius', 'text', 'Licença Creative Commons Zero (CC0).'],
     ],
     Som: [['vol', 'Volume geral', 'sl', [0, 1, 0.05, pct], vol], ['vEng', 'Motor', 'sl', [0, 1.2, 0.05, pct], vol], ['vFx', 'Tiros, batidas e sirene', 'sl', [0, 1.2, 0.05, pct], vol], ['vVoice', 'Vozes', 'sl', [0, 1.2, 0.05, pct], vol], ['vAmb', 'Mar, chuva e cidade', 'sl', [0, 1.2, 0.05, pct], vol]],

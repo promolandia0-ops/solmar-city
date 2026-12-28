@@ -7,7 +7,7 @@
 // ============================================================================
 (function () {
   const G = window.G, T = G.T;
-  const HEROES = [['caio', 'Caio'], ['davi', 'Davi'], ['black', 'Black'], ['kenji', 'Kenji'], ['neto', 'Neto']];
+  const HEROES = [['caio', 'Caio'], ['davi', 'Davi'], ['black', 'Black'], ['kenji', 'Kenji'], ['neto', 'Neto'], ['moreno', 'Ravi'], ['branco', 'Theo']], NOVOS = { moreno: 'davi', branco: 'caio' }; // new bodies wear the skeleton of a Rocketbox one
   const SETS = {
     man: ['m01', 'm06', 'm08', 'm11', 'm16', 'davi', 'caio', 'kenji', 'neto', 'black', 'terno2'],
     woman: ['f01', 'f03', 'f05', 'f08', 'f12', 'f13', 'f17', 'fp1', 'fp2', 'ternof'],
@@ -49,7 +49,9 @@
     document.head.appendChild(sc);
   });
   B.load = (key, hi) => {
+    if (!hi && NOVOS[key]) key = NOVOS[key];
     const id = (hi ? 'hero_' : 'ped_') + key;
+    if (NOVOS[key]) return cache[id] || (cache[id] = { p: G.loadGLB('models/ped_' + NOVOS[key] + '.glb').then(async (g) => { const e = cache[id]; g.scene.updateMatrixWorld(true); await window.Personagem.vestir(g.scene, key); e.scene = g.scene; g.scene.traverse((m) => { if (m.isSkinnedMesh && !e.geo) { e.geo = m.geometry; e.mat = m.material; } }); e.ready = true; return e; }) });
     return cache[id] || (cache[id] = { p: G.loadGLB('models/' + id + '.glb').catch(() => { if (id === 'ped_m01') throw new Error('no bodies'); console.warn('body missing: ' + id); return G.loadGLB('models/ped_' + (isW(key) ? 'f03' : hi ? key : 'm01') + '.glb').catch(() => G.loadGLB('models/ped_m01.glb')); }).then(async (g) => {
       const e = cache[id], ct = await loadAstc(id); e.scene = g.scene; g.scene.updateMatrixWorld(true);
       g.scene.traverse((m) => { if (m.isSkinnedMesh) { e.geo = m.geometry; e.mat = m.material; m.frustumCulled = false; m.castShadow = true; } });
