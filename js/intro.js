@@ -20,7 +20,7 @@
     kenji: { place: 'Parque', bio: 'De dia passeia com o cachorro. De noite, ninguém pega ele no volante.', col: '#37d39a', home: [-1010, 385, 0], acts: ['dog', 'bench'] },
     neto: { place: 'Zona Sul', bio: 'Mecânico da Zona Sul: se tem motor, ele conserta. Ou acelera.', col: '#ffc53d', home: [200, 850, 0], acts: ['wash', 'smoke'] },
     moreno: { place: 'Praia Central', bio: 'Voltou para Solmar com uma mochila e um plano. Ninguém sabe qual.', col: '#ff5f7a', home: [432, 40, 0], acts: ['phone', 'bench'] },
-    branco: { place: 'Centro', bio: 'Chegou ontem na cidade e já deve favor para meio mundo.', col: '#6fe0e8', home: [-150, 66, 0], acts: ['phone', 'smoke'] },
+    branco: { place: 'Alto Leste', bio: 'Chegou ontem na cidade e já deve favor para meio mundo.', col: '#6fe0e8', home: [-150, 66, 0], acts: ['phone', 'smoke'] },
   };
   if (G.Sites && G.Sites.home) for (const k in HERO) if (G.Sites.home[k]) HERO[k].home = G.Sites.home[k];
   const KEY = 'solmar_heroes3'; let last = {}; try { last = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}

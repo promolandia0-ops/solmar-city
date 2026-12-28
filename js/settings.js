@@ -11,7 +11,7 @@
     { res: 2, shadow: 2, refl: 1, fx: 1, dist: 1, peds: 16, cars: 1 },
     { res: 3, shadow: 3, refl: 2, fx: 1, dist: 1.25, peds: 22, cars: 1 },
   ];
-  const DEF = { gfx: 1, ...PRE[1], auto: 1, fps30: 0, showFps: 0, vol: 0.9, vEng: 0.8, vFx: 1, vVoice: 1, vAmb: 0.8, cam: 1, inv: 0, vib: 1, aim: 1, lfire: 1, camAds: 1, aid: 1, steer: 1, ctrl: 0, hud: 1, hudOp: 1, lefty: 0 };
+  const DEF = { gfx: 1, ...PRE[1], auto: 1, fps30: 0, showFps: 0, vol: 0.9, vEng: 0.8, vFx: 1, vVoice: 1, vAmb: 0.8, cam: 1, inv: 0, vib: 1, aim: 1, lfire: 1, camAds: 1, aid: 1, steer: 1, ctrl: 0, hud: 1, hudOp: 1, lefty: 0, vooInv: 1, vooLivre: 0 };
   const S = (G.CFG = { ...DEF }); try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in DEF) if (typeof o[k] === 'number' && isFinite(o[k])) S[k] = o[k]; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const gfx = () => { G.qi = S.gfx; G.dynScale = 1; if (G.applyQuality) G.applyQuality(); G.pauseDraw = 3; };

@@ -159,12 +159,13 @@
     m.visible = true; return m;
   }
   function fire(owner, p, v, kind) { shots.push({ owner, p: p.clone(), v: v.clone(), t: 0, kind, m: shotMesh(), trail: 0 }); }
+  G.MisIni = shots; // [voo] flares: a shot with .isca follows the flare instead
   function updateShots(dt) {
     const P = P_(), po = tgtObj();
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i]; s.t += dt;
       if (s.kind === 'missil') { // guided: turns at most 1 rad/s towards the target, burns out after 6 s
-        const L = s.v.length() || 1, tx = po.x - s.p.x, ty = (po.y || 0) + 1 - s.p.y, tz = po.z - s.p.z, D = Math.hypot(tx, ty, tz) || 1; _c.set(tx / D, ty / D, tz / D); _d.copy(s.v).multiplyScalar(1 / L); const an = Math.acos(G.clamp(_c.dot(_d), -1, 1));
+        if (s.isca && s.isca.t > 3.4) s.isca = null; const al = s.isca || po, L = s.v.length() || 1, tx = al.x - s.p.x, ty = (al.y || 0) + 1 - s.p.y, tz = al.z - s.p.z, D = Math.hypot(tx, ty, tz) || 1; _c.set(tx / D, ty / D, tz / D); _d.copy(s.v).multiplyScalar(1 / L); const an = Math.acos(G.clamp(_c.dot(_d), -1, 1));
         if (an < 1.5) _d.lerp(_c, Math.min(1, (1.0 * dt) / Math.max(an, 1e-3))).normalize(); s.v.copy(_d).multiplyScalar(Math.min(95, L + 40 * dt)); s.trail -= dt; if (s.trail <= 0) { s.trail = 0.04; G.Combat.puff(s.p, '#e6e3dc', 1.2, 1.6, 0.2); }
       } else if (s.kind === 'rocket') { s.v.addScaledVector(s.v.clone().normalize(), 30 * dt); s.trail -= dt; if (s.trail <= 0) { s.trail = 0.04; G.Combat.puff(s.p, '#c9c6c0', 1.1, 1.4, 0.3); } }
       else s.v.y -= 4 * dt; // flat trajectory, a little drop
@@ -178,6 +179,7 @@
       if (!hit) {
         const near = (x, y, z, r) => { _d.set(x, y, z).sub(_a); const L = _b.distanceTo(_a) || 1e-6; const t = G.clamp(_d.dot(_c.copy(_b).sub(_a)) / (L * L), 0, 1); const qx = _a.x + (_b.x - _a.x) * t, qy = _a.y + (_b.y - _a.y) * t, qz = _a.z + (_b.z - _a.z) * t; return Math.hypot(qx - x, qy - y, qz - z) < r ? new T.Vector3(qx, qy, qz) : null; };
         hit = near(po.x, (po.y || 0) + 1, po.z, P.vehicle ? Math.max(2.4, s.kind === 'missil' ? (P.vehicle.hl || 2) * 0.8 + 1 : 0) : 1.3);
+        if (!hit && s.isca) hit = near(s.isca.x, s.isca.y, s.isca.z, 3);
         if (!hit && G.Veh) for (const v of G.Veh.list) { if (v.hidden || v.kind !== 'car' || Math.abs(v.x - _b.x) > 6 || Math.abs(v.z - _b.z) > 6) continue; hit = near(v.x, v.y + 0.8, v.z, 2.0); if (hit) break; }
       }
       if (hit || s.t > (s.kind === 'missil' ? 6 : 4)) {
@@ -392,7 +394,7 @@
     h.rocketCd -= dt; if (h.pol) return;
     if (noAr()) { // player in the air: guided missile, with a lock warning first
       if (h.rocketCd <= 0 && d > 40 && d < 260 && G.rayCols(h.pos.x, h.pos.y - 0.6, h.pos.z, o.x, ay, o.z) > 0.97) {
-        if (!h.avisoT) { h.avisoT = 2.2; G.toast('MÍSSIL TRAVANDO EM VOCÊ! CURVA FECHADA!', 2); if (G.sfx.play) G.sfx.play('beep', 0.8); }
+        if (!h.avisoT) { h.avisoT = 2.2; G.misAviso = G.clock + 2.4; G.toast('MÍSSIL TRAVANDO EM VOCÊ! CURVA FECHADA!', 2); if (G.sfx.play) G.sfx.play('beep', 0.8); }
         else if ((h.avisoT -= dt) <= 0) { h.avisoT = 0; h.rocketCd = 11 + Math.random() * 5; const m = new T.Vector3(h.pos.x + Math.sin(h.h) * 1.4, h.pos.y - 0.7, h.pos.z + Math.cos(h.h) * 1.4), dir = new T.Vector3(o.x - m.x, ay - m.y, o.z - m.z).normalize(); m.addScaledVector(dir, 2.5); fire(h, m, dir.multiplyScalar(55), 'missil'); G.Combat.gunSound({ snd: [700, 420, 55, 2.4, 1.0] }, m.x, m.y, m.z, false); G.toast('MÍSSIL TELEGUIADO!', 1.6); }
       } else if (h.avisoT) h.avisoT = Math.max(0, h.avisoT - dt * 0.5);
       return;

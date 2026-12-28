@@ -165,13 +165,13 @@
       }
       fovT = dv ? 60 + 34 * (1 - Math.exp(-sp / 30)) + (v.nitroOn ? 13 : dv.bo > 0 ? 5 : 0) + (camMode === 3 ? 6 : 0) : 62 + Math.min(20, sp * 0.36) + (v.nitroOn ? 9 : 0); cam.vk = Math.min(1, (cam.vk || 0) + dt * 1.5);
     } else {
-      cam.vk = 0; tx = P.x; ty = P.y + 1.55; tz = P.z;
+      cam.vk = 0; { const e = P.y - (cam.fy == null ? P.y : cam.fy); cam.fy = !P.ground || Math.abs(e) > 0.75 || (G.Metro && G.Metro.ride) ? P.y - (P.ground ? 0 : e * Math.exp(-dt * 9)) : P.y - e * Math.exp(-dt * (4.5 + Math.hypot(P.vx || 0, P.vz || 0) * 0.5)); if (Math.abs(P.y - cam.fy) > 0.75) cam.fy = P.y; } tx = P.x; ty = cam.fy + 1.55; tz = P.z; // steps are eased, the picture never jolts
       { // over-the-shoulder follow camera: closer, a touch to the right, swings behind him when he turns, breathes with the speed
         const PM = G.Passo && G.Passo.on ? G.Passo.M : null, sv = Math.hypot(P.vx || 0, P.vz || 0), ex = (r) => 1 - Math.exp(-dt * r), sk = G.smooth(4.4, 7, sv);
         cam.sk = (cam.sk || 0) + (sk - (cam.sk || 0)) * ex(2.6); dist = [3.15, 5.4, 2.1, 3.15][camMode] + cam.sk * 0.45; fovT = 58 + cam.sk * 9;
         const idle = clock - lastCamInput; if (idle > 0.7 && sv > 1 && PM && !(G.Combat && G.Combat.isAiming())) { const d = G.angD(cam.yaw, P.h), k = Math.min(1, (idle - 0.7) * 1.6), back = Math.abs(d) > 2.5 ? 0.25 : 1, tv = Math.sin(G.clamp(d, -1.5, 1.5)) * (0.75 + 0.24 * sv) * k * back; cam.av = (cam.av || 0) + (tv - (cam.av || 0)) * ex(4.5); cam.yaw += cam.av * dt; if (idle > 1.6) cam.pitch += (0.14 - cam.pitch) * ex(0.9) * k; } else cam.av = (cam.av || 0) * Math.exp(-9 * dt);
         const tr = PM ? G.clamp(-PM.w * 0.045 * Math.min(1, sv / 4), -0.22, 0.22) : 0; cam.sx = (cam.sx || 0) + (0.34 + tr - (cam.sx || 0)) * ex(4); cam.lagx = (cam.lagx || 0) + (P.vx * 0.055 - (cam.lagx || 0)) * ex(5); cam.lagz = (cam.lagz || 0) + (P.vz * 0.055 - (cam.lagz || 0)) * ex(5);
-        const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), sd = P.swim ? 0 : cam.sx, rt = sd > 0 ? Math.min(1, G.rayCols(tx, ty, tz, tx + rx * (sd + 0.25), ty, tz + rz * (sd + 0.25))) : 1; tx += rx * sd * rt - cam.lagx; tz += rz * sd * rt - cam.lagz; ty = P.y + 1.58 - cam.sk * 0.08;
+        const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), sd = P.swim ? 0 : cam.sx, rt = sd > 0 ? Math.min(1, G.rayCols(tx, ty, tz, tx + rx * (sd + 0.25), ty, tz + rz * (sd + 0.25))) : 1; tx += rx * sd * rt - cam.lagx; tz += rz * sd * rt - cam.lagz; ty = cam.fy + 1.58 - cam.sk * 0.08;
         cam.bob = (cam.bob || 0) + sv * dt * 1.18; ty += Math.sin(cam.bob * 2) * 0.012 * Math.min(1, sv / 5); cam.rl = (cam.rl || 0) + ((PM ? G.clamp(PM.roll * 0.12, -0.03, 0.03) : 0) - (cam.rl || 0)) * ex(5); }
       if (P.swim) { const S = G.Agua.S; cam.wy = cam.wy == null || Math.abs(cam.wy - P.y) > 4 ? P.y : cam.wy + (P.y - cam.wy) * (1 - Math.exp(-dt * (S.under ? 7 : 3))); ty = cam.wy + (S.under ? 0.15 : 0.55); dist = S.under ? 3.5 : 3.7; fovT = 62 + Math.min(8, Math.hypot(P.vx, P.vz) * 2); } // diving: the camera follows under water
       else cam.wy = null;
@@ -180,7 +180,7 @@
     cam.tgt.set(tx, ty, tz);
     const cp = Math.cos(cam.pitch);
     let px = tx - Math.sin(cam.yaw) * cp * dist, py = ty + Math.sin(cam.pitch) * dist, pz = tz - Math.cos(cam.yaw) * cp * dist;
-    const t = G.rayCols(tx, ty, tz, px, py, pz), tk = t < 1 ? Math.max(0.12, t - 0.6 / dist) : 1; cam.ck = (v && !v.drv) || tk < (cam.ck || 1) ? tk : Math.min(tk, cam.ck + dt * (v ? 1.1 : 1.8)); // wall behind: move in at once, ease back out
+    const t = G.rayCols(tx, ty, tz, px, py, pz), tk = t < 1 ? Math.max(0.12, t - 0.6 / dist) : 1; cam.ck = (v && !v.drv) || tk < (cam.ck || 1) ? tk : Math.min(tk, (cam.ck || 1) + dt * (v ? 1.1 : 1.8)); // wall behind: move in at once, ease back out
     if (cam.ck < 1) { const k = cam.ck; px = tx + (px - tx) * k; py = ty + (py - ty) * k; pz = tz + (pz - tz) * k; }
     // steep slopes: the drawn mesh is a 5 m grid, so keep clear of the highest ground around the camera
     const gc = Math.max(G.ground(px, pz) + 0.45, G.ground(px + 1.6, pz) + 0.3, G.ground(px - 1.6, pz) + 0.3, G.ground(px, pz + 1.6) + 0.3, G.ground(px, pz - 1.6) + 0.3);

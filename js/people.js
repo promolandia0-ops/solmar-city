@@ -370,8 +370,8 @@
       if (P.ground && P.y - g > 3.2) airT = 0; if (P.vy < -12.5 && P.y <= g + 0.3) { const k = -P.vy; P.y = g; startFall(P, P.vx * 0.6, P.vz * 0.6); P.fall.lie = 1.3; if (G.Health) G.Health.damage(Math.min(95, (k - 12) * 9), 'queda'); P.vy = 0; return; }
       if (P.ground && jump) { P.vy = 5.2; P.ground = false; airT = 0; }
       P.vy -= 18 * dt; P.y += P.vy * dt;
-      if (P.y <= g) { if (!P.ground && airT > 0.35) G.sfx.play('land', 0.5); P.y = P.ground && g - P.y < 0.5 ? Math.min(g, P.y + (0.9 + Math.hypot(P.vx, P.vz) * 0.75) * dt) : g; P.vy = 0; P.ground = true; airT = 0; }
-      else if (P.ground && P.y - g < 0.6 && P.vy <= 0) { P.y = Math.max(g, P.y - (0.9 + Math.hypot(P.vx, P.vz) * 0.62) * dt); P.vy = 0; } // a step down is walked, not fallen
+      if (P.y <= g) { if (!P.ground && airT > 0.35) G.sfx.play('land', 0.5); P.y = g; P.vy = 0; P.ground = true; airT = 0; }
+      else if (P.ground && P.y - g < 0.6 && P.vy <= 0) { P.y = g; P.vy = 0; } // the body and the lens ease over the step (passo.js, cam.fy)
       else { P.ground = false; airT += dt; }
     }
     // knocked over: contact with the body of a moving car; what counts is how fast the two close in
