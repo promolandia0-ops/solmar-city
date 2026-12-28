@@ -151,7 +151,7 @@
   const tc = new T.Color(), tc2 = new T.Color();
   const K = { centro: new T.Color('#8f8d87'), popular: new T.Color('#8d8068'), bairro: new T.Color('#5f8f3c'), quebrada: new T.Color('#7d8442'), quebrada2: new T.Color('#9a7d50'), industrial: new T.Color('#77736b'), lush: new T.Color('#4f8c34'), fair: new T.Color('#66a83f'), dirt: new T.Color('#6e5238') };
   for (const k in K) K[k].convertSRGBToLinear();
-  function colorAt(x, z, h, slope) { const c = colorAt0(x, z, h, slope); if (c.g > c.r && c.g > c.b * 1.3) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; c.r += (l * 1.02 - c.r) * 0.5; c.g += (l * 1.12 - c.g) * 0.5; c.b += (l * 0.5 - c.b) * 0.5; c.multiplyScalar(0.72); } return c; }
+  function colorAt(x, z, h, slope) { const c = colorAt0(x, z, h, slope); if (c.g > c.r && c.g > c.b * 1.3) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; c.r += (l * 1.02 - c.r) * 0.5; c.g += (l * 1.12 - c.g) * 0.5; c.b += (l * 0.5 - c.b) * 0.5; c.multiplyScalar(0.42); } return c; }
   G.World.corChao = colorAt; // flora.js paints the tufts with the colour of the ground they stand on
   // beach blocks between the middle street and the avenue are paved, like downtown
   const viaZ = (n) => { const v = MP.vias.find((q) => q[0] === n), P = v ? v[3] : null; return (x) => { if (!P) return null; for (let i = 1; i < P.length; i++) if (P[i][0] >= x && P[i - 1][0] <= x) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0] || 1); return null; }; }, zAv = viaZ('Avenida da Praia'), zMe = viaZ('Rua das Ondas');
