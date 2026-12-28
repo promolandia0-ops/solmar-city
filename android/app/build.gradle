@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+def gameRoot = rootProject.projectDir.parentFile
+def generatedGameAssets = layout.buildDirectory.dir('generated/solmarAssets')
+
+// Copy the repository's web game to the APK at build time; no second copy of
+// the game (or generated assets) is checked in.
+def syncGameAssets = tasks.register('syncGameAssets', Sync) {
+    from(gameRoot) {
+        include 'index.html', 'js/**', 'lib/**', 'models/**', 'img/**', 'audio/**', 'LICENCAS.txt'
+        exclude '**/.DS_Store', '**/*.wip.js', '**/*.log'
+    }
+    into(generatedGameAssets)
+    doLast {
+        if (!destinationDir.toPath().resolve('index.html').toFile().isFile()) {
+            throw new GradleException('index.html não encontrado na raiz do jogo')
+        }
+    }
+}
+
+android {
+    namespace 'br.solmarcity.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'br.solmarcity.game'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDir(generatedGameAssets)
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(syncGameAssets) }
+tasks.configureEach { task ->
+    if (task.name.startsWith('merge') && task.name.endsWith('Assets')) {
+        task.dependsOn(syncGameAssets)
+    }
+}
