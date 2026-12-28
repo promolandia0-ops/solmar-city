@@ -9,7 +9,7 @@ def generatedGameAssets = layout.buildDirectory.dir('generated/solmarAssets')
 // the game (or generated assets) is checked in.
 def syncGameAssets = tasks.register('syncGameAssets', Sync) {
     from(gameRoot) {
-        include 'index.html', 'js/**', 'lib/**', 'models/**', 'img/**', 'audio/**', 'LICENCAS.txt'
+        include 'index.html', 'js/**', 'lib/**', 'models/**', 'img/**', 'audio/**', 'video/**', 'LICENCAS.txt'
         exclude '**/.DS_Store', '**/*.wip.js', '**/*.log'
     }
     into(generatedGameAssets)
@@ -28,8 +28,8 @@ android {
         applicationId 'br.solmarcity.game'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 16
+        versionName '2.8'
     }
 
     compileOptions {

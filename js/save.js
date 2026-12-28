@@ -26,10 +26,10 @@
   // ---- start screen: hero selector (big render, name, one line about him), CONTINUAR / NOVO JOGO
   const $ = (i) => document.getElementById(i), play = $('play');
   if (play && G.Bodies && $('heroSel')) {
-    const H = G.Bodies.HEROES, sel = $('heroSel'), big = $('hbig'), inf = $('hinf'); let cur = '';
+    const H = G.Bodies.HEROES, sel = $('heroSel'), bg = $('mbg'), inf = $('hinf'); let cur = '';
     const show = (k) => {
       if (k === cur) return; cur = k; const D = G.Intro && G.Intro.HERO[k]; if (!D) return;
-      big.src = 'img/h_' + k + '.webp'; for (const e of [big]) { e.classList.remove('swap'); void e.offsetWidth; e.classList.add('swap'); }
+      for (const e of bg.children) e.classList.toggle('on', e.dataset.h === k); inf.classList.remove('swap'); void inf.offsetWidth; inf.classList.add('swap');
       $('menu').style.setProperty('--hc', D.col); const [n, w, t] = inf.children; n.textContent = G.Intro.nameOf(k); w.textContent = D.place; t.textContent = D.bio;
       for (const b of sel.children) b.classList.toggle('on', b.dataset.h === k);
     };

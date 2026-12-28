@@ -5,7 +5,7 @@ Jogo 3D de mundo aberto com Three.js r147, desenvolvido para Android em tela hor
 ## Projeto
 
 - `index.html`, `js/`, `lib/`: jogo e motor.
-- `models/`, `audio/`, `img/`: recursos locais do jogo.
+- `models/`, `audio/`, `img/`, `video/`: recursos locais do jogo.
 - `android/`: aplicativo Android que inclui o jogo completo e funciona offline.
 - `tests/`: cenários de verificação da física, interface e animações.
 - [VERIFICACAO.md](VERIFICACAO.md): escopo e resultados dos testes.

@@ -1,7 +1,7 @@
 # Solmar City no Android
 
 O projeto Android contém apenas a atividade nativa e a configuração do build.
-O Gradle copia `index.html`, `js/`, `lib/`, `models/`, `img/`, `audio/` e `LICENCAS.txt` da raiz do jogo para os assets gerados do APK. A WebView carrega o jogo integralmente pelo endereço local `https://appassets.androidplatform.net/index.html`, incluindo JavaScript, modelos, imagens e áudio. Não há permissão de internet, armazenamento ou localização. A única permissão é VIBRATE, para manter o controle de vibração já existente no jogo.
+O Gradle copia `index.html`, `js/`, `lib/`, `models/`, `img/`, `audio/`, `video/` e `LICENCAS.txt` da raiz do jogo para os assets gerados do APK. A WebView carrega o jogo integralmente pelo endereço local `https://appassets.androidplatform.net/index.html`, incluindo JavaScript, modelos, imagens e áudio. Não há permissão de internet, armazenamento ou localização. A única permissão é VIBRATE, para manter o controle de vibração já existente no jogo.
 
 ## Compilar depois da verificação do jogo
 

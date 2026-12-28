@@ -14,11 +14,6 @@
   const G = window.G, T = G.T, QS = new URLSearchParams(location.search), $ = (i) => document.getElementById(i);
   const { sin, cos, PI, hypot, min, max, atan2 } = Math, clamp = G.clamp, ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   const HERO = {
-    caio: { place: 'Praia Central', bio: 'Cria da orla: conhece cada quiosque e cada atalho da praia.', col: '#ff7a3d', home: [416, 40, 0], acts: ['run', 'bench'] },
-    davi: { place: 'Centro', bio: 'Fecha negócio no Centro sem nunca perder uma ligação.', col: '#3fa9ff', home: [-150, 58, 0], acts: ['phone', 'bench'] },
-    black: { place: 'Rua das Palmeiras', bio: 'Nascido e criado na Rua das Palmeiras. Ali, respeito vale mais que dinheiro.', col: '#b06bff', home: [-1012, -413, 0], acts: ['smoke', 'phone'] },
-    kenji: { place: 'Parque', bio: 'De dia passeia com o cachorro. De noite, ninguém pega ele no volante.', col: '#37d39a', home: [-1010, 385, 0], acts: ['dog', 'bench'] },
-    neto: { place: 'Zona Sul', bio: 'Mecânico da Zona Sul: se tem motor, ele conserta. Ou acelera.', col: '#ffc53d', home: [200, 850, 0], acts: ['wash', 'smoke'] },
     moreno: { place: 'Praia Central', bio: 'Voltou para Solmar com uma mochila e um plano. Ninguém sabe qual.', col: '#ff5f7a', home: [432, 40, 0], acts: ['phone', 'bench'] },
     branco: { place: 'Alto Leste', bio: 'Chegou ontem na cidade e já deve favor para meio mundo.', col: '#6fe0e8', home: [-150, 66, 0], acts: ['phone', 'smoke'] },
   };
