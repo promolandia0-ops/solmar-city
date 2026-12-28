@@ -293,9 +293,12 @@
     v.vy -= 25 * dt; let ny = v.y + v.vy * dt;
     if (ny <= floor) {
       if (v.air > 0.6 && v.mode === 'player') { G.sfx.play('land'); G.shake(0.5); if (v.air > 1.3) G.addMoney(500, 'SALTO INSANO! +$500'); }
-      ny = ap ? Math.min(floor, Math.max(v.y + 6 * dt, sg)) : floor; v.vy = Math.min(14, Math.max(0, (sg - v.pg) / Math.max(dt, 1e-3))) * 0.95; v.air = 0;
-    } else v.air += dt;
-    v.y = ny; v.pg = sg;
+      ny = floor - v.y > 0.04 && floor - v.y < 0.75 ? Math.min(floor, v.y + (2.2 + Math.hypot(v.vx, v.vz) * 0.35) * dt) : floor; { // take-off speed comes from the slope of the last metres; a kerb or slab edge is absorbed by the suspension
+        const run = Math.hypot(v.vx, v.vz) * dt, dh = floor - (v.pf == null ? floor : v.pf), sl = run > 0.004 ? dh / run : 0; if (Math.abs(dh) > 0.05 && Math.abs(sl) > 0.42) v.rmp = (v.rmp || 0) * 0.5; else v.rmp = (v.rmp || 0) + (G.clamp(sl, -0.5, 0.5) - (v.rmp || 0)) * Math.min(1, run / 1.6);
+        v.vy = v.rmp > 0.09 ? Math.min(14, v.rmp * Math.hypot(v.vx, v.vz) * 0.95) : 0; } v.air = 0;
+    } else if (v.air < 0.03 && v.vy < 1.2 && ny - floor < 0.24) { ny = Math.max(floor, v.y - 3.2 * dt); v.vy = 0; v.air = 0; v.rmp = 0; } // wheels follow a small drop
+    else v.air += dt;
+    v.y = ny; v.pg = sg; v.pf = floor;
     if (v.spin) { v.h += v.spin * dt; v.spin *= Math.exp(-3 * dt); if (Math.abs(v.spin) < 0.01) v.spin = 0; }
     // body motion: pitch from accel / air, roll from lateral load
     if (tyres) G.Drive.body(v, dt); else {

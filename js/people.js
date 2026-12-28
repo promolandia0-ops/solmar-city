@@ -344,7 +344,7 @@
     // move mostly along the facing direction while turning (no sideways moonwalk)
     const ox = P.x, oz = P.z;
     P.x += P.vx * dt; P.z += P.vz * dt;
-    G.pushOut(P, 0.35, P.y + 0.3);
+    G.empurra(P, 0.35, P.y + 0.3, ox, oz);
     if (P.y < G.standY(P.x, P.z, P.y) + 0.5 && !(P.y > G.ground(P.x, P.z) + 0.7)) carPush(P, 0.35);
     let g = G.standY(P.x, P.z, P.y);
     if (!deep && g > P.y + 0.55) { // ledge/wall: slide along the free axis
@@ -373,10 +373,14 @@
       else if (P.ground && P.y - g < 0.6 && P.vy <= 0) { P.y = g; P.vy = 0; }
       else { P.ground = false; airT += dt; }
     }
-    // knocked over by a car driving into him (traffic or parked-but-rolling)
-    if (G.Veh) for (const v of G.Veh.list) {
-      const s = Math.abs(v.vf || 0); if (s < 6 || v.kind !== 'car') continue;
-      if (Math.hypot(v.x - P.x, v.z - P.z) < 2.6 && Math.abs(v.y - P.y) < 1.5) { const a = Math.sin(v.h), b = Math.cos(v.h); if (((P.x - v.x) * a + (P.z - v.z) * b) * Math.sign(v.vf) > 0.8) { P.hit(a * v.vf, b * v.vf); break; } }
+    // knocked over: contact with the body of a moving car; what counts is how fast the two close in
+    if (G.Veh && !P.fall && !P.climb) for (const v of G.Veh.list) {
+      if (v.hidden || v.kind === 'jet' || v.kind === 'bike') continue; const dx = P.x - v.x, dz = P.z - v.z; if (Math.abs(dx) > 7 || Math.abs(dz) > 7 || Math.abs(v.y - P.y) > 1.4) continue;
+      const a = Math.sin(v.h), b = Math.cos(v.h), tr = v.mode === 'traffic', cvx = tr ? a * v.vf : v.vx || 0, cvz = tr ? b * v.vf : v.vz || 0, sp = Math.hypot(cvx, cvz); if (sp < 1.6) continue;
+      const lf = dx * a + dz * b, lr = dx * b - dz * a, hl = (v.hl || 2.35) + 0.5, hw = (v.hw || 0.95) + 0.42; if (Math.abs(lf) > hl || Math.abs(lr) > hw) continue;
+      const d = Math.hypot(dx, dz) || 1, nx = Math.abs(lf) / hl > Math.abs(lr) / hw ? a * Math.sign(lf) : b * Math.sign(lr), nz = Math.abs(lf) / hl > Math.abs(lr) / hw ? b * Math.sign(lf) : -a * Math.sign(lr);
+      const close = (cvx - P.vx) * nx + (cvz - P.vz) * nz; if ((cvx * nx + cvz * nz) < 1.2 || close < 2.6) continue; void d;
+      const k = Math.max(sp, 3.2) / sp; P.hit(cvx * k + nx * 1.2, cvz * k + nz * 1.2); if (P.fall && sp < 6) P.fall.lie = 0.9; if (tr) { v.vf *= 0.55; v.stun = Math.max(v.stun || 0, 2.2); } break;
     }
     // animate with the speed actually achieved (pressing against a wall/car → no running in place)
     const s = Math.min(Math.hypot(P.vx, P.vz), (P._mv ?? 9) + 0.1);

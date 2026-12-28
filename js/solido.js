@@ -25,15 +25,25 @@
   S.pack = (L, o = {}) => {
     const w = [], out = []; for (const s of L) if (s[7] === 13 && Math.max(s[2], s[3]) > 0.5) w.push({ x: s[0], z: s[1], hw: s[2], hd: s[3], top: s[5], ry: s[6], r: s[8] || 0, raso: s[8] ? s[8] < 5.2 : Math.min(s[2], s[3]) < 1.25 });
     let todo = L.filter((s) => { if (s[7] === 13) return false; const [, , hw, hd, y0, y1, , m] = s, h = y1 - y0, big = Math.max(hw, hd), sm = Math.min(hw, hd); if (big > 400 || !(big > 0) || !isFinite(y1)) return false; if (o.lote && y1 < 0.045 && !(hw * hd > 4 && y1 > -0.05)) return false; if (sm < 0.004) return big > 0.3 && h > 0.8; if (big < 0.11 && h < 0.7) return false; if (big < 0.2 && h < 0.24) return false; if (o.lote && m === 12 && y0 > 1.7 && h < 3) return false; if (m === 14 && big < 0.8 && sm < 0.12) return false; if (o.lote && y0 > 9 && hw * hd < 2.5 && big < 0.25 && h < 0.35) return false; return true; });
-    for (const p of w) { const nx = []; for (const s of todo) { const d = s[6] - p.ry, c = Math.abs(Math.cos(d)); if (s[5] < p.top - 0.55 || s[4] > p.top + 0.06 || (!p.r && c < 0.99)) { nx.push(s); continue; } const co = Math.cos(s[6]), si = Math.sin(s[6]), dx = p.x - s[0], dz = p.z - s[1], u = dx * co - dz * si, v = dx * si + dz * co, H = s[2], D = s[3], radius = p.r ? Math.max(0.05, p.r - 0.12) : 0, a0 = u - (radius || p.hw), a1 = u + (radius || p.hw), b0 = v - (radius || p.hd), b1 = v + (radius || p.hd); if (a1 <= -H || a0 >= H || b1 <= -D || b0 >= D) { nx.push(s); continue; }
-        const put = (x0, x1, z0, z1) => { if (x1 - x0 < 0.03 || z1 - z0 < 0.03) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; nx.push([s[0] + cx * co + cz * si, s[1] - cx * si + cz * co, (x1 - x0) / 2, (z1 - z0) / 2, s[4], s[5], s[6], s[7]]); }; if (radius) { // circular basins: carve the disc instead of a square into the surrounding solid
-          const z0 = Math.max(-D, b0), z1 = Math.min(D, b1), n = Math.min(48, Math.max(1, Math.ceil((z1 - z0) / 0.32)));
-          put(-H, H, -D, z0); put(-H, H, z1, D);
-          for (let i = 0; i < n; i++) {
-            const lo = z0 + (z1-z0) * i / n, hi = z0 + (z1-z0) * (i+1) / n, dd = Math.min(Math.abs(lo-v), Math.abs(hi-v), lo <= v && hi >= v ? 0 : Infinity), w2 = Math.sqrt(Math.max(0, radius*radius - dd*dd));
-            put(-H, Math.min(H,u-w2), lo, hi); put(Math.max(-H,u+w2), H, lo, hi);
-          }
-        } else { put(-H, Math.max(-H, a0), -D, D); put(Math.min(H, a1), H, -D, D); const q0 = Math.max(-H, a0), q1 = Math.min(H, a1); put(q0, q1, -D, Math.max(-D, b0)); put(q0, q1, Math.min(D, b1), D); } } todo = nx; }
+    // Every pool is a convex outline (disc = 28-gon). Whatever solid reaches into its water volume, at any angle,
+    // is sliced along its own axis and loses the stretch covered by the outline. Nothing may stay inside the water.
+    for (const p of w) {
+      const rr = p.r ? Math.max(0.05, p.r - 0.12) : 0, pc = Math.cos(p.ry), ps = Math.sin(p.ry), bed = p.top - (p.raso ? 0.34 : 1.95), nx = [];
+      const O = p.r ? Array.from({ length: 28 }, (_, i) => [p.x + Math.cos(i * Math.PI / 14) * rr, p.z + Math.sin(i * Math.PI / 14) * rr]) : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [p.x + i * p.hw * pc + j * p.hd * ps, p.z - i * p.hw * ps + j * p.hd * pc]);
+      for (const s of todo) {
+        // only what lies between the bed and just above the water; posts and statues that rise from the pool stay
+        if (s[5] <= bed + 0.02 || s[4] > p.top + 0.06 || s[5] > p.top + 0.6) { nx.push(s); continue; }
+        const co = Math.cos(s[6]), si = Math.sin(s[6]), H = s[2], D = s[3], Q = O.map(([x, z]) => [(x - s[0]) * co - (z - s[1]) * si, (x - s[0]) * si + (z - s[1]) * co]); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+        for (const q of Q) { u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); }
+        if (u1 <= -H || u0 >= H || v1 <= -D || v0 >= D) { nx.push(s); continue; }
+        const put = (x0, x1, z0, z1) => { if (x1 - x0 < 0.03 || z1 - z0 < 0.02) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; nx.push([s[0] + cx * co + cz * si, s[1] - cx * si + cz * co, (x1 - x0) / 2, (z1 - z0) / 2, s[4], s[5], s[6], s[7]]); };
+        const span = (v) => { let a = 1e9, b = -1e9; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const A = Q[i], B = Q[j]; if ((A[1] - v) * (B[1] - v) > 0) continue; if (Math.abs(A[1] - B[1]) < 1e-9) { a = Math.min(a, A[0], B[0]); b = Math.max(b, A[0], B[0]); } else { const u = A[0] + (v - A[1]) / (B[1] - A[1]) * (B[0] - A[0]); a = Math.min(a, u); b = Math.max(b, u); } } return [a, b]; };
+        const z0 = Math.max(-D, v0), z1 = Math.min(D, v1); put(-H, H, -D, z0); put(-H, H, z1, D);
+        const straight = !p.r && Math.abs(Math.sin(2 * (s[6] - p.ry))) < 0.02, n = straight ? 1 : cl(Math.ceil((z1 - z0) / 0.45), 1, 26);
+        for (let i = 0; i < n; i++) { const lo = z0 + (z1 - z0) * i / n, hi = z0 + (z1 - z0) * (i + 1) / n; let a = 1e9, b = -1e9; for (const v of [lo + 1e-6, (lo + hi) / 2, hi - 1e-6]) { const e = span(v); a = Math.min(a, e[0]); b = Math.max(b, e[1]); } for (const q of Q) if (q[1] > lo && q[1] < hi) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); } if (a > b) { put(-H, H, lo, hi); continue; } put(-H, Math.min(H, a), lo, hi); put(Math.max(-H, b), H, lo, hi); }
+      }
+      todo = nx;
+    }
     const f = new Float32Array(todo.length * 7); todo.forEach((s, i) => { for (let k = 0; k < 7; k++) f[i * 7 + k] = s[k]; }); return { f, w };
   };
   // ---------------------------------------------------------------- registration

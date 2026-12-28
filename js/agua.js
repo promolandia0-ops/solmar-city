@@ -46,7 +46,7 @@
     if (S.under) { v.y += (ty * L * top * dr - v.y * dr * 1.2) * dt * acc / 2; if (want < 0.05) v.y += 0.35 * dt; S.kick -= dt; }
     // drift with the waves and towards the beach
     const e = 0.7, gx = (A.surf(P.x + e, P.z) - A.surf(P.x - e, P.z)) / (2 * e), gz = (A.surf(P.x, P.z + e) - A.surf(P.x, P.z - e)) / (2 * e); if (!S.under) { v.x -= gx * 1.6 * dt; v.z -= gz * 1.6 * dt; }
-    P.x += v.x * dt; P.z += v.z * dt; G.pushOut(P, 0.4, S.y - 0.4); P.vx = v.x; P.vz = v.z; const hs = Math.hypot(v.x, v.z), sp3 = Math.hypot(v.x, v.y, v.z);
+    { const ox = P.x, oz = P.z; P.x += v.x * dt; P.z += v.z * dt; G.empurra(P, 0.4, S.y - 0.4, ox, oz); } P.vx = v.x; P.vz = v.z; const hs = Math.hypot(v.x, v.z), sp3 = Math.hypot(v.x, v.y, v.z);
     if (S.under) { S.y += v.y * dt; const lo = bed + 0.45; if (S.y < lo) { S.y = lo; v.y = Math.max(0, v.y); } if (S.y > surf - 0.12 && v.y >= 0 && S.kick <= 0) { S.under = false; A.splash(P.x, P.z, 0.35); G.sfx.play('splash', 0.35); } }
     else { const q = surf - 0.02 - S.y; v.y += (q * 26 - v.y * 6.5) * dt; S.y += v.y * dt; S.y = Math.max(S.y, bed + 0.3); } // floats on the wave with a little inertia
     P.dive = S.under ? Math.max(0.35, surf - S.y) : 0; P.y = S.y; P.vy = 0; P.ground = false; P.swimMove = cl(hs / 1.6, 0, 1);
