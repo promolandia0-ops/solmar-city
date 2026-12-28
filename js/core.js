@@ -158,7 +158,9 @@
   // people: walls push at most a hand's width per frame. If the body ended up inside something, it stays where it was
   // and eases out through the nearest free side instead of being thrown across it.
   G.empurra = (o, r, y, ox, oz) => {
-    const x = o.x, z = o.z, h = G.pushOut(o, r, y), d = Math.hypot(o.x - x, o.z - z); if (d < 0.42) { o.preso = 0; return h; }
+    // a slow phone moves the body half a metre in one frame: walk it there in short steps, so a thin wall cannot be skipped
+    const mx = o.x - ox, mz = o.z - oz, ml = Math.hypot(mx, mz); let hs = null; if (ml > 0.22 && ml < 3) { const n = Math.ceil(ml / 0.2); o.x = ox; o.z = oz; for (let i = 0; i < n; i++) { o.x += mx / n; o.z += mz / n; if (i < n - 1) hs = G.pushOut(o, r, y) || hs; } }
+    const x = o.x, z = o.z, h = G.pushOut(o, r, y) || hs, d = Math.hypot(o.x - x, o.z - z); if (d < 0.42) { o.preso = 0; return h; }
     const q = { x: ox, z: oz }; G.pushOut(q, r * 0.9, y); const e = Math.hypot(q.x - ox, q.z - oz);
     if (e < 0.12) { o.x = q.x; o.z = q.z; o.preso = 0; return h; }
     o.preso = (o.preso || 0) + 1; let bx = 0, bz = 0, bd = 1e9; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, s = Math.sin(a), c = Math.cos(a); for (let m = 0.3; m < bd && m < 4; m += 0.3) { const t = { x: ox + s * m, z: oz + c * m }; if (!G.pushOut(t, r * 0.8, y)) { bd = m; bx = s; bz = c; break; } } }
