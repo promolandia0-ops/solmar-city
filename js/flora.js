@@ -59,7 +59,7 @@
   const MIX = {
     nobre: { imperial: 4, ipeA: 1, ipeR: 1, flamboyant: 0.6, mangueira: 2, hibisco: 4, arbusto: 3 }, bairro: { mangueira: 5, goiabeira: 5, ipeA: 0.7, ipeR: 0.7, amendoeira: 2, bananeira: 3, arbusto: 4, hibisco: 2, flamboyant: 0.3, coqueiro: 1 }, quebrada: { bananeira: 5, goiabeira: 3, mangueira: 1.5, arbusto: 3 }, orla: { coqueiro: 6, amendoeira: 3, hibisco: 3, arbusto: 2 }, centro: { ipeA: 2, ipeR: 2, imperial: 2 }, noturna: { imperial: 2, coqueiro: 2, ipeR: 1 }, praia: { coqueiro: 6, amendoeira: 1 }, park: { mangueira: 6, ipeA: 0.8, ipeR: 0.7, flamboyant: 0.6, eucalipto: 3, araucaria: 2.5, arbusto: 4, hibisco: 2, goiabeira: 2 }, industrial: { eucalipto: 2, arbusto: 2 }, airport: { arbusto: 1 }, military: { eucalipto: 3, araucaria: 2, arbusto: 1 }, '': { mangueira: 3, eucalipto: 4, araucaria: 1, goiabeira: 3, arbusto: 4, flamboyant: 0.25, ipeA: 0.25 },
     campo: { mangueira: 4, eucalipto: 3, goiabeira: 4, arbusto: 4, flamboyant: 0.35, ipeA: 0.4, araucaria: 1 }, lazer: { imperial: 4, mangueira: 2, ipeR: 1, ipeA: 0.5, hibisco: 3, coqueiro: 2 },
-  }, DENS = { nobre: 0.34, bairro: 0.36, quebrada: 0.24, orla: 0.32, centro: 0.16, noturna: 0.14, praia: 0.05, park: 0.42, industrial: 0.07, airport: 0.02, military: 0.12, '': 0.36, campo: 0.2, lazer: 0.14 };
+  }, DENS = { nobre: 0.34, bairro: 0.36, quebrada: 0.24, orla: 0.32, centro: 0.16, noturna: 0.14, praia: 0.05, park: 0.42, industrial: 0, airport: 0.02, military: 0.12, '': 0.36, campo: 0.2, lazer: 0.14 };
   FL.tiles = tiles; FL.clear = []; // [x, z, r] no trees here (runway, courts…)
   function plant() {
     sd = 4242; const B = W.bounds;
@@ -69,7 +69,7 @@
     for (const t of (G.Sites && G.Sites.arvores) || []) put(t[0], t[1], t[2], t[3]);
     for (let z = B.z0 + 30; z < B.z1 - 30; z += 8) for (let x = B.x0 + 30; x < B.x1 - 30; x += 8.6) {
       const px = x + rr(-3.4, 3.4), pz = z + rr(-3.4, 3.4), sdl = W.landSD ? W.landSD(px, pz) : 100; if (sdl < 14) continue; const q = W.zoneAt(px, pz), kd = q ? q.kind : '', sk = W.sandK(px, pz); let d = DENS[kd], mx = MIX[kd]; if (sdl < 46 && sk > 0.3) { mx = MIX.praia; d = 0.06; if (sdl < 26) continue; }
-      d *= 0.35 + 1.5 * G.smooth(0.35, 0.7, G.noise(x * 0.018 + 3, z * 0.018 + 8)); if (rnd() > d) continue; const sp = pk(mx), R = SP[sp].r > 3 ? 3 : SP[sp].r > 1.5 ? 1.8 : 0.8; if (!free(px, pz, R) || W.chao.tipo(px, pz) || W.naAreia(px, pz) || (px > 118 && px < 432 && pz > 1280) || (W.nearLake(px, pz) && W.lakeD(px, pz) < 6)) continue; if (FL.clear.some((c) => Math.hypot(px - c[0], pz - c[1]) < c[2])) continue; put(sp, px, pz, rr(0.78, 1.25)); }
+      d *= 0.35 + 1.5 * G.smooth(0.35, 0.7, G.noise(x * 0.018 + 3, z * 0.018 + 8)); if (rnd() > d) continue; const sp = pk(mx), R = SP[sp].r > 3 ? 3 : SP[sp].r > 1.5 ? 1.8 : 0.8; if (!free(px, pz, R) || W.chao.tipo(px, pz) || (G.Obras28 && G.Obras28.semArvore.some((c) => Math.hypot(px - c[0], pz - c[1]) < c[2])) || W.naAreia(px, pz) || (px > 118 && px < 432 && pz > 1280) || (W.nearLake(px, pz) && W.lakeD(px, pz) < 6)) continue; if (FL.clear.some((c) => Math.hypot(px - c[0], pz - c[1]) < c[2])) continue; put(sp, px, pz, rr(0.78, 1.25)); }
   }
   // ---------------------------------------------------------------- material
   function mat(grass) {
