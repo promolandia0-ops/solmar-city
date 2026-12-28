@@ -100,7 +100,7 @@
   }
   const roadAt = (x, z, skip) => hashAt(rhash, x, z, skip);
   const LOOSE = (p) => !roadsRef.some((o) => o.pts !== p.pts && segDist(p.q[0], p.q[1], o.pts)[0] < 6);
-  for (const r of roadsRef) { if (r.k !== 'pon') { r.dead0 = LOOSE({ pts: r.pts, q: r.pts[0] }); r.dead1 = LOOSE({ pts: r.pts, q: r.pts[r.pts.length - 1] }); } makeRoad(r); }
+  for (const r of roadsRef) { if (r.name === 'Ponte do Mirante' && Math.hypot(r.pts[r.pts.length - 1][0] - 2061, r.pts[r.pts.length - 1][1] - 1397) < 25) { r.dead1 = true; r.R = 13; } if (r.k !== 'pon') { r.dead0 = LOOSE({ pts: r.pts, q: r.pts[0] }); r.dead1 = LOOSE({ pts: r.pts, q: r.pts[r.pts.length - 1] }); } makeRoad(r); }
   // where several streets overlap (corners): lowest grade (terrain stays under every slab) and the highest drawn surface (what you stand on)
   const CV = { n: 0, lo: 0, road: 0, walk: 0 }, cvO = [], cvD = [], cvH = [], cvW = [];
   function cover(H, x, z) {
@@ -295,13 +295,15 @@
       if (cx * nx + cy * ny + cz * nz > 0) b.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); else b.i.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); };
     const deckM = new T.MeshStandardMaterial({ color: 0x9a9893, roughness: 0.85 }), steel = new T.MeshStandardMaterial({ color: 0xc9ced3, roughness: 0.35, metalness: 0.8 }), towerM = new T.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.6, metalness: 0.3 });
     const deckG = [], pierG = [], railG = [], towerG = [], cableG = [], LF = (y) => y + Math.min(0.12, 0.02 + Math.abs(y));
+    const NOS = new Set();
     for (const r of roads) {
       const P = r.P, N = P.length, w = r.w, cum = [0]; for (let i = 1; i < N; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = cum[N - 1]; r.LL = L;
       const at = (s) => { s = G.clamp(s, 0, L); let i = 1; while (i < N - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), a = P[i - 1], b = P[i], a0 = P[Math.max(0, i - 2)], b1 = P[Math.min(N - 1, i + 1)];
         let dx = (b[0] - a0[0]) * (1 - t) + (b1[0] - a[0]) * t, dz = (b[1] - a0[1]) * (1 - t) + (b1[1] - a[1]) * t; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, y: r.g[i - 1] + (r.g[i] - r.g[i - 1]) * t, dx, dz, ux: -dz, uz: dx }; };
       r.at = at;
       const mat = r.k === 'rod' ? 'rod' : r.k === 'beco' ? 'beco' : r.k === 'cen' ? 'road' : r.local ? 'local' : r.type === 'hwy' ? 'hwy' : 'road', tl = r.k === 'rod' ? 62 : r.type === 'hwy' ? 48 : 36;
-      const trim = (e) => { const j = r.ends[e]; if (!j) return 0; return Math.max(0, j.o.w / 2 - 1.2 - (r.w / 2) * Math.abs(j.cs) / Math.sqrt(Math.max(0.12, 1 - j.cs * j.cs))); }, low = r.k === 'rod' ? 0.012 : r.type === 'hwy' ? 0 : r.k === 'beco' ? -0.024 : -0.012;
+      const trim = (e) => { const j = r.ends[e]; if (!j) return 0; { const V = r.P[e ? N - 1 : 0], F = [0, j.o.P.length - 1].find((k) => Math.hypot(j.o.P[k][0] - V[0], j.o.P[k][1] - V[1]) < 3); if (F !== undefined) { // streets that meet end to end: nobody is cut back, a patch of asphalt closes the corner
+        const k0 = Math.round(V[0]) + ',' + Math.round(V[1]), y = LF(r.g[e ? N - 1 : 0]) - 0.03, R = Math.max(r.w, j.o.w) / 2; if (!NOS.has(k0)) { NOS.add(k0); const b = buf(V[0], V[1], mat), q = (a, m = 1) => [V[0] + Math.sin(a) * R * m, y, V[1] + Math.cos(a) * R * m], uv = (c) => [0.5 + (c[0] - V[0]) / (2 * R) * 0.6, (c[2] - V[1]) / tl]; for (let i = 0; i < 12; i++) { const A = [V[0], y, V[1]], p1 = q((i + 1) / 12 * 6.2832), p0 = q(i / 12 * 6.2832), pm = q((i + 0.5) / 12 * 6.2832); quad(b, A, p1, p0, pm, uv(A), uv(p1), uv(p0), uv(pm)); } } return 0; } } return Math.max(0, j.o.w / 2 - 1.2 - (r.w / 2) * Math.abs(j.cs) / Math.sqrt(Math.max(0.12, 1 - j.cs * j.cs))); }, low = r.k === 'rod' ? 0.012 : r.type === 'hwy' ? 0 : r.k === 'beco' ? -0.024 : -0.012;
       const s0 = trim(0), s1 = L - trim(1); if (s1 - s0 < 4) continue;
       const nS = Math.max(1, Math.round((s1 - s0) / 7));
       let a = at(s0), sa = s0;
