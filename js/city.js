@@ -113,7 +113,7 @@
             diffuseColor.rgb = mix(diffuseColor.rgb, glass, gm);
             diffuseColor.rgb *= 1.0 - 0.12 * (1.0 - gm) * smoothstep(.9,.96,f.y) * aa; // floor slabs
             diffuseColor.rgb *= mix(0.7, 1.0, smoothstep(0.0, 7.0, vWP.y)); // ground grime
-            diffuseColor.rgb *= 0.93 + 0.07 * hh(floor(vWP.xz * 0.5) + floor(vWP.y * 0.5)); // weathering
+            diffuseColor.rgb *= 0.93 + 0.07 * hh(floor(vec2(hor, vWP.y) * 0.5)); // weathering
             if (vStyle < 0.5 && vSeed < 0.22) { // exposed brick
               vec2 bc = vec2(hor / 0.24, vWP.y / 0.075); bc.x += step(1.0, mod(floor(bc.y), 2.0)) * 0.5;
               vec2 bf = fract(bc); float mortar = 1.0 - smoothstep(.04,.1,bf.y) * (1.0 - smoothstep(.9,.96,bf.y)) * smoothstep(.02,.05,bf.x) * (1.0 - smoothstep(.95,.98,bf.x));
