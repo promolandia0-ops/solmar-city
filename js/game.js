@@ -191,6 +191,7 @@
     const s = v && v.drv ? Math.min(1, dt * 14 + Math.pow(cam.vk, 3)) : v ? 1 - Math.exp(-dt * 14) : Math.min(1, 1 - Math.exp(-dt * 12) + Math.pow(cam.fk, 3));
     cam.pos.x += (px - cam.pos.x) * s; cam.pos.y += (py - cam.pos.y) * (1 - Math.exp(-dt * (v ? 14 : 13))); cam.pos.z += (pz - cam.pos.z) * s;
     camera.position.copy(cam.pos);
+    if (!v && P.c && P.c.root.visible) { const dn = Math.hypot(cam.pos.x - tx, cam.pos.y - ty, cam.pos.z - tz); if (dn < (P.swim ? 1.35 : 0.62)) P.c.root.visible = false; } /* squeezed against a wall: do not look inside the hero */
     if (cam.shake > 0) { cam.shake = Math.max(0, cam.shake - dt * 2.5); const a = cam.shake * 0.35; camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; }
     if (v && v.drv) driveView(dt, v, camMode);
     else { camera.lookAt(cam.tgt); if (!v && cam.rl) camera.rotateZ(cam.rl); }

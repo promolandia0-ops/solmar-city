@@ -196,9 +196,10 @@
     let w = n.wait.get(v); if (!w) n.wait.set(v, (w = {})); w.m = m; w.at = now; w.sc = score(v, m, now); w.go = w.free = false;
     if (!exitFree(v, m)) { v._why = 'saida'; return false; }
     w.free = true;
-    for (const c of n.claims) if (c !== v && conflict(m, c.mv, -1, prog(c, c.mv))) { v._why = 'ocupado'; v._by = c; return false; }
+    const velho = m.t0 && now - m.t0 > 14; // waited long enough: whoever holds the junction but is standing still no longer counts (what is really in the way is checked below)
+    for (const c of n.claims) if (c !== v && !(velho && (c.vf || 0) < 0.25) && conflict(m, c.mv, -1, prog(c, c.mv))) { v._why = 'ocupado'; v._by = c; return false; }
     for (const c of CARS) { if (c === v || c.vf > 0.5 || c.mode !== 'traffic' || c.mv && c.mv.ok && c.mv.n === n || Math.abs(c.x - n.x) > 45 || Math.abs(c.z - n.z) > 45) continue; const A = m.pts; for (let i = 0; i < A.length; i += 4) { let dx = A[i] - c.x, dz = A[i + 1] - c.z; if (dx * dx + dz * dz > 20) continue; const u = Math.sin(c.h), w = Math.cos(c.h), f = G.clamp(dx * u + dz * w, -1.5, 1.5); dx -= u * f; dz -= w * f; if (dx * dx + dz * dz < 3.6) { v._why = 'carro no caminho'; v._by = c; return false; } } }
-    for (const k of n.trk) if (conflict(m, k.m, -1, k.p)) { v._why = 'caminhao'; return false; }
+    for (const k of n.trk) if (!(velho && (k.o.vf || 0) < 0.25) && conflict(m, k.m, -1, k.p)) { v._why = 'caminhao'; return false; }
     for (const e of EMG) if (Math.abs(e.x - n.x) < 45 && Math.abs(e.z - n.z) < 45 && Math.abs(e.vf || 0) > 2) { v._why = 'sirene'; return false; }
     w.go = true;
     for (const [c, q] of n.wait) { if (c === v) continue; if (now - q.at > 0.5 || c.mv !== q.m || q.m.ok) { n.wait.delete(c); continue; } if ((q.go || q.free && q.m.t0 && now - q.m.t0 > 6) && q.sc > w.sc && conflict(m, q.m, -1, -1)) { v._why = 'vez'; return false; } }
@@ -208,7 +209,7 @@
   function truckClaims(dt) { // highway trucks (vfleet.js) do not negotiate: cars give way to them
     for (const n of trkN) n.trk.length = 0; trkN.length = 0;
     for (const o of TRUCKS) { const hs = o.hs, r = ROADS.find((q) => q.src === hs.r); if (!r) continue; truckBrake(o, r, dt); const ab = hs.dir > 0 ? hs.s : r.len - hs.s;
-      for (const e of r.nodes) { const d = (e.s - ab) * hs.dir; if (d > 12 + o.vf * 3.5 || d < -34) continue; const key = hs.dir > 0 ? 'tp' : 'tm'; if (hs.dir > 0 ? !e.hp : !e.hm) continue; const m = e[key] || (e[key] = movement(e, hs.dir, 3.6, { e, dir: hs.dir })); m.off = 3.6; const p = hs.s - m.sIn - (o.trailer ? 11 : 1); if (p > m.L) continue; e.n.trk.push({ m, p }); trkN.push(e.n); } }
+      for (const e of r.nodes) { const d = (e.s - ab) * hs.dir; if (d > 12 + o.vf * 3.5 || d < -34) continue; const key = hs.dir > 0 ? 'tp' : 'tm'; if (hs.dir > 0 ? !e.hp : !e.hm) continue; const m = e[key] || (e[key] = movement(e, hs.dir, 3.6, { e, dir: hs.dir })); m.off = 3.6; const p = hs.s - m.sIn - (o.trailer ? 11 : 1); if (p > m.L) continue; e.n.trk.push({ m, p, o }); trkN.push(e.n); } }
   }
   const trkN = [];
   // …and they brake in time for what stands in front of them (their own look-ahead is shorter than their braking distance)

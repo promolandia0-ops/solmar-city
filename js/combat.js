@@ -702,9 +702,12 @@
       if (byPlayer && !p.armedTried && p.kind === 'man' && Math.random() < 0.15) { p.armedTried = true; p._armAfterFall = true; }
     }
   }
+  // damage over distance: buckshot dies quickly, pistols and submachine guns fade, rifles hold, precision rifles don't care. [full damage up to (share of range), what is left at the end]
+  const QUEDA = (w) => (w.pellets ? [0.2, 0.22] : w.scope || w.rocket ? [1, 1] : w.hold === 'pistol' ? [0.3, 0.5] : w.id === 'smg' ? [0.35, 0.55] : [0.45, 0.72]);
+  function queda(w, t) { const q = w._q || (w._q = QUEDA(w)), k = G.clamp((t / w.range - q[0]) / Math.max(0.01, 1 - q[0]), 0, 1); return 1 + (q[1] - 1) * k; }
   function applyHit(h, o, d, w, src, dmgMul = 1) {
     const end = _hp.copy(o).addScaledVector(d, h.t), byPlayer = src === 'player';
-    const dmg = w.dmg * dmgMul * (h.t > w.range * 0.6 ? 0.75 : 1); h.dmg = dmg * (h.head ? 2.4 : 1);
+    const dmg = w.dmg * dmgMul * queda(w, h.t); h.dmg = dmg * (h.head ? 2.4 : 1);
     if (h.kind === 'ped' || h.kind === 'cop') { const q = h.obj; q.hitY = end.y - (q.y || 0); q.hitS = Math.sign((end.x - q.x) * Math.cos(q.h || 0) - (end.z - q.z) * Math.sin(q.h || 0)) || 1; }
     if (h.kind === 'ped') { damagePed(h.obj, dmg, d, src, h.head); puff(end, '#8a3a34', 0.24, 0.3, 0.1); sound('punch', end.x, end.y, end.z, 0.6); }
     else if (h.kind === 'cop') { if (h.obj.damage) h.obj.damage(dmg * (h.head ? 2.4 : 1), d, src, h.head); puff(end, '#7f4a4a', 0.24, 0.3, 0.1); sound('punch', end.x, end.y, end.z, 0.6); }

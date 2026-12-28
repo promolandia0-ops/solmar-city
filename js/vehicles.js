@@ -87,14 +87,14 @@
     const night = G.carGlowMat.opacity > 0.01;
     for (let pass = 0; pass < 2; pass++) { // pass 0: cars close enough to cast a shadow come first (userData.ns)
       for (let k = 0; k < nCars; k++) {
-        const o = k * 16, b = on(mB, o), g = on(mG, o); if (!b && !g && !on(mL, o)) continue;
-        const s = b ? mB : g ? mG : mL, dx = s[o + 12] - c.x, dy = s[o + 13] - c.y, dz = s[o + 14] - c.z, d2 = dx * dx + dy * dy + dz * dz;
-        if (pass === 0) near[k] = d2 < (near[k] ? FARD : NEARD) && nb.n < 60 ? 1 : 0;
+        const o = k * 16, b = on(mB, o), g = on(mG, o), dm = G.Veh.detM[k]; if (!b && !g && !dm && !on(mL, o)) continue; // detM: a dented car draws its own body, wheels and shadow still come from here
+        const s = b ? mB : g ? mG : dm || mL, so = !b && !g && dm ? 0 : o, dx = s[so + 12] - c.x, dy = s[so + 13] - c.y, dz = s[so + 14] - c.z, d2 = dx * dx + dy * dy + dz * dz;
+        if (pass === 0) near[k] = d2 < (dm ? 2600 : near[k] ? FARD : NEARD) && nb.n < 60 ? 1 : 0;
         if (near[k] && pass) continue; if (near[k]) { const t = ty[k]; if (b) tnt(nb, put(nb, mB, o, t), k); if (g && ng.n < 60) put(ng, mG, o, t); if (on(mL, o) && nl.n < 60) put(nl, mL, o, t);
           for (let w = 0; w < 4; w++) if (on(mW, (k * 4 + w) * 16) && nw.n < 240) put(nw, mW, (k * 4 + w) * 16, RT[k] >= 0 ? RT[k] : t); }
         else if ((d2 < 9000) === (pass === 0) && b) { tnt(fb, put(fb, mB, o, ty[k]), k); if (on(mL, o)) put(fl, mL, o, ty[k]); }
         if (night && pass === 0 && on(mH, o)) put(gl, mH, o, 0);
-        if (pass === 0 && d2 < 14400) { const I = INFO[ty[k]], n = ao.n++, D = ao.instanceMatrix.array, q = n * 16; for (let i = 0; i < 16; i++) D[q + i] = s[o + i]; for (let i = 0; i < 3; i++) { D[q + i] *= I.hw; D[q + 8 + i] *= I.hl; D[q + 12 + i] += s[o + 4 + i] * 0.035; } }
+        if (pass === 0 && d2 < 14400) { const I = INFO[ty[k]], n = ao.n++, D = ao.instanceMatrix.array, q = n * 16; for (let i = 0; i < 16; i++) D[q + i] = s[so + i]; for (let i = 0; i < 3; i++) { D[q + i] *= I.hw; D[q + 8 + i] *= I.hl; D[q + 12 + i] += s[so + 4 + i] * 0.035; } }
       }
       if (!pass) fb.userData.ns = fb.n;
     }
@@ -339,7 +339,7 @@
     return hitV;
   }
   G.Veh = {
-    _jet: makeJet, inst: null, compact, rm: () => RM || {},
+    _jet: makeJet, inst: null, detM: {}, compact, rm: () => RM || {},
     list, pushOut: pushOutOf, exit,
     _make: (x, z, h, mode, color) => { if (nCars >= MAXC) return null; const v = makeCar(x, z, h, mode, color); IB.instanceColor.needsUpdate = true; IB.count = IG.count = IL.count = IH.count = nCars; IW.count = nCars * 4; return v; },
     _placeTraffic: (v, near) => placeTraffic(v, near), _placeParked: (v, near) => placeParked(v, near),

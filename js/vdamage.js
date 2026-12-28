@@ -165,7 +165,7 @@
   function attach(v) {
     const d = v.det; if (!d) return;
     for (const m of [d.body, d.glass, d.lights]) { G.scene.remove(m); m.geometry.dispose(); } semHalo(d); d.body.material.dispose();
-    DET.splice(DET.indexOf(d), 1); v.det = null;
+    DET.splice(DET.indexOf(d), 1); v.det = null; G.Veh.detM[v.k] = null;
   }
   const semHalo = (d) => { if (!d.halo) return; G.scene.remove(d.halo); d.halo.geometry.dispose(); const i = G.noReflect.indexOf(d.halo); if (i >= 0) G.noReflect.splice(i, 1); d.halo = null; };
   let lampMat = null;
@@ -196,8 +196,8 @@
       if (v.hidden || Math.hypot(v.x - P.x, v.z - P.z) > 140 || v.kind !== 'car') { attach(v); continue; }
       // The lamp slot still holds this frame's matrix (the door rig only clears body and glass); all three are cleared below.
       I.IL.getMatrixAt(v.k, M4);
-      if (!nonzero(M4)) { d.body.visible = d.glass.visible = d.lights.visible = false; if (d.halo) d.halo.visible = false; continue; }
-      const rig = rigV === v; d.body.visible = !rig; showGlass(d.glass, v); if (rig) d.glass.visible = false; d.lights.visible = !v.burnt;
+      if (!nonzero(M4)) { d.body.visible = d.glass.visible = d.lights.visible = false; if (d.halo) d.halo.visible = false; G.Veh.detM[v.k] = null; continue; }
+      G.Veh.detM[v.k] = d.body.matrix.elements; const rig = rigV === v; d.body.visible = !rig; showGlass(d.glass, v); if (rig) d.glass.visible = false; d.lights.visible = !v.burnt;
       for (const m of [d.body, d.glass, d.lights]) { m.matrix.copy(M4); m.matrixWorldNeedsUpdate = true; }
       I.IB.setMatrixAt(v.k, ZERO); I.IG.setMatrixAt(v.k, ZERO); I.IL.setMatrixAt(v.k, ZERO); I.IH.setMatrixAt(v.k, ZERO);
       const night = G.carGlowMat.opacity > 0.01 && !v.burnt; if (night && !d.halo) halo(d); if (d.halo) { d.halo.visible = night; if (night) { d.halo.matrix.copy(M4); d.halo.matrixWorldNeedsUpdate = true; } }
@@ -334,10 +334,13 @@
   // loose parts: a bumper bar in the car's colour and a few dark plastic bits; 14 meshes at most, one shared geometry each
   const DEB = []; let debG = null, debM = null, debI = 0;
   function debris(v, x, z, nx, nz, sp) {
-    if (!debG) { const a = [], b = 1.55; for (let i = 0; i < 5; i++) { const u = (i / 4 - 0.5) * b, g = new T.BoxGeometry(b / 4 + 0.02, 0.2, 0.09); g.rotateY(-u * 0.35); g.translate(u, 0, -u * u * 0.22); a.push(g); } debG = [G.merge(a), new T.BoxGeometry(0.34, 0.05, 0.24)]; debM = new T.MeshStandardMaterial({ color: 0x17181a, roughness: 0.8 }); }
+    if (!debG) {
+      // the bumper is one bent skin (hollow behind, torn at one end); the bits are splinters
+      const g = new T.PlaneGeometry(1.6, 0.34, 18, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), e = Math.abs(x) / 0.8; p.setXYZ(i, x * (1 - 0.06 * e * e), y * (x > 0.62 ? 0.75 + Math.sin(y * 40) * 0.2 : 1) - 0.03 * e * e, -0.3 * Math.pow(e, 2.6) - 0.12 * Math.pow(Math.abs(y) / 0.17, 2.4)); } g.computeVertexNormals();
+      const h = new T.IcosahedronGeometry(0.15, 0), q = h.attributes.position; for (let i = 0; i < q.count; i++) q.setXYZ(i, q.getX(i) * 1.25, q.getY(i) * 0.16, q.getZ(i) * (0.55 + q.getX(i) * 2)); h.computeVertexNormals(); debG = [g, h]; debM = new T.MeshStandardMaterial({ color: 0x17181a, roughness: 0.8 }); }
     const near = DEB.some((d) => d.t < 4 && d.v === v && d.big), n = sp > 16 ? 4 : 2; if (G.Veh.inst && v.k != null) G.Veh.inst.IB.getColorAt(v.k, _c); else _c.set(0x888888);
     for (let i = near ? 1 : 0; i < n; i++) {
-      const big = i === 0; let d = DEB.find((q) => q.t >= 9 && q.big === big); if (!d) { if (DEB.length < 14) { d = { m: new T.Mesh(debG[big ? 0 : 1], big ? new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2 }) : debM), big, t: 9 }; d.m.castShadow = true; G.scene.add(d.m); DEB.push(d); } else d = DEB.filter((q) => q.big === big).sort((p, q) => q.t - p.t)[0]; } if (!d) continue;
+      const big = i === 0; let d = DEB.find((q) => q.t >= 9 && q.big === big); if (!d) { if (DEB.length < 14) { d = { m: new T.Mesh(debG[big ? 0 : 1], big ? new T.MeshStandardMaterial({ roughness: 0.4, metalness: 0.25, side: T.DoubleSide }) : debM), big, t: 9 }; d.m.castShadow = true; G.scene.add(d.m); DEB.push(d); } else d = DEB.filter((q) => q.big === big).sort((p, q) => q.t - p.t)[0]; } if (!d) continue;
       if (big) d.m.material.color.copy(_c); d.v = v; d.t = 0; d.r = 0; d.m.visible = true; d.m.scale.setScalar(1); d.m.position.set(x + nx * 0.2, v.y + 0.45, z + nz * 0.2); d.m.rotation.set(0, v.h, 0);
       const k = 1.5 + Math.random() * 2.5; d.vx = (v.vx || 0) * 0.45 + nz * (Math.random() - 0.5) * 5 + nx * k * 0.4; d.vz = (v.vz || 0) * 0.45 - nx * (Math.random() - 0.5) * 5 + nz * k * 0.4; d.vy = 2 + Math.random() * 2.5; d.w = (Math.random() - 0.5) * 12; d.w2 = (Math.random() - 0.5) * 10;
     }
