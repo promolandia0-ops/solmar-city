@@ -18,3 +18,16 @@ window.G.register(window.G.Sol.mod);
     G.isSidewalk = (x, z) => (G.baixoY !== null && vao(x, z) !== null ? false : sw(x, z));
   } });
 })();
+
+// The pavement is cut into 250 m pieces and each piece keeps its small parts (kerb faces, corner patches, strips) at the end of the index:
+// far away only the slabs are drawn.
+(function () {
+  'use strict'; const G = window.G, T = G.T, L = []; let acc = 0;
+  G.register({ name: 'passeioLeve', init: () => {
+    const alvo = []; G.scene.traverse((o) => { if (o.isMesh && o.name === 'rua_walk' && o.geometry.index) alvo.push(o); });
+    for (const o of alvo) { const g = o.geometry, P = g.attributes.position.array, U = g.attributes.uv.array, N = g.attributes.normal.array, I = g.index.array, C = new Map();
+      for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, x = (P[a] + P[b] + P[c]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3, ux = P[b] - P[a], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vz = P[c + 2] - P[a + 2], ar = Math.abs(ux * vz - uz * vx) / 2; if (ar < 1e-5 && N[a + 1] > 0.5) continue; const k = Math.floor(x / 250) + ',' + Math.floor(z / 250); let q = C.get(k); if (!q) C.set(k, (q = { p: [], u: [], n: [], m: new Map(), g: [], d: [] })); const D = N[a + 1] < 0.5 || ar < 1.1 ? q.d : q.g; for (let e = 0; e < 3; e++) { const i = I[t + e]; let j = q.m.get(i); if (j === undefined) { j = q.p.length / 3; q.m.set(i, j); q.p.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); q.u.push(U[i * 2], U[i * 2 + 1]); q.n.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); } D.push(j); } }
+      for (const q of C.values()) { const n = new T.BufferGeometry(); n.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); n.setAttribute('uv', new T.Float32BufferAttribute(q.u, 2)); n.setAttribute('normal', new T.Float32BufferAttribute(q.n, 3)); const id = q.g.concat(q.d); n.setIndex(q.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(id, 1) : new T.Uint16BufferAttribute(id, 1)); n.computeBoundingSphere(); const m = new T.Mesh(n, o.material); m.name = 'rua_walk'; m.receiveShadow = true; m.matrixAutoUpdate = false; G.scene.add(m); G.noReflect.push(m); L.push({ m, x: n.boundingSphere.center.x, z: n.boundingSphere.center.z, r: n.boundingSphere.radius, g: q.g.length, t: id.length, on: true }); }
+      G.scene.remove(o); const i = G.noReflect.indexOf(o); if (i >= 0) G.noReflect.splice(i, 1); g.dispose(); }
+  }, update: (dt) => { if ((acc += dt) < 0.3) return; acc = 0; const c = G.camera.position; for (const q of L) { const on = Math.hypot(q.x - c.x, q.z - c.z) < Math.min(q.r, 177) + 110; if (on !== q.on) { q.on = on; q.m.geometry.setDrawRange(0, on ? q.t : q.g); } } } });
+})();
