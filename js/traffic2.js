@@ -522,7 +522,7 @@
     const hTarget = h + G.clamp((v.lat - (v._latPrev ?? v.lat)) / Math.max(dt, 1e-3) / Math.max(4, v.vf) * -1, -0.35, 0.35);
     { // cars never go through each other: a step that would overlap another body is not taken
       dims(v); const l = DL, w = DW, nh = v.h + G.angD(v.h, hTarget) * Math.min(1, dt * 10); let bad = false;
-      for (const o of NB) { if (!hitsBox(nx, nz, nh, l, w, o)) continue; if (hitsBox(ox, oz, v.h, l, w, o) && Math.hypot(o.x - nx, o.z - nz) >= Math.hypot(o.x - ox, o.z - oz) - 1e-4) continue; bad = true; v._tb = o; break; }
+      for (const o of NB) { if (!hitsBox(nx, nz, nh, l, w, o)) continue; if (hitsBox(ox, oz, v.h, l, w, o) && Math.hypot(o.x - nx, o.z - nz) >= Math.hypot(o.x - ox, o.z - oz) - 1e-4) continue; bad = true; v._tb = o; if ((o.kind === 'bike' || o.kind === 'moto') && o.mode === 'parked' && v._mt !== undefined && tNow - v._mt > 5) { const ex = o.x - nx, ez = o.z - nz, l2 = Math.hypot(ex, ez) || 1; o.x += ex / l2 * dt * 0.7; o.z += ez / l2 * dt * 0.7; } /* a bike left in the lane is pushed aside slowly */ break; }
       if (bad) { v.seg = sg; sg.s = s0; v.mv = mv0; v.lat = okLat; v.vf = 0; v.steer *= 0.9; v._tch = tNow; if (v.rev) { v.rev = 0; v.give = 2; } if (recycle) recycleCheck(v, dPl); return; }
     }
     v._latPrev = v.lat;
@@ -546,8 +546,11 @@
   function waitsFair(v) { let q = v._lead; for (let n = 0; n < 12 && q; n++) { if (q === v) return false; if (q.mode !== 'traffic') return q.mode === 'player' || q.mode === 'police' || q.mode === 'drive' || !!q.emg; if (q._hold || q.vf > 0.3 || q.give > 0 || q.rev) return true; q = q._lead; } return false; }
   function backChain(q, n) { if (q.rev) return true; if (backFree(q, q._nb || NONE)) { q.rev = 4; q.pass = 0; return true; } if (n < 7) for (const c of CARS) if (c._lead === q && c !== q && c.mode === 'traffic' && c.vf < 0.3 && backChain(c, n + 1)) return true; return false; }
   function backFree(v, L) { const fx = Math.sin(v.h), fz = Math.cos(v.h); if (v.seg.s < 1.5 && !v.seg.mv) return false; const t = (x, z, r) => { const dx = x - v.x, dz = z - v.z, f = dx * fx + dz * fz; return f < 0 && f > -(HL + 2.2 + r) && Math.abs(dx * fz - dz * fx) < 1 + Math.min(r, 1.2); }; for (const o of L) { dims(o); if (t(o.x, o.z, DL)) return false; } const pl = G.Player; if (pl && !pl.vehicle && t(pl.x, pl.z, 0.4)) return false; for (const q of G.peds) if (!q.hidden && q.mode !== 'off' && t(q.x, q.z, 0.4)) return false; return true; }
+  TR.visivel = visible;
   function recycleCheck(v, d) {
     const nv = G.World.nova, far = nv ? 235 : v.wroad ? 430 : 360;
+    // stuck for good (a knot nobody can undo): leaves the street while nobody looks
+    if (v._mx === undefined || Math.abs(v.x - v._mx) + Math.abs(v.z - v._mz) > 1.2) { v._mx = v.x; v._mz = v.z; v._mt = tNow; } else if (tNow - v._mt > 34 && d > 26 && v.mode === 'traffic' && (!visible(v.x, v.y || 0, v.z) || (d > 90 && tNow - v._mt > 60))) { v._mx = undefined; v.knot = 0; TR.place(v, false); v.jx = v.jz = 0; return; }
     if (d > far && (d > (nv ? 330 : 650) || !visible(v.x, v.y || 0, v.z))) { TR.place(v, false); v.jx = v.jz = 0; }
   }
   // end of a segment → next one

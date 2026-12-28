@@ -808,6 +808,7 @@
     drawVeh(v, dt);
     if (recycle && v.mode === 'parked' && !v.burnt && !(G.Player && G.Player.vehicle === v)) { const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 380) placeBusReal(v); }
     if (recycle && v.mode === 'drive' && Math.hypot(v.x - G.player.x, v.z - G.player.z) > 900) placeBusReal(v);
+    if (v.mode === 'drive' && v.hs) { v.semSair = v.vf < 0.15 && !(v.hs.dwell > 0) ? (v.semSair || 0) + dt : 0; const d = Math.hypot(v.x - G.player.x, v.z - G.player.z), vs = G.Traffic && G.Traffic.visivel; if (v.semSair > 26 && d > 45 && (d > 110 || !vs || !vs(v.x, v.y, v.z))) { v.semSair = 0; placeBusReal(v); } }
     if (recycle && v.burnt) { const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 450) placeBusReal(v); }
   }
   function npcBus(v, dt, t) {
