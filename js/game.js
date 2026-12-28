@@ -197,7 +197,7 @@
     else { camera.lookAt(cam.tgt); if (!v && cam.rl) camera.rotateZ(cam.rl); }
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
-  G.camStep = (dt) => { G.subQ = 1; updateCamera(dt); G.subQ = 0; if (G.afterCam && !G.camOverride) G.afterCam(dt); };
+  G.camStep = (dt) => { G.subQ = 1; G.baixoY = G.Player.y; updateCamera(dt); G.subQ = 0; G.baixoY = null; if (G.afterCam && !G.camOverride) G.afterCam(dt); };
   const _bv = new T.Vector3(), _be = new T.Euler();
   function driveView(dt, v, mode) { // look-ahead, road feel, bonnet view
     const sp = Math.abs(v.vf || 0), f = Math.sin(v.h), c = Math.cos(v.h), loose = v.drv.surf[2], on = v.air > 0.05 ? 0 : 1;
@@ -655,7 +655,7 @@
         const s = (window.__cam || SHOT).split(',').map(Number); if (s[6]) { camera.fov = s[6]; camera.updateProjectionMatrix(); } camera.position.set(s[0], s[1], s[2]); camera.lookAt(s[3], s[4], s[5]);
         if (s.length > 6) { camera.fov = s[6]; camera.updateProjectionMatrix(); }
         G.focus.set(s[3], s[4], s[5]);
-      } else { G.subQ = 1; updateCamera(dt); G.subQ = 0; if (G.afterCam && !G.camOverride) G.afterCam(dt); }
+      } else { G.subQ = 1; G.baixoY = P.y; updateCamera(dt); G.subQ = 0; G.baixoY = null; if (G.afterCam && !G.camOverride) G.afterCam(dt); }
       if (started && !SHOT) { updatePickups(clock); updateHUD(dt); if (frames % 2 === 0) drawMini(); }
       else if (SHOT) updatePickups(clock);
     }

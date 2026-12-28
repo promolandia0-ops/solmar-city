@@ -103,7 +103,7 @@
 
   // ---------------------------------------------------------------- gates (two light posts at the edges of the next checkpoint) and signs at the start
   let PORTA = null; function portas() {
-    if (PORTA) return PORTA; const g = new T.CylinderGeometry(0.16, 0.16, 5, 8).translate(0, 2.5, 0), L = [new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, toneMapped: false }), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, toneMapped: false })];
+    if (PORTA) return PORTA; const g = new T.CylinderGeometry(0.3, 0.3, 7, 8).translate(0, 3.5, 0), L = [new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, toneMapped: false }), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, toneMapped: false })];
     PORTA = L.map((m) => { const q = new T.InstancedMesh(g, m, 2); q.frustumCulled = false; q.userData.noCull = true; q.visible = false; q.castShadow = false; G.scene.add(q); G.noReflect.push(q); return q; }); return PORTA;
   }
   const _m = new T.Matrix4();

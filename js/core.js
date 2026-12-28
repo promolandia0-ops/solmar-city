@@ -5,6 +5,9 @@
 // ============================================================================
 (function () {
   const T = THREE;
+  // The browser's own Math.hypot gives another last digit once the code is hot, and one digit is enough to deal the whole city differently.
+  // This one is always the same (and faster).
+  Math.hypot = function (a, b, c) { const n = arguments.length; if (n === 2) return Math.sqrt(a * a + b * b); if (n === 3) return Math.sqrt(a * a + b * b + c * c); let s = 0; for (let i = 0; i < n; i++) s += arguments[i] * arguments[i]; return Math.sqrt(s); };
   const G = (window.G = {});
   G.T = T;
   G.isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;

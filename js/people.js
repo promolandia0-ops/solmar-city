@@ -672,7 +672,7 @@
       if (!P.c) return;
       frameNo++;
       const cam = G.camera; cam.updateMatrixWorld(); pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(pm);
-      G.subQ = 1; try { updatePlayer(dt); } finally { G.subQ = 0; } if (frameNo % 8 === 0) RB.lodAll();
+      G.subQ = 1; G.baixoY = P.vehicle ? null : P.y; try { updatePlayer(dt); } finally { G.subQ = 0; G.baixoY = null; } if (frameNo % 8 === 0) RB.lodAll();
       const lvl = G.perfLevel || 0;
       NPED = G.noPeopleTest ? 0 : Math.min(peds.length, G.CFG ? G.CFG.peds : 16, lvl >= 2 ? 8 : lvl === 1 ? 11 : 99);
       const cx = P.vehicle ? P.vehicle.x : P.x, cz = P.vehicle ? P.vehicle.z : P.z;

@@ -455,7 +455,7 @@
     name: 'vdamage', label: 'Enchendo os tanques…',
     init() {
       SMOKE = makeSystem(360, false); FIRE = makeSystem(320, true);
-      G.Veh.damage = damage; G.Veh.onImpact = onImpact; G.Veh.ignite = ignite; G.Veh.explodeV = explodeV; G.Veh.repair = repair; G.Veh.fx = { smokePuff, flame, fireball };
+      G.Veh.damage = damage; G.Veh.onImpact = onImpact; G.Veh.ignite = ignite; G.Veh.explodeV = explodeV; G.Veh.repair = repair; G.Veh.semMalha = attach; G.Veh.fx = { smokePuff, flame, fireball };
       G.driveByOK = driveByOK;
       G.Veh.fxStep = (dt, n) => { for (let k = 0; k < n; k++) { updateDamage(dt); stepSystem(SMOKE, dt, 0.25, 0.9); stepSystem(FIRE, dt, 2.2, 1.4); } };
       if (G.Combat && G.Combat.trace) { DB.HIT = G.Combat.trace(new T.Vector3(0, -500, 0), new T.Vector3(0, -1, 0), 0.01, 'player'); }

@@ -1,2 +1,17 @@
 // starts solido.js after every builder has put its meshes in the scene
 window.G.register(window.G.Sol.mod);
+
+// Under a bridge: whoever is in the water (or on the bank) below the deck stands on what is really under him, not on the road above.
+(function () {
+  'use strict'; const G = window.G; G.baixoY = null;
+  G.register({ name: 'sobPonte', init: () => {
+    const sg = G.smoothGround, gr = G.ground, sw = G.isSidewalk; let lx = 1e9, lz = 1e9, lh = null, ly = 1e9;
+    const vao = (x, z) => { // height under the deck when the asker is below it, else null
+      const y = G.baixoY; if (y === null || G.sub) return null; if (x === lx && z === lz && Math.abs(y - ly) < 0.3) return lh; lx = x; lz = z; ly = y; lh = null;
+      const r = G.roadAt(x, z); if (!r || r.d > r.o.w / 2 + (r.o.sw || 0) + 1.2) return null; const t = G.terrain(x, z); if (r.h - t > 2.4 && y < r.h - 1.9) lh = t; return lh; };
+    G.sobPonte = vao;
+    G.smoothGround = (x, z) => { const v = G.baixoY === null ? null : vao(x, z); return v === null ? sg(x, z) : v; };
+    G.ground = (x, z) => { const v = G.baixoY === null ? null : vao(x, z); return v === null ? gr(x, z) : v; };
+    G.isSidewalk = (x, z) => (G.baixoY !== null && vao(x, z) !== null ? false : sw(x, z));
+  } });
+})();

@@ -30,7 +30,7 @@
   function pickType(w, r) { let s = 0; for (const q of w) s += q; r *= s; for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i; return 0; }
   // everything the rest of the game needs to know about a class goes on the vehicle: size, wheels, mass, lamps
   function setType(v, t, color) {
-    const I = INFO[t], D = G.Drive && G.Drive.CARS[t]; v.type = t; v.sc = [1, 1, 1]; v.info = null; G.CarGeo.aType.setX(v.k, t);
+    if (v.det && G.Veh.semMalha) G.Veh.semMalha(v); const I = INFO[t], D = G.Drive && G.Drive.CARS[t]; v.type = t; v.sc = [1, 1, 1]; v.info = null; G.CarGeo.aType.setX(v.k, t);
     v.hl = I.hl; v.hw = I.hw; v.bbox = [-I.hw, 0.2, -I.hl, I.hw, I.H, I.hl, I.belt]; v.cr = Math.min(1.02, I.hw + 0.06); const o = I.hl - v.cr + 0.06; v.circ = o > 1.7 ? [-o, -o * 0.34, o * 0.34, o] : [-o, 0, o];
     v.crF = v.crB = 0; v.dents = null; v.mass = D ? D.m / 1400 : 1; v.wb = I.ax[0] - I.ax[1]; v.hood = I.hood; v.muz = [I.hw + 0.06, I.belt + 0.24, (I.door.z0 + I.door.z1) / 2];
     v.ov = [I.hw / 0.925, I.H / 1.45, I.hl / 2.35]; // overlays made for the sedan (police bars, liveries)
@@ -283,7 +283,7 @@
     const nx = Math.sin(v.h), nz = Math.cos(v.h); v.vx = nx * vf - nz * vr; v.vz = nz * vf + nx * vr; v.vf = vf; v.vr = vr;
     const ox = v.x, oz = v.z; v.x += v.vx * dt; v.z += v.vz * dt;
     if (jet) {
-      if (!G.isDeepWater(v.x, v.z, 0.5)) { v.x = ox; v.z = oz; v.vx *= -0.3; v.vz *= -0.3; }
+      G.baixoY = G.WL; const fundo = G.isDeepWater(v.x, v.z, 0.5); G.baixoY = null; /* boats pass under bridges */ if (!fundo) { v.x = ox; v.z = oz; v.vx *= -0.3; v.vz *= -0.3; }
       const tw = G.U.time.value, wh = G.waveHeight ? G.waveHeight : () => G.WL; v.y = wh(v.x, v.z, tw) + 0.08; const fx2 = Math.sin(v.h) * 1.4, fz2 = Math.cos(v.h) * 1.4; v.pitch = -Math.atan2(wh(v.x + fx2, v.z + fz2, tw) - wh(v.x - fx2, v.z - fz2, tw), 2.8) - Math.min(0.15, Math.abs(vf) * 0.005); v.roll = G.clamp(v.steer * vf * 0.02, -0.35, 0.35); return;
     }
     const cfx = Math.sin(v.h), cfz = Math.cos(v.h);

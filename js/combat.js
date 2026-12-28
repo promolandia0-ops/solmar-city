@@ -61,7 +61,7 @@
   const gunMat = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.42, envMapIntensity: 1.1 });
   function gunGeo(id) {
     const P = [];
-    const box = (w, h, d, x, y, z, c, rx = 0, ry = 0) => { const g = new T.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); g.translate(x, y, z); P.push(G.colorize(g, c)); };
+    const box = (w, h, d, x, y, z, c, rx = 0, ry = 0) => { const g = new T.BoxGeometry(w, h, d); if (rx) g.rotateX(-rx); /* + = the lower end leans forward */ if (ry) g.rotateY(ry); g.translate(x, y, z); P.push(G.colorize(g, c)); };
     const cyl = (r, len, x, y, z, c, seg = 10, r2 = r) => { const g = new T.CylinderGeometry(r2, r, len, seg); g.rotateX(Math.PI / 2); g.translate(x, y, z); P.push(G.colorize(g, c)); };
     const cylY = (r, len, x, y, z, c, seg = 10) => { const g = new T.CylinderGeometry(r, r, len, seg); g.translate(x, y, z); P.push(G.colorize(g, c)); };
     const BLK = '#1d1e20', POLY = '#232427', STEEL = '#3a3c40', BRIGHT = '#b9bcc1', WOOD = '#7a4521', WOOD2 = '#5c3418';
@@ -245,10 +245,31 @@
     bpos(f, _F); _t2.copy(_A).addScaledVector(_D, d);
     aimBone(f, _t1.subVectors(_t2, _F));
   }
+  // hands: bone +Y runs to the fingers, +Z out of the palm; curling a finger is a turn about its own X
+  const dedos = (m, S) => ['Index', 'Middle', 'Ring', 'Pinky'].map((n) => [1, 2, 3].map((i) => m[S + 'Hand' + n + i])), _hx = new T.Vector3(), _hy = new T.Vector3(), _hz = new T.Vector3(), _hm = new T.Matrix4();
+  function palma(h, f, n) { _hy.copy(f).normalize(); _hz.copy(n).addScaledVector(_hy, -n.dot(_hy)).normalize(); _hx.crossVectors(_hy, _hz); _wq.setFromRotationMatrix(_hm.makeBasis(_hx, _hy, _hz)); h.parent.matrixWorld.decompose(_tp, _pq, _ts); h.quaternion.copy(_pq.invert()).multiply(_wq); h.updateMatrixWorld(true); }
+  const FECHA = { cabo: [[0.35, 0.8, 0.45], [1.25, 1.5, 0.7]], punho: [[1.2, 1.5, 0.7], [1.25, 1.5, 0.7]], apoio: [[0.75, 1.0, 0.5], [0.85, 1.1, 0.6]], guarda: [[0.7, 0.85, 0.45], [0.8, 0.95, 0.5]] };
+  function fecha(F, k) { const A = FECHA[k]; if (F) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const b = F[i][j], a = A[i ? 1 : 0][j] / 2; if (b) b.quaternion.set(Math.sin(a), 0, 0, Math.cos(a)); } }
+  // where the left hand holds each long gun: [z along the barrel, y of the underside, closest z]; 'v' = vertical handle
+  const GUARDA = { smg: [0.26, 0.001, 0.2], boito: [0.34, 0.001, 0.26], auto12: [0.31, -0.001, 0.25], ak47: [0.3, 0.002, 0.24], carabina: [0.25, 0.011, 0.2], parafal: [0.3, 0.002, 0.22], sniper: [0.3, -0.018, 0.2], sniper2: [0.28, -0.003, 0.22], m60: [0.31, 0.02, 0.24], lanca: [0.24, 0.0, 0.24, 'v'] };
+  const _gr = new T.Vector3(), _gu = new T.Vector3(), _hf = new T.Vector3(), _hn = new T.Vector3();
+  const eixos = (gd) => { _gr.crossVectors(gd, UP).normalize(); _gu.crossVectors(_gr, gd); };
+  function maoDir(r, grip, gd, pole, k) { // palm on the right side of the grip, fingers round the front, index on the trigger
+    eixos(gd); _hf.copy(gd).multiplyScalar(0.95).addScaledVector(_gu, -0.29); _hn.copy(_gr).multiplyScalar(-1);
+    _tr.copy(grip).addScaledVector(_gu, -0.04).addScaledVector(gd, -0.014).addScaledVector(_gr, 0.034).addScaledVector(_hf, -0.075); ik2(r.ra, r.rf, r.rh, _tr, pole); palma(r.rh, _hf, _hn); fecha(r.fr, k || 'cabo');
+  }
+  function maoEsq(r, grip, gd, pole, id) { // pistol: wraps the other hand; long gun: under the fore-end, slid back to where the arm reaches
+    eixos(gd); const g = GUARDA[id];
+    if (!g || g[3]) { _hf.copy(gd).multiplyScalar(0.92).addScaledVector(_gu, -0.34).addScaledVector(_gr, g ? 0 : 0.16); _hn.copy(_gr); _tl.copy(grip).addScaledVector(gd, g ? g[0] - 0.012 : 0.022).addScaledVector(_gu, g ? 0 : -0.052).addScaledVector(_gr, g ? -0.034 : -0.05).addScaledVector(_hf, -0.075); ik2(r.la, r.lf, r.lh, _tl, pole); palma(r.lh, _hf, _hn); fecha(r.fl, g ? 'punho' : 'apoio'); return; }
+    _hf.copy(_gr).multiplyScalar(0.78).addScaledVector(gd, 0.6).normalize(); bpos(r.la, _sl); let z = g[0]; const L = _sl.distanceTo(bpos(r.lf, _F)) + _F.distanceTo(bpos(r.lh, _H)) - 0.012;
+    for (let i = 0; i < 6; i++, z -= 0.025) { _tl.copy(grip).addScaledVector(gd, z).addScaledVector(_gu, g[1] - 0.02).addScaledVector(_hf, -0.075); if (_tl.distanceTo(_sl) < L || z - 0.025 < g[2]) break; }
+    ik2(r.la, r.lf, r.lh, _tl, pole); palma(r.lh, _hf, _gu); fecha(r.fl, 'guarda');
+  }
+  const recuo = (gun) => { const b = gun && gun.geometry.boundingBox; return b ? G.clamp(-b.min.z - 0.03, 0.26, 0.33) : 0.27; }; // the butt rests on the shoulder instead of going through it
   function rig(c) {
     if (c.rig) return c.rig;
     const m = G.People.boneMap(c.model);
-    return (c.rig = { hips: m.Hips, sp: m.Spine, sp1: m.Spine1, sp2: m.Spine2, neck: m.Neck, head: m.Head, ra: m.RightArm, rf: m.RightForeArm, rh: m.RightHand, la: m.LeftArm, lf: m.LeftForeArm, lh: m.LeftHand });
+    return (c.rig = { hips: m.Hips, sp: m.Spine, sp1: m.Spine1, sp2: m.Spine2, neck: m.Neck, head: m.Head, ra: m.RightArm, rf: m.RightForeArm, rh: m.RightHand, la: m.LeftArm, lf: m.LeftForeArm, lh: m.LeftHand, fr: dedos(m, 'Right'), fl: dedos(m, 'Left') });
   }
   // pose(c, o): o = { mode:'aim'|'low'|'hold'|'swing'|'hands', dir:Vector3 (aim direction, world), gun:Mesh|null, hold:'pistol'|'rifle'|'melee', s: swing phase 0..1, kick }
   const _k1 = new T.Vector3(), _k2 = new T.Vector3(), _k3 = new T.Vector3(), _k4 = new T.Vector3();
@@ -293,16 +314,13 @@
       if (rifle && r.neck) { _q.setFromAxisAngle(UP, 0.42); rotBoneWorld(r.neck, _q); }
       bpos(r.ra, _sr); bpos(r.la, _sl); _mid.addVectors(_sr, _sl).multiplyScalar(0.5);
       const grip = _hd;
-      if (rifle) grip.copy(_sr).addScaledVector(_rt, -0.06).addScaledVector(gd, 0.27).addScaledVector(UP, -0.06);
+      const gid = gun ? gun.userData.id : '';
+      if (rifle) grip.copy(_sr).addScaledVector(_rt, -0.06).addScaledVector(gd, mode === 'aim' ? recuo(gun) : 0.27).addScaledVector(UP, mode === 'aim' ? -0.025 : -0.06);
       else grip.copy(_mid).addScaledVector(_rt, 0.035).addScaledVector(gd, mode === 'low' ? 0.36 : 0.44).addScaledVector(UP, mode === 'low' ? -0.08 : -0.04);
       if (o.kick) grip.addScaledVector(gd, -o.kick * 0.5).addScaledVector(UP, o.kick * 0.4);
-      _tr.copy(grip).addScaledVector(gd, -0.07).addScaledVector(UP, -0.025);
-      if (rifle) _tl.copy(grip).addScaledVector(gd, 0.24).addScaledVector(UP, -0.035).addScaledVector(_rt, -0.02);
-      else _tl.copy(grip).addScaledVector(gd, -0.05).addScaledVector(_rt, -0.045).addScaledVector(UP, -0.045);
       _pr.copy(UP).multiplyScalar(-1).addScaledVector(_rt, rifle ? 0.9 : 0.6).addScaledVector(_fw, -0.2);
       _pl.copy(UP).multiplyScalar(-1).addScaledVector(_rt, -0.7);
-      ik2(r.ra, r.rf, r.rh, _tr, _pr); aimBone(r.rh, _la.copy(gd).addScaledVector(UP, -0.35).addScaledVector(_rt, -0.25));
-      ik2(r.la, r.lf, r.lh, _tl, _pl); aimBone(r.lh, _la.copy(gd).addScaledVector(_rt, rifle ? 0.5 : 0.6).addScaledVector(UP, -0.3));
+      maoDir(r, grip, gd, _pr); maoEsq(r, grip, gd, _pl, gid || (rifle ? 'ak47' : ''));
       if (gun) { gun.up.set(0, 1, 0); gun.position.copy(grip); gun.lookAt(_la.copy(grip).add(gd)); }
       return;
     }
@@ -317,7 +335,7 @@
         if (rifle) _k2.copy(_sr).addScaledVector(_rt, -0.06).addScaledVector(gd, 0.27).addScaledVector(UP, -0.06); else _k2.copy(_mid).addScaledVector(_rt, 0.035).addScaledVector(gd, 0.36).addScaledVector(UP, -0.08);
         grip.copy(_k1).lerp(_k2, k);
         _pr.copy(UP).multiplyScalar(-1).addScaledVector(_rt, 0.6);
-        ik2(r.ra, r.rf, r.rh, _tr.copy(grip).addScaledVector(gd, -0.07), _pr);
+        maoDir(r, grip, gd, _pr, 'cabo');
         if (gun) { gun.visible = f > 0.3; gun.up.set(0, 1, 0); gun.position.copy(grip); gun.lookAt(_la.copy(grip).add(gd)); }
         return;
       }
@@ -342,8 +360,8 @@
       if (st === 'bolt' && f > 0.62 && f < 0.95) { const bb = Math.sin((f - 0.62) / 0.33 * Math.PI); _tr.copy(grip).addScaledVector(UP, 0.05).addScaledVector(_rt, 0.06).addScaledVector(gd, -0.02 - 0.08 * bb); }
       _pr.copy(UP).multiplyScalar(-1).addScaledVector(_rt, 0.7); _pl.copy(UP).multiplyScalar(-1).addScaledVector(_rt, -0.7);
       if (gun) { gun.up.copy(UP).addScaledVector(_rt, pist ? 0 : -0.5).normalize(); gun.position.copy(grip); gun.lookAt(_la.copy(grip).add(gd)); }
-      ik2(r.ra, r.rf, r.rh, _tr, _pr); aimBone(r.rh, _la.copy(gd).addScaledVector(UP, -0.35));
-      ik2(r.la, r.lf, r.lh, _tl, _pl);
+      if (st === 'bolt' && f > 0.62 && f < 0.95) { ik2(r.ra, r.rf, r.rh, _tr, _pr); aimBone(r.rh, _la.copy(gd).addScaledVector(UP, -0.35)); fecha(r.fr, 'apoio'); } else maoDir(r, grip, gd, _pr);
+      ik2(r.la, r.lf, r.lh, _tl, _pl); aimBone(r.lh, _la.copy(gd).addScaledVector(_rt, 0.8).addScaledVector(UP, 0.2)); fecha(r.fl, 'apoio');
       return;
     }
     if (mode === 'hands') {
@@ -370,7 +388,7 @@
     }
     // hold in the right hand (natural animation): pistol / knife / bat follow the hand
     if (gun) {
-      bpos(r.rf, _F); bpos(r.rh, _H); _hd.subVectors(_H, _F).normalize();
+      bpos(r.rf, _F); bpos(r.rh, _H); _hd.subVectors(_H, _F).normalize(); fecha(r.fr, W[gun.userData.id] && W[gun.userData.id].hold === 'pistol' ? 'cabo' : 'punho');
       const id = gun.userData.id;
       if (id === 'taco') _g.copy(_hd).multiplyScalar(mode === 'swing' ? 1 : 0.85).addScaledVector(_fw, mode === 'swing' ? 0.9 : 0.55).addScaledVector(UP, mode === 'swing' ? 0.7 : 0).normalize();
       else _g.copy(_fw).multiplyScalar(mode === 'swing' ? 0.9 : 0.55).addScaledVector(_hd, 0.85).normalize();
@@ -386,7 +404,7 @@
   function flashTex() {
     const S = 128, c = G.cv(S, S), g = c.getContext('2d'); g.translate(S / 2, S / 2);
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, S / 2); gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(0.18, 'rgba(255,220,120,.95)'); gr.addColorStop(0.5, 'rgba(255,140,40,.35)'); gr.addColorStop(1, 'rgba(255,90,10,0)');
-    g.fillStyle = gr; g.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, r = i % 2 ? S * 0.16 : S * (0.36 + Math.random() * 0.14); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
+    g.fillStyle = gr; g.beginPath(); for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.16, r = i % 2 ? S * (0.17 + Math.random() * 0.05) : S * (0.2 + Math.random() * Math.random() * 0.28); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
     g.globalCompositeOperation = 'lighter'; g.fillStyle = radialFill(g, S); g.fillRect(-S / 2, -S / 2, S, S);
     return new T.CanvasTexture(c);
   }
@@ -425,8 +443,8 @@
     for (let i = 0; i < 24; i++) { FX.shells.push({ p: new T.Vector3(0, -999, 0), v: new T.Vector3(), r: 0, t: 9 }); FX.shellIM.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); }
   }
   function muzzleFlash(p, d, size = 0.4) {
-    const f = FX.flashes.find((x) => x.t <= 0) || FX.flashes[0];
-    f.t = 0.055; f.s.visible = true; f.s.position.copy(p).addScaledVector(d, size * 0.25); f.s.scale.setScalar(size * (0.8 + Math.random() * 0.5)); f.s.material.rotation = Math.random() * 6.28;
+    size *= 0.62; const f = FX.flashes.find((x) => x.t <= 0) || FX.flashes[0]; // a short burst right at the muzzle
+    f.t = 0.055; f.s.visible = true; f.s.position.copy(p).addScaledVector(d, size * 0.16); f.s.scale.setScalar(size * (0.8 + Math.random() * 0.5)); f.s.material.rotation = Math.random() * 6.28;
   }
   function tracer(p, d, dist) {
     if (dist < 4) return;
