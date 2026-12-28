@@ -84,12 +84,13 @@
   // ---------------------------------------------------------------- dogs: procedural trot on the skeleton (rest orientation = world axes, facing +Z)
   const DOGS = [];
   B.loadDogs = async () => { B.dogG = await Promise.all(['beagle', 'pastor'].map((k) => G.loadGLB('models/dog_' + k + '.glb'))); };
-  const leashM = new T.MeshStandardMaterial({ color: 0x7a1f1f, roughness: 0.7 }), leashG = new T.CylinderGeometry(0.007, 0.007, 1, 5); leashG.translate(0, 0.5, 0);
+  const leashM = new T.MeshStandardMaterial({ color: 0x7a1f1f, roughness: 0.7 }), LN = 9, leashI = []; for (let i = 0; i < LN - 1; i++) for (let j = 0; j < 3; j++) { const a = i * 3 + j, b = i * 3 + (j + 1) % 3; leashI.push(a, a + 3, b, b, a + 3, b + 3); }
+  const leashGeo = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(LN * 9), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(LN * 9).fill(0.577), 3)); g.setIndex(leashI); return g; };
   B.makeDog = (i) => {
     const root = T.SkeletonUtils.clone(B.dogG[i % 2].scene), b = {};
     root.traverse((o) => { if (o.isBone) b[o.name] = o; if (o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; o.material.envMapIntensity = 0.6; } });
     root.rotation.order = 'YXZ'; root.visible = false; G.scene.add(root); G.noReflect.push(root);
-    const leash = new T.Mesh(leashG, leashM); leash.visible = false; leash.frustumCulled = false; G.scene.add(leash); G.noReflect.push(leash);
+    const leash = new T.Mesh(leashGeo(), leashM); leash.visible = false; leash.frustumCulled = false; G.scene.add(leash); G.noReflect.push(leash);
     const d = { root, b, leash, x: 0, z: 0, h: 0, ph: Math.random(), sp: 0, own: null, t: Math.random() * 9 }; DOGS.push(d); return d;
   };
   const _a = new T.Vector3(), _b = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
@@ -98,20 +99,21 @@
   B.dogUpdate = (d, dt, visible) => {
     const p = d.own; if (!p) return;
     const sh = Math.sin(p.h), ch = Math.cos(p.h), sniff = Math.sin(d.t * 0.7) * 0.25; d.t += dt;
-    const tx = p.x - ch * 0.62 + sh * (0.55 + sniff), tz = p.z + sh * 0.62 + ch * (0.55 + sniff);
+    const tx = p.x - ch * 0.78 + sh * (0.6 + sniff), tz = p.z + sh * 0.78 + ch * (0.6 + sniff); // at his right hand, one step to the side and ahead
     const dx = tx - d.x, dz = tz - d.z, dl = Math.hypot(dx, dz);
     if (dl > 6) { d.x = tx; d.z = tz; d.h = p.h; }
     const want = dl < 0.12 ? 0 : Math.min(3.6, dl * 2.6); d.sp += (want - d.sp) * Math.min(1, dt * 6);
     if (dl > 0.1) d.h += G.angD(d.h, d.sp > 0.35 ? Math.atan2(dx, dz) : p.h) * Math.min(1, dt * 5);
     if (dl > 1e-3) { const k = Math.min(1, (d.sp * dt) / dl); d.x += dx * k; d.z += dz * k; }
+    { const qx = d.x - p.x, qz = d.z - p.z, q = Math.hypot(qx, qz); if (q < 0.6 && q > 1e-3) { d.x = p.x + qx / q * 0.6; d.z = p.z + qz / q * 0.6; } if (visible) G.pushOut(d, 0.22, (d.y || G.ground(d.x, d.z)) + 0.15); }
     d.root.visible = d.leash.visible = visible; if (!visible) return;
-    d.ph = (d.ph + (d.sp * dt) / 0.72) % 1; const w = G.clamp(d.sp / 1.1, 0, 1), a = d.ph * Math.PI * 2, B1 = d.b, s = Math.sin, y = G.ground(d.x, d.z);
+    d.ph = (d.ph + (d.sp * dt) / 0.72) % 1; const w = G.clamp(d.sp / 1.1, 0, 1), a = d.ph * Math.PI * 2, B1 = d.b, s = Math.sin, y = (d.y = d.y == null || Math.abs(d.y - G.ground(d.x, d.z)) > 1.5 ? G.ground(d.x, d.z) : d.y + (G.ground(d.x, d.z) - d.y) * Math.min(1, dt * 12));
     const leg = (U, F, H, o, back) => { const q = s(a + o), l = Math.max(0, Math.cos(a + o)); if (B1[U]) B1[U].rotation.x = -q * 0.42 * w; if (B1[F]) B1[F].rotation.x = (back ? 1 : -1) * l * 0.5 * w; if (B1[H]) B1[H].rotation.x = l * 0.45 * w; };
     leg('LUpperArm', 'LForearm', 'LHand', 0, 0); leg('RThigh', 'RCalf', 'RFoot', 0.35, 1); leg('RUpperArm', 'RForearm', 'RHand', Math.PI, 0); leg('LThigh', 'LCalf', 'LFoot', Math.PI + 0.35, 1);
     if (B1.Tail) { B1.Tail.rotation.z = s(d.t * 11) * 0.32; if (B1.Tail1) B1.Tail1.rotation.z = s(d.t * 11 - 0.6) * 0.3; }
     if (B1.Neck1) { B1.Neck1.rotation.x = 0.12 + s(d.t * 0.9) * 0.18 + s(a * 2) * 0.03 * w; B1.Neck1.rotation.y = s(d.t * 0.5) * 0.25; }
     d.root.position.set(d.x, y + Math.abs(s(a)) * 0.012 * w, d.z); d.root.rotation.y = d.h; d.root.updateMatrixWorld(true);
-    const hand = p.c && (p.c._rh || (p.c._rh = G.People.boneMap(p.c.model).LeftHand || p.c.root)), nk = B1.Neck || d.root;
-    if (hand) { hand.getWorldPosition(_a); nk.getWorldPosition(_b); _b.y += 0.05; const L = _a.distanceTo(_b); d.leash.position.copy(_a); d.leash.quaternion.setFromUnitVectors(UP, _b.sub(_a).normalize()); d.leash.scale.set(1, L, 1); }
+    const hand = p.c && (p.c._rh || (p.c._rh = G.People.boneMap(p.c.model).RightHand || p.c.root)), nk = B1.Neck || d.root;
+    if (hand) { hand.getWorldPosition(_a); nk.getWorldPosition(_b); _b.y += 0.05; const L = _a.distanceTo(_b), at = d.leash.geometry.attributes.position, A = at.array, sag = Math.sqrt(Math.max(0, 1.45 * 1.45 - L * L)) * 0.42, lx = _b.x - _a.x, lz = _b.z - _a.z, l = Math.hypot(lx, lz) || 1, r = 0.0075; d.leash.position.copy(_a); for (let i = 0; i < LN; i++) { const t = i / (LN - 1), px = lx * t, py = (_b.y - _a.y) * t - sag * 4 * t * (1 - t), pz = lz * t, gy = d.y + 0.03 - _a.y; for (let j = 0; j < 3; j++) { const e = j * 2.0944, c = Math.cos(e) * r, q = Math.sin(e) * r, k = (i * 3 + j) * 3; A[k] = px - lz / l * c; A[k + 1] = Math.max(gy, py + q); A[k + 2] = pz + lx / l * c; } } at.needsUpdate = true; }
   };
 })();

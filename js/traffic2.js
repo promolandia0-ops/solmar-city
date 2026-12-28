@@ -648,9 +648,10 @@
       if (v.mode === 'traffic') { brk = v.brk ? 1 : 0; bl = blinkOn ? v.blink || 0 : 0; if (v.pass && blinkOn) bl = -1; }
       else if (v.mode === 'player') { const inp = G.inp; brk = inp && (inp.thr < -0.05 && v.vf > 0.3 || inp.hb) ? 1 : 0; }
       else if (v.mode === 'police' || v.mode === 'npc') brk = (v.vf || 0) < 0.3 ? 0 : 0;
-      if (!brk && !bl && !v.hazard) continue;
+      if (brk && v.det && v.det.br[2] && v.det.br[3]) brk = 0; // both tail lamps smashed
+      if (!brk && !bl && !v.hazard) continue; const dz1 = v.det && v.det.vz ? 1 - Math.max(v.det.vz[2], v.det.vz[3]) / 2.42 : 1;
       if (v.hazard && blinkOn) { mask.setXYZ(n, brk, 1, 1); } else mask.setXYZ(n, brk, bl > 0 ? 1 : 0, bl < 0 ? 1 : 0);
-      _E.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); _Q.setFromEuler(_E); _M.compose(_V.set(v.x, v.y, v.z), _Q, v.lb ? _S.set(v.sc[0] * v.lb[0], v.sc[1] * v.lb[1], v.sc[2] * v.lb[2]) : _S.set(v.sc[0], v.sc[1], v.sc[2])); IBL.setMatrixAt(n, _M); n++;
+      _E.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); _Q.setFromEuler(_E); _M.compose(_V.set(v.x, v.y + (v.susY || 0) + (v.alt || 0), v.z), _Q, v.lb ? _S.set(v.sc[0] * v.lb[0], v.sc[1] * v.lb[1], v.sc[2] * v.lb[2] * dz1) : _S.set(v.sc[0], v.sc[1], v.sc[2])); IBL.setMatrixAt(n, _M); n++;
     }
     IBL.count = n; IBL.instanceMatrix.needsUpdate = true; mask.needsUpdate = true;
   }

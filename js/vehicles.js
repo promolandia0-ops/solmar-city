@@ -32,7 +32,7 @@
   function setType(v, t, color) {
     const I = INFO[t], D = G.Drive && G.Drive.CARS[t]; v.type = t; v.sc = [1, 1, 1]; v.info = null; G.CarGeo.aType.setX(v.k, t);
     v.hl = I.hl; v.hw = I.hw; v.bbox = [-I.hw, 0.2, -I.hl, I.hw, I.H, I.hl, I.belt]; v.cr = Math.min(1.02, I.hw + 0.06); const o = I.hl - v.cr + 0.06; v.circ = o > 1.7 ? [-o, -o * 0.34, o * 0.34, o] : [-o, 0, o];
-    v.mass = D ? D.m / 1400 : 1; v.wb = I.ax[0] - I.ax[1]; v.hood = I.hood; v.muz = [I.hw + 0.06, I.belt + 0.24, (I.door.z0 + I.door.z1) / 2];
+    v.crF = v.crB = 0; v.dents = null; v.mass = D ? D.m / 1400 : 1; v.wb = I.ax[0] - I.ax[1]; v.hood = I.hood; v.muz = [I.hw + 0.06, I.belt + 0.24, (I.door.z0 + I.door.z1) / 2];
     v.ov = [I.hw / 0.925, I.H / 1.45, I.hl / 2.35]; // overlays made for the sedan (police bars, liveries)
     v.lb = [I.lampR[0] / 0.54, I.lampR[1] / 0.81, (Math.abs(I.lampR[2]) + 0.035) / 2.42]; v.ls = [(I.lampF[0] + I.lampR[0]) / 1.2, (I.lampF[1] + I.lampR[1]) / 1.46, (I.lampF[2] - I.lampR[2]) / 4.86];
     if (v.drv) v.drv = null; if (color !== null) recol(v, color || G.pick(I.colors)); return v;
@@ -40,7 +40,7 @@
   const _rc = new T.Color(); function recol(v, hex) { IB.setColorAt(v.k, _rc.set(hex)); IB.instanceColor.needsUpdate = true; }
   // a car that was just re-placed out of sight becomes whatever drives / parks in that district
   function retype(v, w) {
-    if (v.kind !== 'car' || v.cop || v.service || v.keep || v === G.lastCar) return; if (v.hp != null && (v.burnt || v.hp < v.hpMax || v.det) && G.Veh.repair) G.Veh.repair(v);
+    if (v.kind !== 'car' || v.cop || v.service || v.keep || v === G.lastCar) return; if (v.hp != null && (v.burnt || v.hp < v.hpMax || v.det || v.dents) && G.Veh.repair) G.Veh.repair(v);
     v.origCol = null; v.prevColor = null; v.tuned = 0; v.acc = undefined; v.acc0 = undefined; setType(v, pickType(w || mixAt(v.x, v.z), Math.random()));
   }
 
@@ -258,12 +258,13 @@
       }
     }
   }
+  const GLAT = { moto: 1.22, bike: 0.75, bus: 0.44, truck: 0.42, tractor: 0.45 }, SF0 = [1, 1, 0]; const sup = (v, dt) => { if ((v.sfT = (v.sfT || 0) - dt) < 0 && G.Drive) { v.sfT = 0.12; v.sf = G.Drive.surface(v.x, v.z); const w = G.WK ? G.WK.wet || 0 : 0; if (w) { v.sf = v.sf.slice(); v.sf[0] *= 1 - 0.2 * w; } } return v.sf || SF0; };
   const spd0 = (v) => Math.abs(v.vf) > 0.5;
   function physics(v, dt, thr, st, hb, nitro) {
     // sub-steps at speed so fast cars can't tunnel through other cars or thin walls (≤0.5 m per step)
     if (!v._sub) { const sp = Math.hypot(v.vx || 0, v.vz || 0), n = Math.min(5, Math.ceil(sp * dt / 0.5)); if (n > 1) { v._sub = 1; for (let i = 0; i < n; i++) physics(v, dt / n, thr, st, hb, nitro); v._sub = 0; return; } }
     const fx = Math.sin(v.h), fz = Math.cos(v.h); let vf = v.vx * fx + v.vz * fz, vr = v.vx * -fz + v.vz * fx;
-    const tyres = v.kind === 'car' && v.mode === 'player' && G.Drive; // the player's car: real tyre model (drive.js)
+    const tyres = v.kind === 'car' && (v.mode === 'player' || v.pilot) && G.Drive; // the player's car: real tyre model (drive.js)
     const jet = v.kind === 'jet', MAX = nitro && v.nitro > 0 ? (v.maxN || 64) : jet ? 27 : (v.maxV || (v.cop ? 58 : 47)), ACC = v.acc || 1;
     if (tyres) { /* nitro handled by drive.js */ } else if (nitro && v.nitro > 0 && (thr > 0 || (jet && thr > -0.05 && (thr = 1)))) { if (!v.nitroOn) G.sfx.play('nitro'); v.nitro = Math.max(0, v.nitro - dt * 0.22); v.nitroOn = true; } else { v.nitro = Math.min(1, v.nitro + dt * 0.06); v.nitroOn = false; }
     const grounded = v.air <= 0.05;
@@ -274,7 +275,8 @@
       else vf -= Math.sign(vf) * Math.min(Math.abs(vf), (1.4 + 0.014 * vf * vf) * dt);
       if (hb) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 8 * dt);
       const tgt = st * (0.6 - Math.min(0.42, Math.abs(vf) * 0.009)); v.steer += (tgt - v.steer) * Math.min(1, dt * 7);
-      v.h -= vf * Math.tan(v.steer) / (v.wb || 2.7) * dt * (hb ? 1.7 : 1);
+      { let w = vf * Math.tan(v.steer) / (v.wb || 2.7) * (hb ? 1.7 : 1); const kl = GLAT[v.kind]; // bikes and heavy vehicles turn as tight as their tyres allow, not as the handlebar asks
+        if (kl && v.mode === 'player') { const sf = sup(v, dt), m = kl * 9.81 * sf[0] * (hb ? 1.15 : 1) / Math.max(5, Math.abs(vf)); w = m * Math.tanh(w / m); if (sf[2] && thr > 0) vf -= vf * dt * 0.045 * sf[1]; v.latA = (v.latA || 0) + (w * vf - (v.latA || 0)) * Math.min(1, dt * 5); } v.h -= w * dt; }
       vr *= Math.exp(-(jet ? 2.0 : hb ? 1.3 : 9) * dt);
     } else v.steer *= 0.98;
     const nx = Math.sin(v.h), nz = Math.cos(v.h); v.vx = nx * vf - nz * vr; v.vz = nz * vf + nx * vr; v.vf = vf; v.vr = vr;
@@ -310,7 +312,7 @@
     if (tyres) G.Drive.body(v, dt); else {
     const sP = (v.mode === 'parked' || ap) && v.slopeP || 0, sR = (v.mode === 'parked' || ap) && v.slopeR || 0;
     const tp = v.air > 0 ? G.clamp(-v.vy * 0.02, -0.3, 0.3) : G.clamp(-(thr || 0) * 0.02 + (hb && spd0(v) ? 0.02 : 0), -0.05, 0.05) + sP;
-    v.pitch += (tp - v.pitch) * Math.min(1, dt * 6); v.roll += (G.clamp(vr * 0.012 + v.steer * vf * 0.004, -0.09, 0.09) + sR - v.roll) * Math.min(1, dt * 6); }
+    v.pitch += (tp - v.pitch) * Math.min(1, dt * 6); const gr = v.mode === 'player' && (v.kind === 'bus' || v.kind === 'truck'); v.roll += ((gr ? G.clamp((v.latA || 0) * 0.017, -0.085, 0.085) : G.clamp(vr * 0.012 + v.steer * vf * 0.004, -0.09, 0.09)) + sR - v.roll) * Math.min(1, dt * (gr ? 2.6 : 6)); }
     if (sg < G.WL - 1.1 && v.mode === 'player') { G.sfx.play('splash'); G.toast('Caiu no mar!'); const a = exit(v); G.Player.exitVehicle({ ...a, swim: true }); placeParked(v, true); }
     else if (sg < G.WL - 1.1) placeParked(v, false);
     const spd = Math.hypot(v.vx, v.vz);
@@ -319,7 +321,7 @@
       const P = G.Player; if (P && !P.vehicle && P.hit && Math.abs(P.y - v.y) < 2 && Math.hypot(P.x - v.x, P.z - v.z) < 2.3) P.hit(v.vx, v.vz);
     }
   }
-  function exit(v) { v.mode = 'parked'; v.drv = null; v.touched = true; { const a = v.saida && v.saida(v); if (a) return a; } /* [frota] boats: step onto the pier */ const fx = Math.sin(v.h), fz = Math.cos(v.h), k = v.exitD || 2.4; return { x: v.x + fz * k, z: v.z - fx * k, h: v.h, swim: v.kind === 'jet' }; }
+  function exit(v) { v.mode = 'parked'; v.drv = null; v.susY = v.droop = 0; v.touched = true; { const a = v.saida && v.saida(v); if (a) return a; } /* [frota] boats: step onto the pier */ const fx = Math.sin(v.h), fz = Math.cos(v.h), k = v.exitD || 2.4; return { x: v.x + fz * k, z: v.z - fx * k, h: v.h, swim: v.kind === 'jet' }; }
   function pushOutOf(o, r) {
     let hitV = null;
     for (const v of list) {
@@ -327,7 +329,7 @@
       const dx = o.x - v.x, dz = o.z - v.z; if (dx * dx + dz * dz > (v.hl ? (v.hl + 1) * (v.hl + 1) : 20)) continue;
       const fx = Math.sin(v.h), fz = Math.cos(v.h), lf = dx * fx + dz * fz, lr = -dx * fz + dz * fx;
       const L = v.sc ? v.sc[2] : 1, W = v.sc ? v.sc[0] : 1;
-      const hl = (v.hl || (v.kind === 'jet' ? 1.6 : 2.35 * L)) + r, hw = (v.hw || (v.kind === 'jet' ? 0.6 : 0.95 * W)) + r;
+      const hl = (v.hl || (v.kind === 'jet' ? 1.6 : 2.35 * L)) + r - ((lf > 0 ? v.crF : v.crB) || 0), hw = (v.hw || (v.kind === 'jet' ? 0.6 : 0.95 * W)) + r;
       if (Math.abs(lf) >= hl || Math.abs(lr) >= hw) continue;
       const pf = hl - Math.abs(lf), pr = hw - Math.abs(lr);
       if (pf < pr) { const k = Math.sign(lf) * pf; o.x += fx * k; o.z += fz * k; } else { const k = Math.sign(lr) * pr; o.x += -fz * k; o.z += fx * k; }
@@ -362,10 +364,10 @@
     if (!off && v.mode !== 'player') { const c = G.camera.position, e = G.camera.matrixWorld.elements, dx = v.x - c.x, dz = v.z - c.z, d2 = dx * dx + dz * dz; far = d2 > 2600; off = d2 > 230000 || (d2 > 900 && dx * -e[8] + dz * -e[10] < 0); } // far or behind the camera: nothing to draw
     if (off) { IB.setMatrixAt(k, ZERO); IG.setMatrixAt(k, ZERO); IL.setMatrixAt(k, ZERO); IH.setMatrixAt(k, ZERO); for (let w = 0; w < 4; w++) IW.setMatrixAt(k * 4 + w, ZERO); return; }
     E.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); Q.setFromEuler(E);
-    M.compose(V.set(v.x, v.y, v.z), Q, Sv.set(v.sc[0], v.sc[1], v.sc[2]));
+    const by = v.y + (v.susY || 0) + (v.alt || 0); M.compose(V.set(v.x, by, v.z), Q, Sv.set(v.sc[0], v.sc[1], v.sc[2]));
     IB.setMatrixAt(k, M); IG.setMatrixAt(k, M); IL.setMatrixAt(k, M); if (v.ls && G.carGlowMat.opacity > 0.01) { M.compose(V, Q, Sv.set(v.ls[0] * v.sc[0], v.ls[1] * v.sc[1], v.ls[2] * v.sc[2])); IH.setMatrixAt(k, M); }
     const I = INFO[v.type], gy = v.sc[1]; v.wrot += v.vf * dt / I.rw;
-    if (v.mode === 'traffic') E.set(0, v.h, 0, 'YXZ'); else E.set(v.slopeP || 0, v.h, v.slopeR || 0, 'YXZ'); Q.setFromEuler(E); const base = MBase.compose(V.set(v.x, v.y, v.z), Q, Sv.set(1, 1, 1));
+    if (v.mode === 'traffic') E.set(0, v.h, 0, 'YXZ'); else E.set(v.slopeP || 0, v.h, v.slopeR || 0, 'YXZ'); Q.setFromEuler(E); const base = MBase.compose(V.set(v.x, v.y - (v.droop || 0), v.z), Q, Sv.set(1, 1, 1));
     for (let w = 0; w < 4; w++) {
       if (far) { IW.setMatrixAt(k * 4 + w, ZERO); continue; }
       const rt = w & 1; E.set(rt ? -v.wrot : v.wrot, (w < 2 ? (v.mode === 'police' || v.mode === 'npc' ? -v.steer : v.steer) : 0) + (rt ? Math.PI : 0), 0, 'YXZ'); Q.setFromEuler(E);
@@ -430,7 +432,7 @@
           else if (Math.abs(v.vx) + Math.abs(v.vz) > 0.05 || v.air > 0 || v.spin) physics(v, dt, 0, 0, true, false);
           if (recycle && v.kind === 'car') {
             const d = Math.hypot(v.x - P.x, v.z - P.z);
-            if (v.frota) { /* frota.js keeps it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax)) G.Veh.repair(v); settle(v); } }
+            if (v.frota) { /* frota.js keeps it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax || v.dents)) G.Veh.repair(v); settle(v); } }
             else if (v.hidden || d > 360) {
               // keep the street busy: far parked cars become new traffic or new parked cars near the player
               const nT = list.filter((o) => o.mode === 'traffic').length;

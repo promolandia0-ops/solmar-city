@@ -100,7 +100,7 @@
   }
   const roadAt = (x, z, skip) => hashAt(rhash, x, z, skip);
   const LOOSE = (p) => !roadsRef.some((o) => o.pts !== p.pts && segDist(p.q[0], p.q[1], o.pts)[0] < 6);
-  for (const r of roadsRef) { if (r.name === 'Ponte do Mirante' && Math.hypot(r.pts[r.pts.length - 1][0] - 2061, r.pts[r.pts.length - 1][1] - 1397) < 25) { r.dead1 = true; r.R = 13; } if (r.k !== 'pon') { r.dead0 = LOOSE({ pts: r.pts, q: r.pts[0] }); r.dead1 = LOOSE({ pts: r.pts, q: r.pts[r.pts.length - 1] }); } makeRoad(r); }
+  for (const r of roadsRef) { if (r.name === 'Ponte do Mirante') continue; /* the islet is reached by swimming or by boat */ if (r.k !== 'pon') { r.dead0 = LOOSE({ pts: r.pts, q: r.pts[0] }); r.dead1 = LOOSE({ pts: r.pts, q: r.pts[r.pts.length - 1] }); } makeRoad(r); }
   // where several streets overlap (corners): lowest grade (terrain stays under every slab) and the highest drawn surface (what you stand on)
   const CV = { n: 0, lo: 0, road: 0, walk: 0 }, cvO = [], cvD = [], cvH = [], cvW = [];
   function cover(H, x, z) {
@@ -169,7 +169,13 @@
     { const m = G.noise(x * 0.045, z * 0.045), d = G.noise(x * 0.011 + 7, z * 0.011); tc.copy(kd === 'nobre' || kd === 'park' ? K.fair : K.bairro).lerp(C.grass2, m * 0.35).lerp(C.dry, G.smooth(0.66, 0.9, d) * 0.25).lerp(C.forest, G.smooth(0.6, 0.85, G.noise(x * 0.02 + 3, z * 0.02 + 9)) * 0.35); return tc.multiplyScalar(0.86 + 0.16 * m); }
     return tc.copy(C.grass).lerp(C.grass2, n);
   }
-  let mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  // swimming pools are holes in the ground: the terrain is not drawn inside the nearest basins
+  const FURO = (G.World.furo = { n: { value: 0 }, a: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, b: { value: Array.from({ length: 6 }, () => new T.Vector4()) } });
+  function furo(m) { if (!m || m.userData.furo) return; m.userData.furo = 1; const old = m.onBeforeCompile, ok = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null; m.onBeforeCompile = function (sh, r) { if (old) old.call(this, sh, r); sh.uniforms.uFn = FURO.n; sh.uniforms.uFa = FURO.a; sh.uniforms.uFb = FURO.b;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFuro;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFuro = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFuro; uniform int uFn; uniform vec4 uFa[6]; uniform vec4 uFb[6];').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 6; i++) { if (i >= uFn) break; vec2 d = vFuro - uFa[i].xy; if (uFb[i].z > 0.0) { if (dot(d, d) < uFb[i].z * uFb[i].z) discard; } else if (abs(d.x * uFa[i].z - d.y * uFa[i].w) < uFb[i].x && abs(d.x * uFa[i].w + d.y * uFa[i].z) < uFb[i].y) discard; }'); };
+    m.customProgramCacheKey = () => (ok ? ok() : '') + (old ? old.toString().length : 0) + 'furo'; m.needsUpdate = true; }
+  let mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }); furo(mat);
   const group = new T.Group(); group.name = 'terrainTiles';
   // a tile build is split into steps (height rows, then colour rows) so streaming never stalls a frame
   const flatTile = new Map();
@@ -243,7 +249,7 @@
     for (const t of tiles) { const w = lodFor(t, x, z); if (w < t.lod && w === 0) { if (performance.now() - t0 > 6) return false; if (job && job.t === t) job = null; t.mesh.geometry.dispose(); t.mesh.geometry = buildNow(t.tx, t.tz, 0); t.lod = 0; } }
     return true;
   };
-  G.World.setGroundMaterial = (m) => { mat = m; for (const t of tiles) t.mesh.material = m; };
+  G.World.setGroundMaterial = (m) => { furo(m); mat = m; for (const t of tiles) t.mesh.material = m; };
   G.World.refineAll = () => { const c = G.camera.position; for (const t of tiles) { const w = lodFor(t, c.x, c.z); if (w !== t.lod) { t.mesh.geometry.dispose(); t.mesh.geometry = buildNow(t.tx, t.tz, w); t.lod = w; } } };
   G.World.tiles = tiles;
 
@@ -333,7 +339,7 @@
         const y = r.g[i] + 0.12;
         if (i < N - 1) { const ax = P[i][0], az = P[i][1], bx = P[i + 1][0], bz = P[i + 1][1], Ls = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az), y2 = r.g[i + 1] + 0.12, pitch = Math.atan2(y2 - y, Ls);
           const seg = new T.BoxGeometry(w + 1.6, 1.2, Ls + 0.4); seg.translate(0, -0.72, 0); seg.rotateX(-pitch); seg.rotateY(ang); seg.translate((ax + bx) / 2, (y + y2) / 2, (az + bz) / 2); deckG.push(seg);
-          for (const s of [-1, 1]) { const rl = new T.BoxGeometry(0.3, 1.0, Ls + 0.4); rl.translate(s * (w / 2 + 0.55), 0.5, 0); rl.rotateX(-pitch); rl.rotateY(ang); rl.translate((ax + bx) / 2, (y + y2) / 2, (az + bz) / 2); railG.push(rl); } }
+          for (const s of [-1, 1]) { const rl = new T.BoxGeometry(0.3, 1.0, Ls + 0.4); rl.translate(s * (w / 2 + 0.55), 0.5, 0); rl.rotateX(-pitch); rl.rotateY(ang); rl.translate((ax + bx) / 2, (y + y2) / 2, (az + bz) / 2); railG.push(rl); { const m = Math.max(1, Math.ceil(Math.abs(y2 - y) / 0.35)), o = s * (w / 2 + 0.55), cx = Math.cos(ang) * o, cz = -Math.sin(ang) * o; for (let q = 0; q < m; q++) { const t = (q + 0.5) / m, yy = y + (y2 - y) * t; G.addBox(ax + (bx - ax) * t + cx, az + (bz - az) * t + cz, 0.17, Ls / m / 2 + 0.1, ang, yy + 1.05, false, yy - 0.6); } } } } // the parapet holds people and cars
         if (i % 3 === 0) { const ground = G.baseTerrain(P[i][0], P[i][1]), hh = y - 1.3 - ground + 2; if (hh > 3) { const pr = new T.CylinderGeometry(1.1, 1.4, hh, 10); pr.translate(P[i][0], ground - 2 + hh / 2, P[i][1]); pierG.push(pr); } }
       }
       let s = -1; // long spans get towers + stay cables

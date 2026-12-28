@@ -240,12 +240,17 @@
     h1.connect(hf); h2.connect(hf); hf.connect(hg); hg.connect(B.fx); h1.start(); h2.start();
     const burst = (dur, f, vol, type = 'lowpass') => { const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = AC.createGain(); const t = AC.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(fl); fl.connect(g); g.connect(B.fx); s.start(t, Math.random()); s.stop(t + dur); };
     const tone = (f, t0, dur, vol, type = 'sine') => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; const t = AC.currentTime + t0; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(B.fx); o.start(t); o.stop(t + dur + 0.05); };
+    // water: a soft swell that sinks in pitch, a little spray and bubbles. No sharp attack: the old burst of noise was heard as a gunshot
+    let tAgua = 0; const agua = (v) => { const t = AC.currentTime; if (t - tAgua < 0.09) return; tAgua = t; const k = Math.min(1.2, v), dur = 0.35 + k * 0.6;
+      const lay = (type, f0, f1, vol, att, d, q) => { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0005, t + d); s.connect(f); f.connect(g); g.connect(B.fx); s.start(t, Math.random()); s.stop(t + d + 0.02); };
+      lay('lowpass', 620 + 260 * k, 170, 0.42 * k, 0.05 + 0.03 * k, dur, 0.8); lay('bandpass', 2100, 900, 0.1 * k, 0.09, dur * 1.15, 0.5);
+      for (let i = 0, n = 2 + Math.round(k * 4); i < n; i++) { const o = AC.createOscillator(), g = AC.createGain(), a = t + 0.08 + Math.random() * dur * 0.9, f = 260 + Math.random() * 520, d = 0.05 + Math.random() * 0.07; o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(f * (1.5 + Math.random() * 0.7), a + d); g.gain.setValueAtTime(0.0001, a); g.gain.linearRampToValueAtTime(0.05 * k, a + 0.012); g.gain.exponentialRampToValueAtTime(0.0004, a + d); o.connect(g); g.connect(B.fx); o.start(a); o.stop(a + d + 0.02); } };
     sfx.play = (n, v = 1) => {
       if (!AC) return;
       if (n === 'coin') { tone(988, 0, 0.12, 0.25 * v, 'square'); tone(1319, 0.08, 0.3, 0.22 * v, 'square'); }
       else if (n === 'crash') G.Som.crash(v);
       else if (n === 'thud') burst(0.18, 300, 0.7 * v);
-      else if (n === 'splash') burst(0.9, 1600, 0.6 * v, 'bandpass');
+      else if (n === 'splash') agua(v);
       else if (n === 'land') burst(0.25, 200, 0.8 * v);
       else if (n === 'door') { burst(0.08, 500, 0.5 * v); tone(140, 0.02, 0.1, 0.3 * v, 'triangle'); }
       else if (n === 'step') burst(0.05, 900, 0.07 * v, 'bandpass');

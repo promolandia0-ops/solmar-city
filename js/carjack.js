@@ -130,7 +130,7 @@
     if (RIG.v && RIG.v !== v) rigRelease();
     RIG.v = v; RIG.auto = null; RIG.sd = sd; useCar(v);
     RIG.hinge.position.z = DZ1; RIG.door.position.z = -DZ1; if (RIG.dglass) RIG.dglass.position.z = -DZ1; RIG.card.position.z = -(DZ1 - DZ0) / 2; RIG.card.position.y = SEAT.y + 0.14; RIG.card.scale.z = (DZ1 - DZ0) / 1.16; RIG.cab.position.set(0, SEAT.y - 0.56, SEAT.z + 0.28); RIG.cab.scale.x = Math.min(1, HX / 0.95);
-    { const gb = G.CarGeo.of(v.type, 'body'), gg = G.CarGeo.of(v.type, 'glass'); RIG.g.children[0].geometry = RIG.door.geometry = gb; if (RIG.dglass) RIG.g.children[1].geometry = RIG.dglass.geometry = gg; }
+    { const gb = v.det ? v.det.body.geometry : G.CarGeo.of(v.type, 'body'), gg = v.det ? v.det.glass.geometry : G.CarGeo.of(v.type, 'glass'); /* a dented car opens its dented door */ RIG.g.children[0].geometry = RIG.door.geometry = gb; if (RIG.dglass) RIG.g.children[1].geometry = RIG.dglass.geometry = gg; }
     for (const m of RIG.mats.concat(RIG.gmats || [])) m.userData.cjSide.value = sd;
     RIG.hinge.position.x = sd * HX; RIG.door.position.x = -sd * HX; if (RIG.dglass) RIG.dglass.position.x = -sd * HX; RIG.card.position.x = -0.07 * sd;
     IB.getColorAt(v.k, _col); for (const m of RIG.mats) m.color.copy(_col);

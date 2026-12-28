@@ -73,7 +73,7 @@
   }
 
   // ---------------------------------------------------------------- detached (deformable) car meshes
-  const DET = [], MAXDET = 8, M4 = new T.Matrix4(), MI = new T.Matrix4(), ZERO = new T.Matrix4().makeScale(0, 0, 0), _c = new T.Color(), _p = new T.Vector3(), _d = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3(), _q = new T.Quaternion(), _s = new T.Vector3();
+  const DET = [], MAXDET = 6, M4 = new T.Matrix4(), MI = new T.Matrix4(), ZERO = new T.Matrix4().makeScale(0, 0, 0), _c = new T.Color(), _p = new T.Vector3(), _d = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3(), _q = new T.Quaternion(), _s = new T.Vector3();
   // CarGeo window overlays have no UVs. Cache a projected UV geometry for each
   // vehicle class, preserving the original window outline and all original normals.
   const GLASS_GEO = new Map(), GLASS_ONLY = new Map();
@@ -133,10 +133,9 @@
     return mat;
   }
   function showGlass(mesh, v) {
-    if (v.glassBroken) {
-      mesh.geometry = glassGeometry(v.type);
-      mesh.material = crackMaterial(v.glassBroken === 2);
-    } else { mesh.geometry = G.CarGeo.of(v.type, 'glass'); mesh.material = plainGlass; }
+    const own = v.det && v.det.glass === mesh; // a dented car keeps its own bent panes
+    if (!own) mesh.geometry = v.glassBroken ? glassGeometry(v.type) : G.CarGeo.of(v.type, 'glass');
+    mesh.material = v.glassBroken ? crackMaterial(v.glassBroken === 2) : plainGlass;
     mesh.visible = !v.burnt;
   }
   const _ve = new T.Euler(), _vq = new T.Quaternion(), _vp = new T.Vector3(), _vs = new T.Vector3();
@@ -151,20 +150,25 @@
     const I = G.Veh.inst; if (!I || v.k == null) return null;
     const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 110) return null;
     if (DET.length >= MAXDET) { let far = DET[0], fd = -1; for (const d of DET) { const dd = Math.hypot(d.v.x - P.x, d.v.z - P.z); if (dd > fd) { fd = dd; far = d; } } attach(far.v); }
-    const geo = G.CarGeo.of(v.type, 'body').clone(); geo.attributes.position = geo.attributes.position.clone(); geo.attributes.normal = geo.attributes.normal.clone();
-    const orig = new Float32Array(geo.attributes.position.array);
+    // body, glass and lamps are bent by the same field, so nothing is left hanging where the car used to be
+    const own = (src) => { const g = src.clone(); g.attributes.position = src.attributes.position.clone(); g.attributes.normal = src.attributes.normal.clone(); return { g, o: src.attributes.position.array }; };
+    const pb = own(G.CarGeo.of(v.type, 'body')), pg = own(glassGeometry(v.type)), pl = own(G.CarGeo.of(v.type, 'lights')); pl.g.setAttribute('color', pl.g.attributes.aCC.clone()); pl.luz = true;
     const mat = G.CarGeo.solo(I.IB.material.clone()); I.IB.getColorAt(v.k, _c); mat.color.copy(_c); if (!v.origCol) v.origCol = '#' + _c.getHexString();
     if (v.burnt) { mat.color.set(0x1b1a19); mat.roughness = 1; mat.metalness = 0.1; mat.clearcoat = 0; }
-    const body = new T.Mesh(geo, mat), glass = new T.Mesh(G.CarGeo.of(v.type, 'glass'), plainGlass || (plainGlass = I.IG.material.clone()));
-    showGlass(glass, v);
-    for (const m of [body, glass]) { m.matrixAutoUpdate = false; m.castShadow = true; G.scene.add(m); }
-    const d = { v, body, glass, orig }; DET.push(d); v.det = d; return d;
+    if (!lampMat) { lampMat = new T.MeshBasicMaterial({ toneMapped: false, vertexColors: true }); lampMat.color = G.carLightMat.color; }
+    const body = new T.Mesh(pb.g, mat), glass = new T.Mesh(pg.g, plainGlass || (plainGlass = I.IG.material.clone())), lights = new T.Mesh(pl.g, lampMat);
+    for (const m of [body, glass, lights]) { m.matrixAutoUpdate = false; m.castShadow = m !== lights; m.name = 'amassado'; G.scene.add(m); }
+    const d = { v, body, glass, lights, parts: [pb, pg, pl], br: [0, 0, 0, 0], side: 0 }; DET.push(d); v.det = d;
+    if (v.dents) { for (const q of v.dents) bend(d, q); wrap(d); }
+    showGlass(glass, v); return d;
   }
   function attach(v) {
     const d = v.det; if (!d) return;
-    G.scene.remove(d.body); G.scene.remove(d.glass); d.body.geometry.dispose(); d.body.material.dispose();
+    for (const m of [d.body, d.glass, d.lights]) { G.scene.remove(m); m.geometry.dispose(); } semHalo(d); d.body.material.dispose();
     DET.splice(DET.indexOf(d), 1); v.det = null;
   }
+  const semHalo = (d) => { if (!d.halo) return; G.scene.remove(d.halo); d.halo.geometry.dispose(); const i = G.noReflect.indexOf(d.halo); if (i >= 0) G.noReflect.splice(i, 1); d.halo = null; };
+  let lampMat = null;
   let rigGlass = null, rigDamage = -1;
   function syncRigGlass(v) {
     if (!rigGlass) {
@@ -174,13 +178,13 @@
     }
     const state = v && v.glassBroken || 0;
     for (const r of rigGlass) {
-      if (state) r.m.geometry = glassGeometry(v.type);
+      if (v && v.det) r.m.geometry = v.det.glass.geometry; else if (state) r.m.geometry = glassGeometry(v.type);
       if (state !== rigDamage) {
         const m = r.m.material, style = state ? crackMaterial(state === 2) : null;
         m.map = style ? style.map : r.map; m.color.copy(style ? style.color : r.color); m.roughness = style ? style.roughness : r.rough; m.metalness = style ? style.metalness : r.metal; m.needsUpdate = true;
       }
     }
-    if (v && !state) for (const r of rigGlass) r.m.geometry = G.CarGeo.of(v.type, 'glass');
+    if (v && !state && !v.det) for (const r of rigGlass) r.m.geometry = G.CarGeo.of(v.type, 'glass');
     rigDamage = state;
   }
   function syncDet() {
@@ -190,19 +194,21 @@
     for (let n = DET.length - 1; n >= 0; n--) {
       const d = DET[n], v = d.v, P = G.player;
       if (v.hidden || Math.hypot(v.x - P.x, v.z - P.z) > 140 || v.kind !== 'car') { attach(v); continue; }
-      if (rigV === v) { d.body.visible = d.glass.visible = false; continue; }
-      // Light slot is not zeroed by the detach pass, unlike the body slot.
+      // The lamp slot still holds this frame's matrix (the door rig only clears body and glass); all three are cleared below.
       I.IL.getMatrixAt(v.k, M4);
-      if (!nonzero(M4)) { d.body.visible = d.glass.visible = false; continue; }
-      d.body.visible = true; showGlass(d.glass, v);
-      d.body.matrix.copy(M4); d.glass.matrix.copy(M4); d.body.matrixWorldNeedsUpdate = d.glass.matrixWorldNeedsUpdate = true;
-      I.IB.setMatrixAt(v.k, ZERO); I.IG.setMatrixAt(v.k, ZERO);
+      if (!nonzero(M4)) { d.body.visible = d.glass.visible = d.lights.visible = false; if (d.halo) d.halo.visible = false; continue; }
+      const rig = rigV === v; d.body.visible = !rig; showGlass(d.glass, v); if (rig) d.glass.visible = false; d.lights.visible = !v.burnt;
+      for (const m of [d.body, d.glass, d.lights]) { m.matrix.copy(M4); m.matrixWorldNeedsUpdate = true; }
+      I.IB.setMatrixAt(v.k, ZERO); I.IG.setMatrixAt(v.k, ZERO); I.IL.setMatrixAt(v.k, ZERO); I.IH.setMatrixAt(v.k, ZERO);
+      const night = G.carGlowMat.opacity > 0.01 && !v.burnt; if (night && !d.halo) halo(d); if (d.halo) { d.halo.visible = night; if (night) { d.halo.matrix.copy(M4); d.halo.matrixWorldNeedsUpdate = true; } }
     }
     // The dent mesh pool is capped at eight. A damaged window must not heal when
     // its dent mesh is evicted or it returns from beyond the draw distance.
     const camera = G.camera.position, live = new Set();
     for (const v of tracked) {
-      if (v.kind !== 'car' || v.k == null || v.hidden || v.det || rigV === v || (!v.glassBroken && !v.burnt)) continue;
+      if (v.kind !== 'car' || v.k == null || v.hidden || v.det) continue;
+      if (v.dents && DET.length < MAXDET && Math.hypot(v.x - camera.x, v.z - camera.z) < 90) { detach(v); continue; } // comes back as bent as it was left
+      if (rigV === v || (!v.glassBroken && !v.burnt)) continue;
       I.IG.setMatrixAt(v.k, ZERO);
       if (v.burnt || Math.hypot(v.x - camera.x, v.z - camera.z) > 45) continue;
       I.IL.getMatrixAt(v.k, M4); if (!nonzero(M4)) continue;
@@ -211,32 +217,63 @@
       showGlass(mesh, v); mesh.matrix.copy(M4); mesh.matrixWorldNeedsUpdate = true; live.add(v);
     }
     for (const [v, mesh] of GLASS_ONLY) if (!live.has(v)) { G.scene.remove(mesh); GLASS_ONLY.delete(v); }
-    I.IB.instanceMatrix.needsUpdate = true; I.IG.instanceMatrix.needsUpdate = true;
+    I.IB.instanceMatrix.needsUpdate = I.IG.instanceMatrix.needsUpdate = I.IL.instanceMatrix.needsUpdate = I.IH.instanceMatrix.needsUpdate = true;
   }
-  // push vertices in around a world-space impact point
+  // push vertices in around a world-space impact point. The dent is stored on the car (v.dents, local space) and
+  // replayed whenever its own mesh is rebuilt; it also shortens the collision circles and the box people bump into.
   function dent(v, wx, wy, wz, dirx, dirz, depth, radius) {
-    const d = detach(v); if (!d) return;
+    if (v.malha) return;
     vehicleMatrix(v, M4);
     MI.copy(M4).invert(); _p.set(wx, wy, wz).applyMatrix4(MI);
     M4.decompose(_a, _q, _s); _d.set(dirx, 0, dirz).applyQuaternion(_q.invert()); _d.x /= _s.x; _d.z /= _s.z; _d.y = -0.25; _d.normalize();
-    const pa = d.body.geometry.attributes.position, na = d.body.geometry.attributes.normal, p = pa.array, o = d.orig, nn = p.length / 3, R2 = radius * radius, touched = new Uint8Array(nn);
-    let any = false;
-    for (let i = 0; i < nn; i++) {
-      const dx = p[i * 3] - _p.x, dy = (p[i * 3 + 1] - _p.y) * 1.3, dz = p[i * 3 + 2] - _p.z, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R2) continue;
-      const k = 1 - Math.sqrt(r2) / radius, m = depth * k * k * (0.85 + Math.random() * 0.3);
-      let x = p[i * 3] + _d.x * m, y = p[i * 3 + 1] + _d.y * m, z = p[i * 3 + 2] + _d.z * m;
-      const ox = x - o[i * 3], oy = y - o[i * 3 + 1], oz = z - o[i * 3 + 2], ol = Math.hypot(ox, oy, oz), cap = 0.55;
-      if (ol > cap) { x = o[i * 3] + ox / ol * cap; y = o[i * 3 + 1] + oy / ol * cap; z = o[i * 3 + 2] + oz / ol * cap; }
-      p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; touched[i] = 1; any = true;
+    const q = [_p.x, _p.y, _p.z, _d.x, _d.y, _d.z, depth, radius], L = v.dents || (v.dents = []), I = G.Veh.info && G.Veh.info(v);
+    const d = v.det || detach(v); L.push(q); if (L.length > 14) { let m = 0; for (let i = 1; i < 13; i++) if (L[i][6] < L[m][6]) m = i; L.splice(m, 1); }
+    if (I) { // how much shorter the nose / tail became
+      const k = depth * 0.8 * (Math.abs(q[0]) < 0.6 ? 1 : 0.7); if (q[2] > I.hl * 0.55 && q[5] < -0.5) v.crF = Math.min(0.42, (v.crF || 0) + k); else if (q[2] < -I.hl * 0.55 && q[5] > 0.5) v.crB = Math.min(0.42, (v.crB || 0) + k); crush(v);
     }
-    if (!any) return;
-    for (let i = 0; i < nn; i += 3) { // faceted normals on crumpled triangles
-      if (!touched[i] && !touched[i + 1] && !touched[i + 2]) continue;
-      _a.fromArray(p, i * 3); _b.fromArray(p, i * 3 + 3); _n.fromArray(p, i * 6 / 2 + 6);
-      _b.sub(_a); _n.sub(_a); _b.cross(_n).normalize();
-      for (let k = 0; k < 3; k++) { na.array[(i + k) * 3] = _b.x; na.array[(i + k) * 3 + 1] = _b.y; na.array[(i + k) * 3 + 2] = _b.z; }
+    if (d) { bend(d, q); wrap(d); }
+  }
+  function crush(v) { // circles along the car: the first / last follow the bent sheet metal
+    const I = G.Veh.info && G.Veh.info(v); if (!I || v.kind !== 'car' || v.malha) return; const o = I.hl - v.cr + 0.06, f = o - (v.crF || 0), b = -o + (v.crB || 0); v.circ = o > 1.7 ? [b, -o * 0.34, o * 0.34, f] : [b, 0, f];
+  }
+  function bend(d, q) {
+    const [px, py, pz, dx0, dy0, dz0, depth, radius] = q, R2 = radius * radius, cap = 0.55;
+    for (const P of d.parts) {
+      const pa = P.g.attributes.position, p = pa.array, o = P.o, nn = p.length / 3, body = P === d.parts[0], touched = P.t || (P.t = new Uint8Array(nn)); P.any = P.any || false;
+      for (let i = 0; i < nn; i++) {
+        const j = i * 3, dx = p[j] - px, dy = (p[j + 1] - py) * 1.3, dz = p[j + 2] - pz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R2) continue;
+        const ax = o[j], ay = o[j + 1], az = o[j + 2], k = 1 - Math.sqrt(r2) / radius, w = 0.92 + 0.2 * Math.sin(ax * 11 + ay * 7 + px * 9) * Math.sin(az * 9 - ay * 8 + 1.7), m = depth * k * (0.45 + 0.55 * k) * w; // a smooth ripple: shared vertices stay together, no torn sheet metal
+        let x = p[j] + dx0 * m, y = p[j + 1] + dy0 * m + 0.05 * m * Math.sin(ax * 17 + 2), z = p[j + 2] + dz0 * m;
+        const ox = x - ax, oy = y - ay, oz = z - az, ol = Math.hypot(ox, oy, oz);
+        if (ol > cap) { x = ax + ox / ol * cap; y = ay + oy / ol * cap; z = az + oz / ol * cap; }
+        p[j] = x; p[j + 1] = y; p[j + 2] = z; touched[i] = 1; P.any = true; if (body && Math.abs(dx0) > 0.6) d.side = Math.max(d.side, Math.abs(x - ax));
+      }
     }
-    pa.needsUpdate = true; na.needsUpdate = true;
+  }
+  function wrap(d) { // after a batch of dents: faceted normals on crumpled triangles, dead lamps
+    for (const P of d.parts) {
+      if (!P.any) continue; const p = P.g.attributes.position.array, na = P.g.attributes.normal, nn = p.length / 3, t = P.t; P.g.attributes.position.needsUpdate = true;
+      if (P.luz) { // a lamp pushed in far enough is smashed: it goes dark (left/right, front/rear)
+        const c = P.g.attributes.color, sum = [0, 0, 0, 0], cnt = [0, 0, 0, 0], grp = (i) => (P.o[i * 3 + 1] > 1.3 ? -1 : (P.o[i * 3 + 2] > 0 ? 0 : 2) + (P.o[i * 3] > 0 ? 0 : 1));
+        for (let i = 0; i < nn; i++) { const g = grp(i); if (g < 0) continue; sum[g] += Math.hypot(p[i * 3] - P.o[i * 3], p[i * 3 + 1] - P.o[i * 3 + 1], p[i * 3 + 2] - P.o[i * 3 + 2]); cnt[g]++; }
+        for (let g = 0; g < 4; g++) if (!d.br[g] && cnt[g] && sum[g] / cnt[g] > 0.17) { d.br[g] = 1; for (let i = 0; i < nn; i++) if (grp(i) === g) c.setXYZ(i, 0.045, 0.045, 0.05); c.needsUpdate = true; }
+        d.vz = [0, 1, 2, 3].map((g) => (cnt[g] ? sum[g] / cnt[g] : 0)); semHalo(d);
+      } else {
+        for (let i = 0; i < nn; i += 3) {
+          if (!t[i] && !t[i + 1] && !t[i + 2]) continue;
+          _a.fromArray(p, i * 3); _b.fromArray(p, i * 3 + 3); _n.fromArray(p, i * 3 + 6);
+          _b.sub(_a); _n.sub(_a); _b.cross(_n); if (_b.lengthSq() < 1e-12) continue; _b.normalize();
+          for (let k = 0; k < 3; k++) na.setXYZ(i + k, _b.x, _b.y, _b.z);
+        }
+        na.needsUpdate = true;
+      }
+      P.t = null; P.any = false;
+    }
+  }
+  function halo(d) { // night glow of the lamps that still work, where they are now
+    const I = G.Veh.info(d.v), L = [], q = (l, sx, s, back, g, c) => { if (d.br[g]) return; const m = d.vz ? d.vz[g] : 0, p = new T.PlaneGeometry(s, s); if (back) p.rotateY(Math.PI); p.translate(sx * l[0], l[1], l[2] + (back ? m - 0.06 : 0.06 - m)); L.push(G.colorize(p, c)); };
+    q(I.lampF, 1, 1.1, 0, 0, '#fff3d6'); q(I.lampF, -1, 1.1, 0, 1, '#fff3d6'); q(I.lampR, 1, 0.8, 1, 2, '#ff2a1a'); q(I.lampR, -1, 0.8, 1, 3, '#ff2a1a');
+    d.halo = new T.Mesh(L.length ? G.merge(L) : new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)), G.carGlowMat); d.halo.matrixAutoUpdate = false; d.halo.frustumCulled = false; G.scene.add(d.halo); (G.noReflect = G.noReflect || []).push(d.halo);
   }
 
   // ---------------------------------------------------------------- damage model
@@ -275,7 +312,7 @@
       if (G.People && G.People.startFall) { G.People.startFall(P, Math.cos(v.h) * 8, -Math.sin(v.h) * 8); P.fall.vy = 6; P.fall.lie = 3; }
       G.sfx.engine(false);
     }
-    if (v.kind === 'car' && v.k != null) { if (!v.origCol && G.Veh.inst) { G.Veh.inst.IB.getColorAt(v.k, _c); v.origCol = '#' + _c.getHexString(); } G.Veh.recolor(v, '#1b1a19'); v.glassBroken = 2; if (v.det) { const m = v.det.body.material; m.color.set(0x1b1a19); m.roughness = 1; m.metalness = 0.1; if ('clearcoat' in m) m.clearcoat = 0; v.det.glass.visible = false; } }
+    if (v.kind === 'car' && v.k != null) { if (!v.origCol && G.Veh.inst) { G.Veh.inst.IB.getColorAt(v.k, _c); v.origCol = '#' + _c.getHexString(); } G.Veh.recolor(v, '#1b1a19'); v.glassBroken = 2; if (v.det) { const m = v.det.body.material; m.color.set(0x1b1a19); m.roughness = 1; m.metalness = 0.1; if ('clearcoat' in m) m.clearcoat = 0; v.det.glass.visible = v.det.lights.visible = false; } }
     if (v.wreck) v.wreck();
     if (v.trailer && v.trailer.wreck) v.trailer.wreck();
     if (v.cop) v.ps = 'stopped';
@@ -290,7 +327,7 @@
   function repair(v) {
     v.hp = v.hpMax; v.onFire = 0; v.burnt = false; v.glassBroken = 0;
     if (v._maxV0 !== undefined) { if (v._maxV0 === null) delete v.maxV; else v.maxV = v._maxV0; v._maxV0 = undefined; } else if (v.kind === 'car') delete v.maxV;
-    if (v.det) attach(v);
+    if (v.det) attach(v); if (v.dents) { v.dents = null; v.crF = v.crB = 0; crush(v); }
     if (v.kind === 'car' && v.origCol && !v.cop) G.Veh.recolor(v, v.origCol);
     v.origCol = null; v.wreckT = 0;
   }
@@ -340,7 +377,7 @@
     for (const v of G.Veh.list) { if (v.hp != null && !tracked.has(v)) init(v); }
     for (const v of tracked) {
       // teleported (recycled to a new spot / new traffic car) → fresh vehicle
-      if (Math.abs(v.x - v._lx) + Math.abs(v.z - v._lz) > 30 && (v.hp < v.hpMax || v.burnt || v.det) && !(G.Player && G.Player.vehicle === v && !v.burnt && !v.onFire)) repair(v);
+      if (Math.abs(v.x - v._lx) + Math.abs(v.z - v._lz) > 30 && (v.hp < v.hpMax || v.burnt || v.det || v.dents) && !(G.Player && G.Player.vehicle === v && !v.burnt && !v.onFire)) repair(v);
       v._lx = v.x; v._lz = v.z;
       if (v.hidden) continue;
       const d = Math.abs(v.x - P.x) + Math.abs(v.z - P.z), vis = d < 260, H = v.hood || HOOD[v.kind] || HOOD.car;

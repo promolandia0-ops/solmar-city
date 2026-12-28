@@ -777,7 +777,7 @@
         const bar = F.bar && !v.burnt, ph = (i % 2) ^ on; // neighbours flash out of phase
         LR.setMatrixAt(i, bar && ph ? M : ZERO); LB.setMatrixAt(i, bar && !ph ? M : ZERO);
         if (v.burnt) { LV.setMatrixAt(i, ZERO); LT.setMatrixAt(i, ZERO); continue; }
-        LV.setMatrixAt(i, M); LT.setMatrixAt(i, M);
+        { const am = v.det && v.det.side > 0.1; LV.setMatrixAt(i, am ? ZERO : M); LT.setMatrixAt(i, am ? ZERO : M); } // crumpled doors: the stripe is not left hanging in the air
         if (v._livK !== i || v._livF !== v.force) { v._livK = i; v._livF = v.force; LV.setColorAt(i, _lc.set(F.stripe)); LT.setColorAt(i, _lc.set(F.txt)); LT.geometry.attributes.aRow.setX(i, F.row); LT.geometry.attributes.aRow.needsUpdate = true; LV.instanceColor.needsUpdate = LT.instanceColor.needsUpdate = true; }
       }
       LR.instanceMatrix.needsUpdate = LB.instanceMatrix.needsUpdate = LV.instanceMatrix.needsUpdate = LT.instanceMatrix.needsUpdate = true;

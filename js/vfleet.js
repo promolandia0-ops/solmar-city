@@ -782,14 +782,33 @@
     // run over peds / knock the player
     if (v.vf > 4) { for (const p of G.peds) if (Math.abs(p.x - v.x) < 1.4 && Math.abs(p.z - v.z) < 1.4 && !(p.fall || p.dead) && p.hit) p.hit(v.vx, v.vz); }
   }
+  // buses run the real avenues, right lane, and pull in at the shelters of pedlife.js
+  let BR = null; const pontos = new Map();
+  function busRoads() { if (BR) return BR; const S = G.Veh._seg; if (!S || !G.World) return []; BR = G.World.roads.filter((r) => r.P && r.P.length > 6 && !r.local && r.w >= 9 && S.wcum(r)[r.P.length - 1] > 320); return BR; }
+  function stopsOf(r) { let L = pontos.get(r); if (L) return L; L = []; pontos.set(r, L); const c = G.Veh._seg.wcum(r); for (const st of (G.PedLife && G.PedLife.stops) || []) { let b = null, bd = r.w / 2 + 8; for (let i = 1; i < r.P.length; i++) { const A = r.P[i - 1], B = r.P[i], dx = B[0] - A[0], dz = B[1] - A[1], l2 = dx * dx + dz * dz || 1, f = clamp(((st.x - A[0]) * dx + (st.z - A[1]) * dz) / l2, 0, 1), d = Math.hypot(A[0] + dx * f - st.x, A[1] + dz * f - st.z); if (d < bd) { bd = d; const l = Math.sqrt(l2), side = ((st.x - A[0]) * -dz + (st.z - A[1]) * dx) / l; b = { s: c[i - 1] + l * f, side: Math.sign(side) }; } } if (b) L.push(b); } return L; }
+  function placeBusReal(v) {
+    const W = busRoads(), P = G.player, S = G.Veh._seg; if (!W.length) return false;
+    for (let k = 0; k < 60; k++) { const r = W[(Math.random() * W.length) | 0], c = S.wcum(r), L = c[c.length - 1], a = 40 + Math.random() * (L - 80), [x, z] = S.wAt(r, a), d = Math.hypot(x - P.x, z - P.z); if (d < 170 || (d > 750 && k < 45) || !farFromOthers(x, z, 14)) continue; const dir = Math.random() < 0.5 ? 1 : -1;
+      v.hs = { r, dir, s: dir > 0 ? a : L - a, len: L, dwell: 0, feito: null }; v.fs = null; v.mode = 'drive'; v.hidden = false; v.vf = 9; v.vx = v.vz = v.vy = 0; v.spin = 0; v.air = 0; v.hp = v.hpMax; v.burnt = false; v.onFire = 0; restoreMeshes(v); hwyPose(v); v.lastH = v.h; return true; }
+    return false;
+  }
+  function npcBusReal(v, dt) { const hs = v.hs; let want = 12.5;
+    if (hs.dwell > 0) { hs.dwell -= dt; want = 0; if (hs.dwell <= 0 && inViewDist(v, 60)) G.sfx.play('door', 0.4); }
+    else for (const st of stopsOf(hs.r)) { if (st === hs.feito || st.side !== hs.dir) continue; const to = (hs.dir > 0 ? st.s : hs.len - st.s) - hs.s; if (to > -1 && to < 34) { want = Math.min(want, Math.max(0.7, to * 0.42)); if (to < 0.8) { hs.dwell = 5 + Math.random() * 4; hs.feito = st; want = 0; if (inViewDist(v, 60)) G.sfx.play('door', 0.4); } } }
+    const blk = aheadDist(v, 26, 0.7, 0); if (blk < 26) want = Math.min(want, Math.max(0, (blk - 3) * 0.8));
+    v.vf = Math.max(0, v.vf + clamp(want - v.vf, -6 * dt, 1.7 * dt)); hs.s += v.vf * dt;
+    if (hs.s > hs.len - 22) { const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 130) { if (!placeBusReal(v)) v.hidden = true; return; } hs.s = hs.len - 22; v.vf = 0; } // end of the line: waits there while someone is looking
+    hwyPose(v); v.vx = Math.sin(v.h) * v.vf; v.vz = Math.cos(v.h) * v.vf; if (v.vf > 3) for (const p of G.peds) if (Math.abs(p.x - v.x) < 3 && Math.abs(p.z - v.z) < 3 && !(p.fall || p.dead) && p.hit && Math.hypot(p.x - v.x, p.z - v.z) < 2.4) p.hit(v.vx, v.vz);
+  }
   function updBus(v, dt, t, recycle) {
-    if (v.hidden) { if (recycle) placeBus(v, true); v.g.visible = false; return; }
+    if (v.hidden) { if (recycle) placeBusReal(v); v.g.visible = false; return; }
     if (v.mode === 'player') playerDrive(v, dt);
-    else if (v.mode === 'drive' && v.fs) npcBus(v, dt, t);
+    else if (v.mode === 'drive' && v.hs) npcBusReal(v, dt);
     else { if (Math.abs(v.vx) + Math.abs(v.vz) > 0.05 || v.air > 0 || v.spin) G.Veh._physics(v, dt, 0, 0, true, false); resume(v, dt); }
     drawVeh(v, dt);
-    if (recycle && v.mode === 'parked' && !v.burnt && !(G.Player && G.Player.vehicle === v)) { const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 380) placeBus(v, true); }
-    if (recycle && v.burnt) { const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 450) placeBus(v, true); }
+    if (recycle && v.mode === 'parked' && !v.burnt && !(G.Player && G.Player.vehicle === v)) { const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 380) placeBusReal(v); }
+    if (recycle && v.mode === 'drive' && Math.hypot(v.x - G.player.x, v.z - G.player.z) > 900) placeBusReal(v);
+    if (recycle && v.burnt) { const P = G.player; if (Math.hypot(v.x - P.x, v.z - P.z) > 450) placeBusReal(v); }
   }
   function npcBus(v, dt, t) {
     const f = v.fs, sg = f.sg, R = v.route;
@@ -868,7 +887,7 @@
       const m1 = makeMoto('fan', 393.9, 23, 0, 'parked'), m2 = makeMoto('sport', 393.9, 28.5, 0, 'parked'); [m1, m2].forEach((v) => parkAt(v, v.x, v.z, Math.PI * 0.08));
       for (let k = 0; k < NMOTO_T; k++) { const v = makeMoto(k === 3 ? 'sport' : 'fan', 0, 0, 0, 'drive'); placeMotoTraffic(v, true); }
       for (let k = 0; k < NBIKE; k++) { BIKE_HOME.push([421.2, -30 + k * 1.1, Math.PI / 2 + 0.25]); const v = makeMoto(k > 2 ? 'bmx' : 'bike', 0, 0, 0, 'parked'); parkBikeHome(v); }
-      try { buildStops(); } catch (e) { console.warn('bus stops', e); }
+      F.stops = []; // the old shelters stood on a grid that no longer exists; pedlife.js owns the real ones
       for (let k = 0; k < NBUS; k++) { const v = makeBig('bus', k); if (!placeBus(v, false)) v.hidden = true; }
       for (let k = 0; k < NTRUCK; k++) { const v = makeBig(['box', 'semi', 'dump', 'semi', 'box', 'dump'][k], k % 4); if (!placeTruck(v)) v.hidden = true; }
       { // tractors: golf course, central park, a farm track

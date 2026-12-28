@@ -347,6 +347,8 @@
     P.x += P.vx * dt; P.z += P.vz * dt;
     G.empurra(P, 0.35, P.y + 0.3, ox, oz);
     if (P.y < G.standY(P.x, P.z, P.y) + 0.5 && !(P.y > G.ground(P.x, P.z) + 0.7)) carPush(P, 0.35);
+    // the side of a tall pavement or terrace is a wall for the whole body, not only for its centre: no leg goes into it
+    if (!deep && P.ground && P.y - G.ground(P.x, P.z) < 0.4) { let qx = 0, qz = 0; for (let i = 0; i < 8; i++) { const a = i * 0.7854, sx = Math.sin(a), sz = Math.cos(a), h = G.ground(P.x + sx * 0.28, P.z + sz * 0.28) - P.y; if (h > 0.55 && h < 3) { qx -= sx; qz -= sz; } } const q = Math.hypot(qx, qz); if (q > 0.1) { const s = Math.min(0.12, 2.4 * dt) / q, nx = P.x + qx * s, nz = P.z + qz * s; if (Math.abs(G.ground(nx, nz) - P.y) < 0.55) { P.x = nx; P.z = nz; } } }
     let g = G.standY(P.x, P.z, P.y);
     if (!deep && g > P.y + 0.55) { // ledge/wall: slide along the free axis
       if (G.ground(ox, P.z) <= P.y + 0.55) P.x = ox; else if (G.ground(P.x, oz) <= P.y + 0.55) P.z = oz; else { P.x = ox; P.z = oz; }
@@ -494,6 +496,11 @@
   }
   const _fv = new T.Vector3();
   // advance a walking agent; returns speed
+  // a pedestrian that asks to walk and does not advance looks for a way round; if there is none, he picks another way
+  const livre = (p, a) => { for (const d of [0.55, 1.1, 1.8]) { const o = { x: p.x + Math.sin(a) * d, z: p.z + Math.cos(a) * d }, x = o.x, z = o.z; G.pushOut(o, 0.3, (p.y || 0) + 0.2); if (Math.hypot(o.x - x, o.z - z) > 0.04 || Math.abs(G.ground(x, z) - p.y) > 0.6) return d === 1.8 ? 1 : 0; } return 2; };
+  function barrado(p, dt, want, got) { if (want < 0.4 || p.lead) { p.trv = 0; return; } if (got > want * 0.35) { p.trv = Math.max(0, (p.trv || 0) - dt * 2); p.trT = Math.max(0, (p.trT || 0) - dt * 0.5); return; } p.trv = (p.trv || 0) + dt; p.trT = (p.trT || 0) + dt; if (p.trv < 0.25) return; p.trv = 0;
+    const a0 = Math.atan2(p.tx - p.x, p.tz - p.z), sd = p.dvS || (p.dvS = Math.random() < 0.5 ? 1 : -1); if (p.trT < 3) for (const d of [0.7, 1.2, 1.6, 2.1]) for (const s of [sd, -sd]) if (livre(p, a0 + d * s)) { p.dv = d * s; p.dvS = s; p.dvT = 0.5 + d * 0.5; return; }
+    p.trT = 0; p.dvS = 0; p.dv = 0; if (p.xs || p.crossing) { p.dv = Math.PI; p.dvT = 0.8; } else { p.dir = -(p.dir || 1); p.rdir = p.rdir ? -p.rdir : p.rdir; nextTarget(p); p.h = Math.atan2(p.tx - p.x, p.tz - p.z); } }
   function walkAgent(p, dt) {
     if (p.mode === 'beach' || p.mode === 'off') return 0;
     if (p.wait > 0) { p.wait -= dt; if (p.lookH != null) p.h += G.angD(p.h, p.lookH) * Math.min(1, dt * 3); return 0; }
@@ -506,7 +513,8 @@
       if (p.sp < 2) speed *= pedRed(c) < 3.5 ? 2.1 : 1.15;
     }
     if (p.flee > 0) p.flee -= dt;
-    p.h += G.angD(p.h, Math.atan2(tx, tz)) * Math.min(1, dt * 5);
+    if (p.dvT > 0) p.dvT -= dt; else p.dv = 0; // walking round something that was in the way
+    p.h += G.angD(p.h, Math.atan2(tx, tz) + (p.dv || 0)) * Math.min(1, dt * (p.dv ? 9 : 5));
     p.x += Math.sin(p.h) * speed * dt; p.z += Math.cos(p.h) * speed * dt;
     return speed;
   }
@@ -575,7 +583,7 @@
         carPush(p, 0.3);
         if (!P.vehicle) { const ax = p.x - P.x, az = p.z - P.z, ad = Math.hypot(ax, az); if (ad < 0.7 && ad > 1e-4) { const k = (0.7 - ad) / ad; p.x += ax * k; p.z += az * k; } }
         p.y = G.ground(p.x, p.z);
-        if (p._wx !== undefined && dt > 0) { const act = Math.hypot(p.x - p._wx, p.z - p._wz) / dt; if (act < speed) speed = act < 0.3 ? 0 : act; p._wx = undefined; }
+        if (p._wx !== undefined && dt > 0) { const act = Math.hypot(p.x - p._wx, p.z - p._wz) / dt; barrado(p, dt, speed, act); if (act < speed) speed = act < 0.3 ? 0 : act; p._wx = undefined; }
       }
       sph.center.set(p.x, p.y + 0.9, p.z);
       const vis = frustum.intersectsSphere(sph);
