@@ -26,6 +26,8 @@
     podrao: { name: 'Cachorro-Quente', ico: '🌭', price: 12, kind: 'food', hp: 35 },
     pipoca: { name: 'Pipoca', ico: '🍿', price: 8, kind: 'food', hp: 15 },
     xestadio: { name: 'X-Estádio', ico: '🍔', price: 18, kind: 'food', hp: 50 },
+    chiclete: { name: 'Chiclete', ico: '🍬', price: 2, kind: 'food', hp: 4 },
+    jornal: { name: 'Gazeta de Solmar', ico: '📰', price: 4, kind: 'ler' },
     xtudo: { name: 'X-Tudo', ico: '🍔', price: 22, kind: 'food', hp: 60 },
     acai: { name: 'Açaí 500ml', ico: '🍧', price: 18, kind: 'food', hp: 40, stam: 0.5 },
     pf: { name: 'Prato Feito', ico: '🍛', price: 25, kind: 'food', hp: 80 },
@@ -39,13 +41,15 @@
     bar: { title: 'Boteco', items: ['cerveja', 'caipirinha', 'cachaca', 'pastel', 'coxinha', 'pf', 'refri', 'cigarro'] },
     lanche: { title: 'Lanchonete', items: ['podrao', 'xtudo', 'pastel', 'acai', 'refri', 'agua', 'cafe'] },
     estadio: { title: 'Barraca do Estádio', items: ['pipoca', 'podrao', 'xestadio', 'refri', 'agua', 'cerveja'] },
+    banca: { title: 'Banca de Jornal', items: ['jornal', 'chiclete', 'agua', 'refri', 'cigarro'] },
+    pipoca: { title: 'Pipoqueiro', items: ['pipoca', 'refri', 'agua'] },
     metro: { title: 'Carrinho', items: ['agua', 'refri', 'coxinha', 'pastel', 'cafe', 'turbo'] },
     praia: { title: 'Barraca', items: ['coco', 'agua', 'refri', 'cerveja', 'caipirinha', 'acai', 'turbo'] },
   };
   const KEY = 'solmar_comida', MAXF = 9; let bag = { agua: 1, coxinha: 1 };
   try { const b = JSON.parse(localStorage.getItem(KEY) || 'null'); if (b) { bag = {}; for (const k in b) if (ITEMS[k] && b[k] > 0) bag[k] = Math.min(MAXF, b[k] | 0); } } catch (e) {}
   const saveBag = () => { try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch (e) {} };
-  const effect = (it) => (it.kind === 'usar' ? 'usar / tirar' : it.kind === 'food' ? '+' + it.hp + ' vida' : it.kind === 'energy' ? 'energia ' + it.boost + ' s' : it.kind === 'drink' ? '+' + Math.round(it.stam * 100) + '% fôlego' : it.kind === 'alcohol' ? 'álcool' : '+' + it.hp + ' vida, relaxa');
+  const effect = (it) => (it.kind === 'usar' ? 'usar / tirar' : it.kind === 'ler' ? 'as manchetes do dia' : it.kind === 'food' ? '+' + it.hp + ' vida' : it.kind === 'energy' ? 'energia ' + it.boost + ' s' : it.kind === 'drink' ? '+' + Math.round(it.stam * 100) + '% fôlego' : it.kind === 'alcohol' ? 'álcool' : '+' + it.hp + ' vida, relaxa');
   G.Food = {
     ITEMS, MAX: MAXF, effect, count: (id) => bag[id] || 0, stam: () => stam,
     add(id, n = 1) { if (!ITEMS[id] || (bag[id] || 0) + n > MAXF) return false; bag[id] = (bag[id] || 0) + n; saveBag(); return true; },
@@ -125,6 +129,7 @@
   }
   function apply(it) {
     if (it.usar) { it.usar(); return; }
+    if (it.kind === 'ler') { const M = ['PREFEITO INAUGURA A MESMA PRAÇA PELA TERCEIRA VEZ', 'POLÍCIA PROCURA CARRO QUE CAIU NO MAR. O TERCEIRO ESTA SEMANA', 'CASSINO NEGA TUDO, INCLUSIVE O QUE NINGUÉM PERGUNTOU', 'ESTÁDIO LOTADO: TORCIDA COMEMORA EMPATE COMO TÍTULO', 'PREVISÃO: SOL, COM PANCADAS NA MADRUGADA', 'MORADOR DO NOBRE RECLAMA DO BARULHO DO PRÓPRIO HELICÓPTERO']; it.n = ((it.n || 0) + 1) % M.length; G.toast && G.toast('📰 ' + M[it.n], 4); return; }
     if (it.hp && G.Health && G.Health.heal) G.Health.heal(it.hp); if (it.kind !== 'smoke' && G.Player) G.Player.comer = { t: 3, T: 3, k: it.kind };
     if (it.stam) { stam = Math.min(1, stam + it.stam); tired = false; }
     if (it.kind === 'energy') { stam = 1; tired = false; boostT = Math.max(boostT, it.boost); boostMul = Math.max(boostMul, it.mul); }
