@@ -1,11 +1,11 @@
 // ============================================================================
 // SOLMAR CITY — phone.js (owner: lead)
-// The player's smartphone, modelled on GTA 6's iFruit (game keeps running while
-// it's open): RydeMe / Táxi Solmar (book, watch it drive to you on the minimap,
-// ride, skip the ride for a fee), Scooter Bros (deliver your last car: $100 +
-// distance, not while wanted, 3 free a day), BuckMe (cash vs bank: only cash is
-// lost when you die or get busted), WAiNK (scan a car: value, alarm, tracker),
-// Câmera + Snapmatic feed, Fitness, Clima, Contatos and Emergência 190/192/193.
+// The player's smartphone, the SolFone (game keeps running while
+// it's open): Bora Solmar / Táxi Solmar (book, watch it drive to you on the minimap,
+// ride, skip the ride for a fee), Traz Meu Carro (deliver your last car: $100 +
+// distance, not while wanted, 3 free a day), Banco Solmar (cash vs bank: only cash is
+// lost when you die or get busted), Radar Auto (scan a car: value, alarm, tracker),
+// Câmera + Cliques feed, Fitness, Clima, Contatos and Emergência 190/192/193.
 // ============================================================================
 (function () {
   const G = window.G, T = G.T, $ = (id) => document.getElementById(id);
@@ -47,7 +47,7 @@
   document.head.appendChild(css);
   const btn = document.createElement('button'); btn.id = 'phBtn'; btn.innerHTML = '<b></b>'; btn.setAttribute('aria-label', 'Celular'); document.body.appendChild(btn);
   const ph = document.createElement('div'); ph.id = 'phone'; ph.className = 'ph';
-  ph.innerHTML = '<div id="phTop"><span id="phClock">12:00</span><span>iFruit · 5G ▮▮▮</span></div><div id="phScr"></div><div id="phNav"><button id="phHome">Início</button><button id="phClose">Fechar</button></div>';
+  ph.innerHTML = '<div id="phTop"><span id="phClock">12:00</span><span>SolFone · 5G ▮▮▮</span></div><div id="phScr"></div><div id="phNav"><button id="phHome">Início</button><button id="phClose">Fechar</button></div>';
   document.body.appendChild(ph);
   const ride = document.createElement('div'); ride.id = 'rideBar'; document.body.appendChild(ride);
   for (const el of [btn, ph, ride]) { el.addEventListener('pointerdown', (e) => e.stopPropagation()); }
@@ -59,9 +59,9 @@
   $('phHome').addEventListener('click', home);
   addEventListener('keydown', (e) => { if (e.code === 'KeyP' || e.code === 'ArrowUp' && e.altKey) show(!open); });
   const APPS = [
-    ['RydeMe', '#111', '#ffd400', 'R', rydeMe], ['Contatos', '#2e7d32', '#fff', 'C', contacts], ['Emergência', '#c62828', '#fff', '+', emergency], ['Imóveis', '#00695c', '#fff', '⌂', () => G.Places && G.Places.homesPage(page, money)],
-    ['Scooter Bros', '#ff6d00', '#fff', 'S', scooter], ['BuckMe', '#1b5e20', '#b9f6ca', '$', buckme], ['WAiNK', '#4a148c', '#ea80fc', 'W', waink],
-    ['Câmera', '#263238', '#fff', '◉', camera], ['Snapmatic', '#ad1457', '#fff', 'Sn', snapmatic], ['Fitness', '#00838f', '#fff', 'F', fitness],
+    ['Bora Solmar', '#111', '#ffd400', 'R', rydeMe], ['Contatos', '#2e7d32', '#fff', 'C', contacts], ['Emergência', '#c62828', '#fff', '+', emergency], ['Imóveis', '#00695c', '#fff', '⌂', () => G.Places && G.Places.homesPage(page, money)],
+    ['Traz Meu Carro', '#ff6d00', '#fff', 'S', scooter], ['Banco Solmar', '#1b5e20', '#b9f6ca', '$', buckme], ['Radar Auto', '#4a148c', '#ea80fc', 'W', waink],
+    ['Câmera', '#263238', '#fff', '◉', camera], ['Cliques', '#ad1457', '#fff', 'Sn', snapmatic], ['Fitness', '#00838f', '#fff', 'F', fitness],
     ['Clima', '#1565c0', '#fff', '☀', clima], ['Mapa', '#37474f', '#fff', 'M', () => { show(false); document.getElementById('mini').click(); }], ['Ajustes', '#455a64', '#fff', '⚙', ajustes],
   ];
   function home() {
@@ -138,7 +138,7 @@
   function release(v, color) { if (!v) return; v.ai = null; v.service = false; v.mode = 'parked'; v.touched = true; if (color) G.Veh.recolor(v, color); }
   const playerPos = () => { const P = G.Player, o = P.vehicle || P; return [o.x, o.z]; };
 
-  // ---------------------------------------------------------------- taxi (RydeMe / Táxi Solmar)
+  // ---------------------------------------------------------------- taxi (Bora Solmar / Táxi Solmar)
   let taxi = null; // {v, dest:[x,z], state:'coming'|'waiting'|'riding', fare, t}
   function fareFor(d) { return Math.round(40 + d * 0.9); }
   function bookTaxi(dest) {
@@ -152,14 +152,14 @@
   function taxiPage() {
     if (!taxi) return rydeMe();
     const d = Math.hypot(taxi.v.x - G.player.x, taxi.v.z - G.player.z);
-    page(`<h3>RydeMe</h3><p>Status: <b>${{ coming: 'motorista a caminho', waiting: 'motorista chegou', riding: 'em viagem', skipping: 'finalizando viagem' }[taxi.state]}</b></p><p>Distância do motorista: ${Math.round(d)} m</p><p>Destino: ${G.zoneName ? G.zoneName(...taxi.dest) : ''}</p><button class="btn red" id="tCancel" ${taxi.state === 'skipping' ? 'disabled' : ''}>Cancelar corrida</button>`)
+    page(`<h3>Bora Solmar</h3><p>Status: <b>${{ coming: 'motorista a caminho', waiting: 'motorista chegou', riding: 'em viagem', skipping: 'finalizando viagem' }[taxi.state]}</b></p><p>Distância do motorista: ${Math.round(d)} m</p><p>Destino: ${G.zoneName ? G.zoneName(...taxi.dest) : ''}</p><button class="btn red" id="tCancel" ${taxi.state === 'skipping' ? 'disabled' : ''}>Cancelar corrida</button>`)
       .querySelector('#tCancel').addEventListener('click', () => { if (taxi?.state !== 'skipping') { endTaxi(false); home(); } });
   }
   function rydeMe() {
     if (taxi) return taxiPage();
     const dests = Object.values(G.DEST).filter((d) => d.taxi).map((d) => [d.name, d[0], d[1]]);
     const [px, pz] = playerPos();
-    const s = page(`<h3>RydeMe</h3><p>Escolha o destino. O motorista vem te buscar; durante a viagem você pode <b>pular a corrida</b> pagando a mais.</p>` +
+    const s = page(`<h3>Bora Solmar</h3><p>Escolha o destino. O motorista vem te buscar; durante a viagem você pode <b>pular a corrida</b> pagando a mais.</p>` +
       dests.map(([n, x, z], i) => `<div class="row"><span>${n}</span><button class="btn" style="width:auto;margin:0;padding:6px 12px" data-i="${i}">$${fareFor(Math.hypot(x - px, z - pz))}</button></div>`).join('') +
       `<button class="btn alt" id="pickMap">Marcar destino no mapa</button>`);
     s.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { const d = dests[+b.dataset.i]; bookTaxi([d[1], d[2]]); }));
@@ -200,7 +200,7 @@
           G.travel(x, z, () => { if (taxi === trip && trip.state === 'skipping') endTaxi(true); });
         });
       }
-      const sk = $('rSkip'), text = `RydeMe · ${Math.round(dd)} m · $${taxi.fare}`, label = `PULAR CORRIDA $${taxi.fare + 30}`;
+      const sk = $('rSkip'), text = `Bora Solmar · ${Math.round(dd)} m · $${taxi.fare}`, label = `PULAR CORRIDA $${taxi.fare + 30}`;
       if (ride.firstElementChild.textContent !== text) ride.firstElementChild.textContent = text;
       if (sk.textContent !== label) sk.textContent = label;
       sk.disabled = false; ride.style.display = 'flex';
@@ -253,18 +253,18 @@
   }
   function ring() { if (!G.AC) return; const t = G.AC.currentTime; for (let k = 0; k < 2; k++) { const o = G.AC.createOscillator(), g = G.AC.createGain(); o.frequency.value = 440 + k * 40; g.gain.setValueAtTime(0, t + k * 0.6); g.gain.linearRampToValueAtTime(0.06, t + k * 0.6 + 0.02); g.gain.setValueAtTime(0.06, t + k * 0.6 + 0.4); g.gain.linearRampToValueAtTime(0, t + k * 0.6 + 0.45); o.connect(g); g.connect(G.sfxOut || G.AC.destination); o.start(t + k * 0.6); o.stop(t + k * 0.6 + 0.5); } }
   function contacts() {
-    const list = [['Táxi Solmar', () => callScreen('Táxi Solmar', rydeMe)], ['Polícia 190', () => callScreen('190 · Polícia Militar', () => dispatch('police'))], ['SAMU 192', () => callScreen('192 · SAMU', () => dispatch('samu'))], ['Bombeiros 193', () => callScreen('193 · Bombeiros', () => dispatch('fire'))], ['Scooter Bros', scooter], ['Mecânico Zé', () => callScreen('Mecânico Zé', () => { page('<h3>Mecânico Zé</h3><p>"Fala, chefe! Usa o Scooter Bros que a gente leva teu carro aí, consertadinho."</p>'); })]];
+    const list = [['Táxi Solmar', () => callScreen('Táxi Solmar', rydeMe)], ['Polícia 190', () => callScreen('190 · Polícia Militar', () => dispatch('police'))], ['SAMU 192', () => callScreen('192 · SAMU', () => dispatch('samu'))], ['Bombeiros 193', () => callScreen('193 · Bombeiros', () => dispatch('fire'))], ['Traz Meu Carro', scooter], ['Mecânico Zé', () => callScreen('Mecânico Zé', () => { page('<h3>Mecânico Zé</h3><p>"Fala, chefe! Usa o Traz Meu Carro que a gente leva teu carro aí, consertadinho."</p>'); })]];
     const s = page('<h3>Contatos</h3>' + list.map(([n], i) => `<div class="row"><span>${n}</span><button class="btn" style="width:auto;margin:0;padding:6px 14px" data-i="${i}">Ligar</button></div>`).join(''));
     s.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => list[+b.dataset.i][1]()));
   }
 
-  // ---------------------------------------------------------------- Scooter Bros
+  // ---------------------------------------------------------------- Traz Meu Carro
   function scooter() {
     const today = new Date().toDateString(); if (S.scooter.day !== today) S.scooter = { day: today, used: 0 };
     const car = G.lastCar, [px, pz] = playerPos();
     const d = car ? Math.hypot(car.x - px, car.z - pz) : 0, free = S.scooter.used < 3, cost = free ? 0 : Math.round(100 + d * 0.15);
     const wanted = G.wantedStars && G.wantedStars() > 0;
-    const s = page(`<h3>Scooter Bros</h3><p>A gente leva o seu carro até você, consertado. ${free ? `<b>${3 - S.scooter.used} entrega(s) grátis hoje.</b>` : 'Taxa: $100 + distância.'}</p>` +
+    const s = page(`<h3>Traz Meu Carro</h3><p>A gente leva o seu carro até você, consertado. ${free ? `<b>${3 - S.scooter.used} entrega(s) grátis hoje.</b>` : 'Taxa: $100 + distância.'}</p>` +
       (car ? `<p>Seu carro: a ${Math.round(d)} m.</p>` : '<p>Você ainda não tem um carro. Pegue um na rua primeiro.</p>') +
       (wanted ? '<p style="color:#ff8a80"><b>Indisponível enquanto você é procurado.</b></p>' : '') +
       `<button class="btn" id="sDel" ${!car || wanted ? 'disabled style="opacity:.4"' : ''}>Entregar aqui ${cost ? '$' + cost : '(grátis)'}</button>`);
@@ -278,25 +278,25 @@
       const P = G.Player, [px, pz] = playerPos(); const fx = Math.sin(G.cam.yaw), fz = Math.cos(G.cam.yaw);
       let x = px + fx * 7 + -fz * 3, z = pz + fz * 7 + fx * 3; const o = { x, z }; for (let k = 0; k < 6 && G.pushOut(o, 2.6, 0.5); k++); x = o.x; z = o.z;
       car.x = x; car.z = z; car.h = Math.atan2(fx, fz); car.vx = car.vz = car.vf = car.vy = 0; car.spin = 0; car.y = G.ground(x, z) + 0.3; car.pg = G.smoothGround(x, z); car.air = 0.01; car.mode = 'parked'; car.hidden = false; car.dmg = 0; if (G.Veh.repair && car.hpMax != null) G.Veh.repair(car);
-      if (cost) pay(cost); S.scooter.used++; save(); show(false); G.toast('Scooter Bros: seu carro chegou!', 2);
+      if (cost) pay(cost); S.scooter.used++; save(); show(false); G.toast('Traz Meu Carro: seu carro chegou!', 2);
     });
   }
-  // ---------------------------------------------------------------- BuckMe
+  // ---------------------------------------------------------------- Banco Solmar
   function buckme() {
-    const s = page(`<h3>BuckMe</h3><p>Dinheiro na carteira pode ser perdido se você morrer ou for preso. No banco fica seguro.</p><div class="row"><span>Carteira</span><b>${money()}</b></div><div class="row"><span>Banco</span><b>$${Math.round(S.bank).toLocaleString('pt-BR')}</b></div><button class="btn" id="bDep">Depositar tudo</button><button class="btn alt" id="bW500">Sacar $500</button><button class="btn alt" id="bWall">Sacar tudo</button>`);
+    const s = page(`<h3>Banco Solmar</h3><p>Dinheiro na carteira pode ser perdido se você morrer ou for preso. No banco fica seguro.</p><div class="row"><span>Carteira</span><b>${money()}</b></div><div class="row"><span>Banco</span><b>$${Math.round(S.bank).toLocaleString('pt-BR')}</b></div><button class="btn" id="bDep">Depositar tudo</button><button class="btn alt" id="bW500">Sacar $500</button><button class="btn alt" id="bWall">Sacar tudo</button>`);
     s.querySelector('#bDep').addEventListener('click', () => { S.bank += G.money; G.money = 0; G.refreshMoney(); save(); buckme(); });
     s.querySelector('#bW500').addEventListener('click', () => { const n = Math.min(500, S.bank); S.bank -= n; G.money += n; G.refreshMoney(); save(); buckme(); });
     s.querySelector('#bWall').addEventListener('click', () => { G.money += S.bank; S.bank = 0; G.refreshMoney(); save(); buckme(); });
   }
-  // ---------------------------------------------------------------- WAiNK (vehicle scanner) + alarms/trackers
+  // ---------------------------------------------------------------- Radar Auto (vehicle scanner) + alarms/trackers
   const MODELS = ['Sedã Solmar LX', 'SUV Montanha 4x4', 'Compacto Urbano', 'Sedã Executivo', 'Hatch Turbo'];
   function carInfo(v) { if (v.info) return v.info; const r = (n) => (Math.sin(v.k * 12.9898 + n * 78.233) * 43758.5453) % 1; const a = Math.abs; v.info = { model: G.Veh.info && G.Veh.info(v) ? G.Veh.info(v).name : MODELS[(v.type * 2 + v.k) % MODELS.length], value: Math.round((8000 + a(r(1)) * 22000) * ([1.4, 2.2, 1.5, 28, 14, 5, 3, 2.6, 2.4, 1.6, 1.3, 0.5][v.type] || 1)), alarm: a(r(2)) < 0.45, tracker: a(r(3)) < 0.25 }; v.alarm = v.info.alarm; v.tracker = v.info.tracker; return v.info; }
   function waink() {
     const [px, pz] = playerPos(); let best = null, bd = 25;
     for (const v of G.Veh.list) { if (v.kind !== 'car' || v.hidden || v === G.Player.vehicle) continue; const d = Math.hypot(v.x - px, v.z - pz); if (d < bd) { bd = d; best = v; } }
-    if (!best) { page('<h3>WAiNK</h3><p>Nenhum veículo no alcance (25 m). Chegue mais perto de um carro.</p><button class="btn" id="wAgain">Escanear de novo</button>').querySelector('#wAgain').addEventListener('click', waink); return; }
+    if (!best) { page('<h3>Radar Auto</h3><p>Nenhum veículo no alcance (25 m). Chegue mais perto de um carro.</p><button class="btn" id="wAgain">Escanear de novo</button>').querySelector('#wAgain').addEventListener('click', waink); return; }
     const i = carInfo(best);
-    page(`<h3>WAiNK</h3><p>Veículo a ${Math.round(bd)} m</p><div class="row"><span>Modelo</span><b>${i.model}</b></div><div class="row"><span>Valor</span><b>$${i.value.toLocaleString('pt-BR')}</b></div><div class="row"><span>Alarme</span><b style="color:${i.alarm ? '#ff8a80' : '#b9f6ca'}">${i.alarm ? 'SIM' : 'NÃO'}</b></div><div class="row"><span>Rastreador</span><b style="color:${i.tracker ? '#ff8a80' : '#b9f6ca'}">${i.tracker ? 'SIM' : 'NÃO'}</b></div><p>${i.alarm || i.tracker ? 'Roubar esse aqui vai chamar atenção.' : 'Limpo. Pode levar.'}</p><button class="btn" id="wAgain">Escanear de novo</button>`).querySelector('#wAgain').addEventListener('click', waink);
+    page(`<h3>Radar Auto</h3><p>Veículo a ${Math.round(bd)} m</p><div class="row"><span>Modelo</span><b>${i.model}</b></div><div class="row"><span>Valor</span><b>$${i.value.toLocaleString('pt-BR')}</b></div><div class="row"><span>Alarme</span><b style="color:${i.alarm ? '#ff8a80' : '#b9f6ca'}">${i.alarm ? 'SIM' : 'NÃO'}</b></div><div class="row"><span>Rastreador</span><b style="color:${i.tracker ? '#ff8a80' : '#b9f6ca'}">${i.tracker ? 'SIM' : 'NÃO'}</b></div><p>${i.alarm || i.tracker ? 'Roubar esse aqui vai chamar atenção.' : 'Limpo. Pode levar.'}</p><button class="btn" id="wAgain">Escanear de novo</button>`).querySelector('#wAgain').addEventListener('click', waink);
   }
   G.alarmCar = (v) => {
     carInfo(v); G.toast('Alarme disparou!', 1.5); let n = 0;
@@ -306,9 +306,9 @@
   };
   // every car gets alarm/tracker flags when first looked at or entered
   const origEnter = G.Veh && G.Veh.enter;
-  // ---------------------------------------------------------------- Câmera + Snapmatic
+  // ---------------------------------------------------------------- Câmera + Cliques
   function camera() {
-    const s = page(`<h3>Câmera</h3><p>Aponte a câmera do jogo e tire a foto. Ela vai pro Snapmatic.</p><button class="btn" id="shot">Tirar foto</button>` + (S.photos.length ? `<img class="photo" src="${S.photos[S.photos.length - 1].src}" alt="Última foto">` : ''));
+    const s = page(`<h3>Câmera</h3><p>Aponte a câmera do jogo e tire a foto. Ela vai pro Cliques.</p><button class="btn" id="shot">Tirar foto</button>` + (S.photos.length ? `<img class="photo" src="${S.photos[S.photos.length - 1].src}" alt="Última foto">` : ''));
     s.querySelector('#shot').addEventListener('click', () => {
       ph.style.visibility = 'hidden';
       requestAnimationFrame(() => {
@@ -316,7 +316,7 @@
           if (G.render) G.render(); else G.renderer.render(G.scene, G.camera);
           const src0 = G.renderer.domElement, c = G.cv(480, Math.round(480 * src0.height / src0.width)); c.getContext('2d').drawImage(src0, 0, 0, c.width, c.height);
           S.photos.push({ src: c.toDataURL('image/jpeg', 0.72), likes: 0, t: Date.now(), place: G.zoneName ? G.zoneName(G.player.x, G.player.z) : '' }); if (S.photos.length > 12) S.photos.shift(); save();
-          G.sfx.play('step', 3); G.toast('Foto salva no Snapmatic', 1.4);
+          G.sfx.play('step', 3); G.toast('Foto salva no Cliques', 1.4);
         } catch (e) { G.toast('Não deu pra tirar a foto', 1.4); }
         ph.style.visibility = ''; camera();
       });
@@ -324,7 +324,7 @@
   }
   function snapmatic() {
     for (const p of S.photos) p.likes += Math.floor(Math.random() * 40 + (Date.now() - p.t) / 60000);
-    page('<h3>Snapmatic</h3>' + (S.photos.length ? S.photos.slice().reverse().map((p) => `<img class="photo" src="${p.src}" alt="Foto"><p>❤ ${p.likes.toLocaleString('pt-BR')} curtidas · ${p.place || 'Solmar City'}</p>`).join('') : '<p>Nenhuma foto ainda. Use a Câmera.</p>'));
+    page('<h3>Cliques</h3>' + (S.photos.length ? S.photos.slice().reverse().map((p) => `<img class="photo" src="${p.src}" alt="Foto"><p>❤ ${p.likes.toLocaleString('pt-BR')} curtidas · ${p.place || 'Solmar City'}</p>`).join('') : '<p>Nenhuma foto ainda. Use a Câmera.</p>'));
     save();
   }
   // ---------------------------------------------------------------- Fitness
@@ -345,7 +345,7 @@
     s.querySelector('#cW').addEventListener('click', () => { const b = document.getElementById('bWeather'); if (b) b.click(); clima(); });
   }
   function ajustes() {
-    const s = page(`<h3>Ajustes</h3><div class="row"><span>Gráficos</span><b>${G.QUAL[G.qi].n}</b></div><button class="btn alt" id="aS">⚙ Todas as configurações</button><button class="btn alt" id="aQ">Trocar gráficos</button><button class="btn alt" id="aC">Trocar câmera</button><p>Solmar City · versão do celular iFruit 6</p>`);
+    const s = page(`<h3>Ajustes</h3><div class="row"><span>Gráficos</span><b>${G.QUAL[G.qi].n}</b></div><button class="btn alt" id="aS">⚙ Todas as configurações</button><button class="btn alt" id="aQ">Trocar gráficos</button><button class="btn alt" id="aC">Trocar câmera</button><p>Solmar City · versão do celular SolFone 6</p>`);
     s.querySelector('#aS').addEventListener('click', () => G.Settings.open());
     s.querySelector('#aQ').addEventListener('click', () => { document.getElementById('bQual').click(); ajustes(); });
     s.querySelector('#aC').addEventListener('click', () => document.getElementById('bCam').click());

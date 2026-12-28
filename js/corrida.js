@@ -156,9 +156,9 @@
       else if (a0 < 0) { N.textContent = 'JÁ!'; N.style.display = 'block'; G.sfx.play('stunt'); } else if (c.t > 0.9 && N.style.display !== 'none') N.style.display = 'none';
       if ((G.Health && G.Health.dead) || v.burnt) return acaba('Corrida encerrada'); if (me().vehicle !== v) { c.fora2 = (c.fora2 || 0) + dt; if (c.fora2 > 6) return acaba('Você abandonou a corrida'); } else c.fora2 = 0;
       const [i, dl] = near(r, v.x, v.z, c.i, 26), p = at(r, i); c.fora = dl > p.w / 2 + 9 ? c.fora + dt : 0; if (dl < p.w / 2 + 14) { c.i = i; c.q = Math.max(0, (i - r.i0) * PASSO); }
-      const passo = r.L / r.ncp, alvo = c.cp * passo; if (c.q > alvo + 40) { c.q = alvo + 40; c.i = Math.round(abs(r, c.q)); }
+      const passo = r.L / r.ncp, alvo = Math.min(r.L - 1, c.cp * passo);
       const ig = Math.round(abs(r, alvo)); if (c.pg !== c.cp) { c.pg = c.cp; const [A, B] = portas(); porta(A, r, ig); if (c.cp < r.ncp) porta(B, r, Math.round(abs(r, alvo + passo))); else B.visible = false; }
-      const g = at(r, ig), dg = Math.hypot(v.x - g.cx, v.z - g.cz); if (c.t > 0 && dg < g.w / 2 + 5 && c.q > alvo - 12) { c.cp++; G.sfx.play('coin', 0.5); if (c.cp > r.ncp) return chegou(c); }
+      const g = at(r, ig), dg = Math.hypot(v.x - g.cx, v.z - g.cz); if (c.t > 0 && (dg < g.w / 2 + 5 && c.q > alvo - 12 || c.q >= alvo && dl < p.w / 2 + 14)) { /* progress only counts beside the road, so there is no shortcut to take */ c.cp++; G.sfx.play('coin', 0.5); if (c.cp > r.ncp) return chegou(c); }
       for (const q of c.L) if (!q.q.fim && q.q.q >= r.L - 2) q.q.fim = c.t;
       c.par = Math.abs(v.vf || 0) < 1.5 && c.t > 2 ? (c.par || 0) + dt : 0; if (c.fora > 3 || c.par > 3.5) c.volta = true; else if (c.fora <= 0 && Math.abs(v.vf || 0) > 6) c.volta = false; if (c.volta && me().vehicle === v) G.actLabel = 'VOLTAR À PISTA';
       if ((c.th = (c.th || 0) - dt) <= 0) { c.th = 0.1; const pos = 1 + c.L.filter((q) => q.q.fim || q.q.q > c.q).length, m = c.metas, md = c.t < m[0] ? 'ouro ' + tempo(m[0]) : c.t < m[1] ? 'prata ' + tempo(m[1]) : c.t < m[2] ? 'bronze ' + tempo(m[2]) : 'sem medalha'; HUD.children[0].textContent = c.tr ? pos + 'º/4' : tempo(Math.max(0, c.t)); HUD.children[1].textContent = (c.tr ? tempo(Math.max(0, c.t)) : md) + ' · ' + Math.max(0, (r.L - c.q) / 1000).toFixed(1).replace('.', ',') + ' km'; }

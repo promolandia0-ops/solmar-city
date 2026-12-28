@@ -4,6 +4,7 @@ window.G.register(window.G.Sol.mod);
 // Under a bridge: whoever is in the water (or on the bank) below the deck stands on what is really under him, not on the road above.
 (function () {
   'use strict'; const G = window.G; G.baixoY = null;
+  G.register({ name: 'pontosOnibus', init: () => { if (G.PedLife && G.PedLife.pontos) G.PedLife.pontos(); } });
   G.register({ name: 'sobPonte', init: () => {
     const sg = G.smoothGround, gr = G.ground, sw = G.isSidewalk; let lx = 1e9, lz = 1e9, lh = null, ly = 1e9;
     const vao = (x, z) => { // height under the deck when the asker is below it, else null

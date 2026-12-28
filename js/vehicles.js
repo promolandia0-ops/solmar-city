@@ -255,7 +255,7 @@
         if (o.mode === 'traffic' && -vn > 2.5) { o.loco = Math.min(1.8, 0.5 - vn * 0.07); o.locS = Math.random() < 0.5 ? -1 : 1; }
         if (o.mode === 'traffic' && -vn > 2.5) { o.mode = 'parked'; o.touched = true; o.air = 0; o.pg = G.smoothGround(o.x, o.z); o.y = Math.max(o.y, 0); }
         o.touched = true;
-        if (v.mode === 'player' && -vn > 3) { G.sfx.play('crash', Math.min(1, -vn / 20)); G.shake(Math.min(0.8, -vn / 25)); if (G.crime && !o.corrida) G.crime(o.mode === 'police' || o.cop ? 1 : 0.34, o.mode === 'police' || o.cop ? 'ramcop' : 'crash'); }
+        if (v.mode === 'player' && -vn > 3) { G.sfx.play('crash', Math.min(1, -vn / 20)); G.shake(Math.min(0.8, -vn / 25)); if (G.crime && !o.corrida && !(G.raceOn && o.mode !== 'police' && !o.cop)) G.crime(o.mode === 'police' || o.cop ? 1 : 0.34, o.mode === 'police' || o.cop ? 'ramcop' : 'crash'); }
       }
     }
   }

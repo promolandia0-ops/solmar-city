@@ -86,6 +86,7 @@
   PL.release = (p) => { if (p.mode === 'road') roadWalkers = Math.max(0, roadWalkers - 1); };
 
   // ---------------------------------------------------------------- bus stops (1 draw call) + bench list
+  PL.pontos = () => { buildStops(); buildSpots(); };
   function buildStops() {
     const parts = [], box = (w, h, d, x, y, z, c) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(G.colorize(g, c)); };
     // local frame: +z = road side; shelter 3.8 m wide
@@ -95,22 +96,19 @@
     box(0.07, 3.0, 0.07, 2.05, 1.5, 0.3, '#5c6166'); box(0.62, 0.62, 0.05, 2.05, 2.75, 0.3, '#1b5fa8'); box(0.5, 0.18, 0.06, 2.05, 2.75, 0.33, '#ffffff'); // "ponto" sign
     box(0.9, 1.4, 0.06, -1.25, 1.25, -0.6, '#f2c230'); // ad panel
     const geo = G.merge(parts), M = new T.Matrix4(), list = PL.stops;
-    for (let i = 0; i < G.NX - 1; i++) for (let j = 0; j < G.NZ - 1; j++) {
-      if ((i * 5 + j * 3) % 4 !== 0 || (G.parkSet && G.parkSet.has(i + ',' + j))) continue;
-      const [bx, bz] = G.blockCenter(i, j), side = (i + j * 7) % 4, a = 40.9, t = ((i * 13 + j * 7) % 5 - 2) * 6;
-      const [x, z, ry] = side === 0 ? [bx + t, bz - a, Math.PI] : side === 1 ? [bx + a, bz + t, Math.PI / 2] : side === 2 ? [bx + t, bz + a, 0] : [bx - a, bz + t, -Math.PI / 2];
-      list.push({ x, z, ry, y: G.CURB });
-    }
     const TR = G.Traffic; let acc = 0, last = null;
     for (const q of settle) {
       if (last !== q.r) { last = q.r; acc = 0; } acc += 25; if (acc < 350 || q.r.type === 'dirt') continue; acc = 0;
-      const [x, z, y, dx, dz] = TR.wAt(q.r, q.s), l = Math.hypot(dx, dz) || 1, off = TR.roadW(q.r) / 2 + 2.2, nx = -dz / l, nz = dx / l, px = x + nx * off, pz = z + nz * off;
-      list.push({ x: px, z: pz, ry: Math.atan2(-nx, -nz), y: q.r.terr ? G.terrain(px, pz) : Math.max(y, G.ground(px, pz)), road: true });
+      // the first free piece of pavement near here, on either side: off every street, level, clear of gates, poles and walls
+      const CI = G.Cidade, livre = (d, sd) => { const [x, z, , dx, dz] = TR.wAt(q.r, q.s + d), l = Math.hypot(dx, dz) || 1, off = TR.roadW(q.r) / 2 + 1.9, nx = -dz / l * sd, nz = dx / l * sd, px = x + nx * off, pz = z + nz * off, ry = Math.atan2(-nx, -nz), c = Math.cos(ry), k = Math.sin(ry), y = G.ground(px, pz); let lo = 1e9, hi = -1e9;
+        for (const u of [-1.8, -0.9, 0, 0.9, 1.8, 2.1]) for (const v of [-0.65, 0, 0.75]) { const X = px + u * c + v * k, Z = pz - u * k + v * c, r = G.roadAt(X, Z); if (!r || r.wet || r.o.k === 'pon' || r.d < r.o.w / 2 + 0.2) return null; const g = G.ground(X, Z); lo = Math.min(lo, g); hi = Math.max(hi, g); if (CI && CI.naPorta && CI.naPorta(X, Z, 0.4)) return null; const o = { x: X, z: Z }; if (G.pushOut(o, 0.3, g + 0.35)) return null; }
+        return hi - lo > 0.24 ? null : { x: px, z: pz, ry, y: (lo + hi) / 2, road: true }; };
+      let st = null; for (let d = 0; d <= 80 && !st; d += 5) for (const sd of [1, -1]) if ((st = livre(d, sd) || (d && livre(-d, sd)))) break;
+      if (st && !list.some((o) => Math.hypot(o.x - st.x, o.z - st.z) < 90)) list.push(st);
     }
     const im = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }), Math.max(1, list.length));
     list.forEach((s, n) => { M.makeRotationY(s.ry).setPosition(s.x, s.y, s.z); im.setMatrixAt(n, M);
-      const c = Math.cos(s.ry), sn = Math.sin(s.ry), bx = s.x - 0.62 * sn, bz = s.z - 0.62 * c, ex = Math.abs(c) * 1.8 + 0.1, ez = Math.abs(sn) * 1.8 + 0.1;
-      G.addCol(bx - ex, bx + ex, bz - ez, bz + ez, s.y + 2.5, false); });
+      const c = Math.cos(s.ry), sn = Math.sin(s.ry), cx = (u, v, hw, hd, h) => G.addBox(s.x + u * c + v * sn, s.z - u * sn + v * c, hw, hd, s.ry, s.y + h, false, s.y - 0.1); cx(0, -0.65, 1.85, 0.07, 2.5); cx(0, -0.4, 1.3, 0.2, 0.51); cx(2.05, 0.3, 0.06, 0.06, 3); });
     im.count = list.length; im.castShadow = true; im.receiveShadow = true; G.scene.add(im); (G.noReflect = G.noReflect || []).push(im);
     if (G.parkSet) for (const key of G.parkSet) { if (G.pitch === key) continue; const [i, j] = key.split(',').map(Number), [bx, bz] = G.blockCenter(i, j); for (const k of [-1, 1]) PL.benches.push({ x: bx + k * 20, z: bz - 37.5, h: 0 }, { x: bx + k * 20, z: bz + 37.5, h: Math.PI }); }
   }
@@ -214,7 +212,7 @@
 
   G.register({
     name: 'pedlife', label: 'Gente no ponto de ônibus…',
-    async init() { buildSettle(); buildStops(); buildSpots(); buildPool(); },
+    async init() { buildSettle(); buildPool(); }, /* shelters: PL.pontos(), after the gates exist (solido2.js) */
     update(dt) { try { update(dt); } catch (e) { if (!PL._err) { PL._err = 1; console.error('[pedlife]', e); } } },
   });
 })();

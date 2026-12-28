@@ -19,6 +19,7 @@
     turbo: { name: 'Guaraná Turbo', ico: '🥤', price: 6, kind: 'energy', boost: 35, mul: 1.15 },
     cafe: { name: 'Café Forte', ico: '☕', price: 4, kind: 'energy', boost: 25, mul: 1.1 },
     agua: { name: 'Água Gelada', ico: '💧', price: 3, kind: 'drink', stam: 0.5, hp: 3 },
+    coco: { name: 'Água de Coco', ico: '🥥', price: 8, kind: 'drink', stam: 0.8, hp: 10 },
     refri: { name: 'Refrigerante', ico: '🥤', price: 5, kind: 'drink', stam: 0.4, hp: 4 },
     coxinha: { name: 'Coxinha', ico: '🍗', price: 7, kind: 'food', hp: 20 },
     pastel: { name: 'Pastel de Carne', ico: '🥟', price: 9, kind: 'food', hp: 25 },
@@ -36,7 +37,7 @@
     bar: { title: 'Boteco', items: ['cerveja', 'caipirinha', 'cachaca', 'pastel', 'coxinha', 'pf', 'refri', 'cigarro'] },
     lanche: { title: 'Lanchonete', items: ['podrao', 'xtudo', 'pastel', 'acai', 'refri', 'agua', 'cafe'] },
     metro: { title: 'Carrinho', items: ['agua', 'refri', 'coxinha', 'pastel', 'cafe', 'turbo'] },
-    praia: { title: 'Barraca', items: ['agua', 'refri', 'cerveja', 'caipirinha', 'acai', 'turbo'] },
+    praia: { title: 'Barraca', items: ['coco', 'agua', 'refri', 'cerveja', 'caipirinha', 'acai', 'turbo'] },
   };
   const KEY = 'solmar_comida', MAXF = 9; let bag = { agua: 1, coxinha: 1 };
   try { const b = JSON.parse(localStorage.getItem(KEY) || 'null'); if (b) { bag = {}; for (const k in b) if (ITEMS[k] && b[k] > 0) bag[k] = Math.min(MAXF, b[k] | 0); } } catch (e) {}
@@ -99,7 +100,7 @@
     const list = [];
     // our own in Solmar: beach barracas, the pier, downtown snack bars, the serra village
     if (!(G.World && G.World.nova)) for (const [x, z, m, n] of [[440, 120, 'praia', 'Barraca do Zé'], [440, -260, 'praia', 'Barraca da Praia'], [700, 18, 'praia', 'Quiosque do Píer'], [-150, 92, 'lanche', 'Lanchonete Central'], [-1585, 190, 'bar', 'Bar da Serra'], [300, 420, 'conv', 'Conveniência 24h'], [-420, -360, 'bar', 'Boteco do Norte'], [-380, 330, 'lanche', 'Pastelaria Sul']]) list.push({ x, z, menu: m, name: n });
-    if (G.World && G.World.nova && G.Obra) { let i = 0; for (const l of G.Obra.lots) if (l.m.id === 'quiosque' || l.m.id === 'restaurante' || l.m.id === 'birosca' && i++ % 9 === 0) list.push({ x: l.x + Math.sin(l.a) * 1.2, z: l.z + Math.cos(l.a) * 1.2, h: l.a, menu: l.m.id === 'quiosque' ? 'praia' : l.m.id === 'birosca' ? 'bar' : 'lanche', name: l.m.id === 'quiosque' ? 'Quiosque da Praia' : l.m.id === 'birosca' ? 'Bar da Vila' : 'Restaurante da Orla' }); }
+    if (G.World && G.World.nova && G.Obra) { let i = 0; for (const l of G.Obra.lots) if (l.m.id === 'restaurante' || l.m.id === 'birosca' && i++ % 9 === 0) list.push({ x: l.x + Math.sin(l.a) * 1.2, z: l.z + Math.cos(l.a) * 1.2, h: l.a, menu: l.m.id === 'quiosque' ? 'praia' : l.m.id === 'birosca' ? 'bar' : 'lanche', name: l.m.id === 'quiosque' ? 'Quiosque da Praia' : l.m.id === 'birosca' ? 'Bar da Vila' : 'Restaurante da Orla' }); }
     const map = { bar: 'bar', conv: 'conv', gas: 'conv', lanche: 'lanche' };
     if (G.World && G.World.shops) for (const s of G.World.shops) if (map[s.type]) list.push({ x: s.x, z: s.z, y: s.y, menu: map[s.type], name: s.name, h: s.h, own: true });
     if (G.World && G.World.drinkSpots) for (const s of G.World.drinkSpots) list.push({ x: s.x, z: s.z, y: s.y, menu: 'conv', name: 'Freezer de bebidas', h: s.h, own: true });
