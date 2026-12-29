@@ -1,0 +1,1 @@
+cd /home/claude/cine; python3 -c "from roteiro import *; print('\n'.join(p['n'] for p in sorted(monta(),key=lambda p:-p['d'])))" | xargs -P2 -n1 python3 monta1.py > refaz.log 2>&1; echo FIM >> refaz.log
