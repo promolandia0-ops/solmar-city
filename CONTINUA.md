@@ -20,7 +20,7 @@ Dono: Jaime. Fala português do Brasil, usa o celular (S24 Ultra). Respostas cur
 - Ele escreve o texto e as falas; quem programa não inventa a história.
 
 ## Vozes fixas (ElevenLabs, modelo eleven_v4): nunca trocar
-- Ravi: "Marcio Brasil Brasileiro", `29Pm0vQJJRoVfMCsUKB6`
+- Ravi: "Ale - Calmo Natural", `NfqyRtOOBI0WU2eWOcPj` (aprovada em 29/12; a voz grave antiga foi reprovada, não usar)
 - Theo: "Thiago – Charismatic and Upbeat", `Xe4F5v1n6BCIxcAlTJww`
 - Música das cenas: samba-rap malandro, 88 BPM (cavaquinho, cuíca, pandeiro, baixo). Ele aprovou essa.
 
@@ -35,3 +35,7 @@ Dono: Jaime. Fala português do Brasil, usa o celular (S24 Ultra). Respostas cur
 - Um faz cenas (branch `cenas` e `video/`), o outro faz missões (`js/historia.js` e módulos novos). Cada um na sua branch.
 - Antes de começar: `git pull`. Não mexer no mesmo arquivo ao mesmo tempo.
 - Quem fecha a versão atualiza este arquivo e o `README.md`.
+
+## Andamento (29/12)
+- No GitHub: versão 3.0. Saindo como 3.1, com o Claude que fez as cenas: rosto e voz do Ravi refeitos na cena do capítulo 1, chave e papel nas mãos, sons novos de armas, carros, drift, portas, queda e explosão. Mexe em `js/som.js`, `game.js`, `people.js`, `carjack.js`, `historia.js`, `flora.js`, `audio/` e `video/cap1.mp4`: não editar esses arquivos até a 3.1 subir.
+- Próxima: Missão 1, "O Malote" (roteiro do Jaime, com falas no carro, cena no posto, cena no Cassino Dourado, recompensa de $600 e correção do GPS).
