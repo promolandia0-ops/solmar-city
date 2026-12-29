@@ -44,9 +44,14 @@
       SDG[j * GNX + i] = Math.sqrt(d2) * (ins ? 1 : -1) + 9 * (G.noise(x * 0.012, z * 0.012) - 0.5); } }
   function landSD(x, z) { return bil(SDG, GNX, GNZ, (x - GX0) / GS, (z - GZ0) / GS); }
   const LAGO = MP.lago, lakeC = [LAGO.reduce((a, q) => a + q[0], 0) / LAGO.length, LAGO.reduce((a, q) => a + q[1], 0) / LAGO.length];
-  function lakeD(x, z) { let d2 = 1e12, ins = false; for (let a = 0, b = LAGO.length - 1; a < LAGO.length; b = a++) { const [ax, az] = LAGO[a], [bx, bz] = LAGO[b], dx = bx - ax, dz = bz - az; if ((az > z) !== (bz > z) && x < (dx * (z - az)) / dz + ax) ins = !ins; const t = G.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t; d2 = Math.min(d2, ex * ex + ez * ez); } return Math.sqrt(d2) * (ins ? -1 : 1); }
+  // two lakes: the park (north) and the Lago da Zona Sul (level y; bed never under `fundo`: the metro runs below it)
+  const LAGO2 = MP.lago2 = (() => { const Q = [[-1141, 660], [-1122, 634], [-1088, 613], [-1044, 603], [-990, 601], [-934, 608], [-890, 620], [-852, 640], [-818, 668], [-812, 694], [-838, 714], [-884, 712], [-930, 700], [-978, 704], [-1026, 717], [-1066, 716], [-1104, 702], [-1131, 684]], n = Q.length, o = []; for (let i = 0; i < n; i++) { const a = Q[(i + n - 1) % n], b = Q[i], c = Q[(i + 1) % n], d = Q[(i + 2) % n]; for (let k = 0; k < 3; k++) { const t = k / 3, f = (e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t); o.push([+f(0).toFixed(1), +f(1).toFixed(1)]); } } return o; })();
+  const LAGOS = [{ P: LAGO, y: 3.55, marg: 4.4, mist: 90, fundo: -5 }, { P: LAGO2, y: 12.7, marg: 13.35, mist: 32, fundo: 9.95 }]; for (const L of LAGOS) { const X = L.P.map((q) => q[0]), Z = L.P.map((q) => q[1]); L.x0 = Math.min(...X) - 110; L.x1 = Math.max(...X) + 110; L.z0 = Math.min(...Z) - 110; L.z1 = Math.max(...Z) + 110; }
+  const polD = (P, x, z) => { let d2 = 1e12, ins = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const [ax, az] = P[a], [bx, bz] = P[b], dx = bx - ax, dz = bz - az; if ((az > z) !== (bz > z) && x < (dx * (z - az)) / dz + ax) ins = !ins; const t = G.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t; d2 = Math.min(d2, ex * ex + ez * ez); } return Math.sqrt(d2) * (ins ? -1 : 1); };
+  const lagoEm = (x, z) => { for (const L of LAGOS) if (x > L.x0 && x < L.x1 && z > L.z0 && z < L.z1) return L; return null; };
+  function lakeD(x, z) { const L = lagoEm(x, z); return L ? polD(L.P, x, z) : polD(LAGO, x, z); }
   const PARK = zoneById.parque, LAKE = { x: lakeC[0], z: lakeC[1], rx: 110, rz: 160 }, MOUNT = { x: 0, z: 9e5, rx: 1, rz: 1, h: 0 }, GOLF = { x0: 9e5, x1: 9e5 + 1, z0: 9e5, z1: 9e5 + 1 }, HILL = { x: 9e5, z: 9e5, r: 1, h: 0 }, AIR = zoneById.aeroporto;
-  const nearLake = (x, z) => Math.abs(x - LAKE.x) < 260 && Math.abs(z - LAKE.z) < 300;
+  const nearLake = (x, z) => !!lagoEm(x, z);
   const riverD = () => 1e9, mountR = () => 9, lakeR = (x, z) => (nearLake(x, z) ? Math.max(0, 1 + lakeD(x, z) / 90) : 9);
   const inAir = (x, z) => { const q = zoneAt(x, z); return !!q && q.kind === 'airport'; };
   function segDist(px, pz, pts) { let best = 1e9, bi = 0, bt = 0; for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az, t = G.clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(px - ax - dx * t, pz - az - dz * t); if (d < best) { best = d; bi = i; bt = t; } } return [best, bi, bt]; }
@@ -63,7 +68,7 @@
     const beach = (WL + 0.08) * (1 - G.smooth(0, 34, sd)) + 2.2 * G.smooth(8, 46, sd), cliff = WL + 3.4 * G.smooth(0, 9, sd) + 0.2; let h = G.lerp(cliff, beach, sk);
     const rl = 21 * G.noise(x / 300 + 11.3, z / 300 + 4.1) + 6.5 * G.noise(x / 125 + 3.7, z / 125 + 8.2);
     h += rl * fk * G.smooth(40, 210, sd) * 0.82 + (1 - Math.min(1, fk)) * 1.2 * G.smooth(20, 90, sd);
-    if (nearLake(x, z)) { const l = lakeD(x, z); h = l < 0 ? 3.2 - Math.min(7.5, -l * 0.17) + 0.7 * (G.noise(x * 0.06, z * 0.06) - 0.5) * G.smooth(6, 20, -l) : G.lerp(4.4, h, G.smooth(4, 90, l)); }
+    const L = lagoEm(x, z); if (L) { const l = polD(L.P, x, z); h = l < 0 ? Math.max(L.fundo, L.y - 0.35 - Math.min(7.5, -l * 0.17) + 0.7 * (G.noise(x * 0.06, z * 0.06) - 0.5) * G.smooth(6, 20, -l)) : G.lerp(L.marg, h, G.smooth(4, L.mist, l)); }
     return h;
   }
   G.LAKEY = 3.55;
@@ -142,7 +147,7 @@
   G.cityWalk = (x, z) => { const r = roadAt(x, z); if (!r || !r.o.sw || r.wet) return false; const e = r.d - r.o.w / 2; if (e <= 0 || e >= r.o.sw) return false; for (const c of CULS) if (Math.abs(c.x - x) < 24 && Math.abs(c.z - z) < 24 && Math.hypot(c.x - x, c.z - z) < c.R + 1) return false; return true; };
   G.landSD = landSD;
   TT.push(performance.now() - TT0);
-  G.World = { nova: true,  landSD, sandK, lakeD, nearLake, flatK, inPoly, roadAt, ms: TT, keys: KEYS, swamp: { x: 0, z: 1e6, r: 1 }, swampW, bounds: B, zones: ZONES, zone: zoneById, zoneAt, blocked, riverD, lakeR, mountR, roads, rails, rivers: RIVERS, mountain: MOUNT, park: PARK, lake: LAKE, golf: GOLF, hill: HILL, air: AIR, culs: CULS };
+  G.World = { nova: true,  landSD, sandK, lakeD, nearLake, lagoEm, LAGOS, flatK, inPoly, roadAt, ms: TT, keys: KEYS, swamp: { x: 0, z: 1e6, r: 1 }, swampW, bounds: B, zones: ZONES, zone: zoneById, zoneAt, blocked, riverD, lakeR, mountR, roads, rails, rivers: RIVERS, mountain: MOUNT, park: PARK, lake: LAKE, golf: GOLF, hill: HILL, air: AIR, culs: CULS };
 
   // ---------------------------------------------------------------- terrain tiles (streamed, 3 LODs, skirts)
   const TILE = 500, NTX = Math.ceil((B.x1 - B.x0) / TILE), NTZ = Math.ceil((B.z1 - B.z0) / TILE);

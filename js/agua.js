@@ -7,8 +7,8 @@
 (function () {
   const G = window.G, T = G.T, W = G.World, A = (G.Agua = {}), cl = G.clamp, ex = (r, dt) => 1 - Math.exp(-r * dt), PI = Math.PI;
   const inLake = (x, z) => W.nearLake(x, z) && W.lakeD(x, z) < 14;
-  G.waterY = (x, z) => (inLake(x, z) ? G.LAKEY : G.WL);
-  A.surf = (x, z) => { if (inLake(x, z)) { const t = G.U.time.value; return G.LAKEY + 0.035 * Math.sin(x * 0.7 + t * 1.3) + 0.03 * Math.sin(z * 0.9 - t * 1.1); } return G.waveHeight ? G.waveHeight(x, z, G.U.time.value) : G.WL; };
+  G.waterY = (x, z) => (inLake(x, z) ? W.lagoEm(x, z).y : G.WL);
+  A.surf = (x, z) => { if (inLake(x, z)) { const t = G.U.time.value; return W.lagoEm(x, z).y + 0.035 * Math.sin(x * 0.7 + t * 1.3) + 0.03 * Math.sin(z * 0.9 - t * 1.1); } return G.waveHeight ? G.waveHeight(x, z, G.U.time.value) : G.WL; };
   G.isDeepWater = (x, z, d = 1.3) => G.smoothGround(x, z) < G.waterY(x, z) - d;
   // ---------------------------------------------------------------- particles: drops, bubbles, foam rings
   const ND = 700, NR = 60, NB = 260, D = [], R = [], B = []; let drops, rings, bubs; let di = 0, ri = 0, bi = 0;
