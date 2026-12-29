@@ -349,7 +349,7 @@
     recolor: (v, hex) => { recol(v, hex); if (hex !== '#1b1a19' && !v.burnt) { if (v.origCol) v.origCol = hex; if (v.det) v.det.body.material.color.set(hex); } },
     setType: (v, t, color) => { setType(v, t, color === undefined ? null : color); G.CarGeo.aType.needsUpdate = true; }, freeGround, info: (v) => INFO && INFO[v.type], mixAt, settle,
     label: (v) => { const D = v.kind === 'car' && G.Drive.CARS[v.type]; return D ? INFO[v.type].name + ' • ' + D.top + ' km/h' : v.vname || ''; },
-    nearest(x, z, r) { let b = null, bd = r; for (const v of list) { if (v.hidden || v.noEnter || v.burnt) continue; { const P = G.Player; if (P && !P.vehicle && Math.abs((v.y || 0) - (P.y || 0)) > (v.kind === 'car' ? 1.6 : 2.6)) continue; /* [frota] another floor */ } const d = Math.hypot(v.x - x, v.z - z) - (v.hl > 2.5 ? v.hl - 2.5 : 0); /* [Veículos] long vehicles: distance to the body */ if (d < bd) { bd = d; b = v; } } return b; },
+    nearest(x, z, r) { let b = null, bd = r; for (const v of list) { if (v.hidden || v.noEnter || v.burnt) continue; { const P = G.Player; if (P && !P.vehicle && Math.abs((v.y || 0) - (P.y || 0)) > (v.kind === 'car' ? 1.6 : v.kind === 'jet' ? 4.2 : 2.6)) continue; /* [frota] another floor; piers stand well above the boats at low tide */ } const d = Math.hypot(v.x - x, v.z - z) - (v.hl > 2.5 ? v.hl - 2.5 : 0); /* [Veículos] long vehicles: distance to the body */ if (d < bd) { bd = d; b = v; } } return b; },
     enter(v) {
       G.lastCar = v.kind === 'car' ? v : G.lastCar;
       if (v.mode === 'traffic' && G.crime) G.crime(0.6, 'carjack'); // carjacking
