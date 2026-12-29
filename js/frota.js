@@ -267,7 +267,7 @@
   const ondaY = (x, z) => (G.waveHeight ? G.waveHeight(x, z, G.U.time.value) : G.WL) + 0.06;
   function fazLancha() {
     const g = new T.Group(); g.rotation.order = 'YXZ'; const m = new T.Mesh(BA.im[0].geometry, BA.mat); m.castShadow = true; g.add(m); g.visible = false; G.scene.add(g); G.noReflect.push(g);
-    const v = { kind: 'jet', sub: 'lancha', tipo: 'lancha', cjType: 'fr_lancha', g, m, x: 0, z: 0, y: G.WL, h: 0, vx: 0, vz: 0, vy: 0, vf: 0, steer: 0, spin: 0, mode: 'parked', nitro: 1, air: 0, hidden: true, wb: 7, acc: 0.62, maxN: 34, hl: 3.95, hw: 1.28, circ: [-2.6, 0, 2.6], cr: 1.2, exitD: 2.1, camK: 1.6, vname: 'LANCHA 25 PÉS • 97 km/h', rotulo: 'PILOTAR A LANCHA', saida: doPier, ext: updLancha }; G.Veh.list.push(v); BA.pool.push(v); return v;
+    const v = { kind: 'jet', sub: 'lancha', tipo: 'lancha', cjType: 'fr_lancha', g, m, x: 0, z: 0, y: G.WL, h: 0, vx: 0, vz: 0, vy: 0, vf: 0, steer: 0, spin: 0, mode: 'parked', nitro: 1, air: 0, hidden: true, wb: 7, acc: 0.72, maxN: 34, maxV: 31, hl: 3.95, hw: 1.28, circ: [-2.6, 0, 2.6], cr: 1.2, exitD: 2.1, camK: 1.6, vname: 'LANCHA 25 PÉS • 111 km/h', rotulo: 'PILOTAR A LANCHA', saida: doPier, ext: updLancha }; G.Veh.list.push(v); BA.pool.push(v); return v;
   }
   function doPier(v) { let b = null, bd = 6.2; const o = _d; for (let r = 1.8; r <= 6; r += 0.7) for (let i = 0; i < 16; i++) { const a = i * PI / 8, x = v.x + Math.sin(a) * r, z = v.z + Math.cos(a) * r, y = G.ground(x, z); if (y < G.WL + 0.4 || y > G.WL + 4.5 || r >= bd) continue; o.x = x; o.z = z; if (G.pushOut(o, 0.35, y + 0.4)) continue; bd = r; b = { x, z, h: v.h, swim: false, land: true }; } return b; }
   function updLancha(v, dt) {
@@ -279,11 +279,11 @@
     else if (Math.abs(v.x - P.x) + Math.abs(v.z - P.z) < 160) { const f = Math.sin(v.h) * 2, c = Math.cos(v.h) * 2; v.y = ondaY(v.x, v.z); v.pitch = -Math.atan2(ondaY(v.x + f, v.z + c) - ondaY(v.x - f, v.z - c), 4) * 0.7; v.roll = -Math.atan2(ondaY(v.x + c * 0.6, v.z - f * 0.6) - ondaY(v.x - c * 0.6, v.z + f * 0.6), 2.4) * -0.6; }
     v.g.visible = Math.abs(v.x - P.x) + Math.abs(v.z - P.z) < 600; v.g.position.set(v.x, v.y, v.z); v.g.rotation.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ');
   }
-  function piloto() { const P = G.Player, v = P && P.vehicle; if (!v || v.tipo !== 'lancha' || !P.c) return; const r = P.c.root; r.visible = true; r.rotation.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); r.position.set(0.05, 0.34, -0.72).applyEuler(r.rotation); r.position.x += v.x; r.position.y += v.y; r.position.z += v.z; }
+  function piloto() { const P = G.Player, v = P && P.vehicle; if (!v || v.tipo !== 'lancha' || !P.c || G.Nautica) return; const r = P.c.root; r.visible = true; r.rotation.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); r.position.set(0.05, 0.34, -0.72).applyEuler(r.rotation); r.position.x += v.x; r.position.y += v.y; r.position.z += v.z; }
   function iniciaBarcos() {
     const st = G.Sites; if (!st || !st.boats || !st.marina) return; G.carjackTypes.fr_lancha = { style: 'hop', seat: { x: 0, y: 1.25, z: -0.9 }, spread: 0.12, sit: 0.75 };
     BA.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.08, side: T.DoubleSide }); const L = st.boats().filter((q) => G.isDeepWater(q[0], q[1], 0.9)); BA.spots = L.map((q, i) => ({ x: q[0], z: q[1], h: q[2], k: i % 3, v: null })); if (!L.length) return;
-    BC.forEach((c, k) => { const g = lanchaGeo(c), S2 = BA.spots.filter((s) => s.k === k), m = new T.InstancedMesh(g, BA.mat, Math.max(1, S2.length)); m.userData.nosol = true; m.userData.noCull = 1; m.frustumCulled = false; m.name = 'lanchas'; S2.forEach((s, i) => { s.i = i; mostra(m, s, 1); }); m.count = S2.length; BA.im.push(m); G.scene.add(m); });
+    BC.forEach((c, k) => { const g = G.Nautica ? G.Nautica.lanchaInteira(c) : lanchaGeo(c), S2 = BA.spots.filter((s) => s.k === k), m = new T.InstancedMesh(g, BA.mat, Math.max(1, S2.length)); m.userData.nosol = true; m.userData.noCull = 1; m.frustumCulled = false; m.name = 'lanchas'; S2.forEach((s, i) => { s.i = i; mostra(m, s, 1); }); m.count = S2.length; BA.im.push(m); G.scene.add(m); });
   }
   function mostra(m, s, on) { m.setMatrixAt(s.i, _m.compose(_a.set(s.x, G.WL + 0.06, s.z), _q.setFromEuler(_e.set(0, s.h, 0)), _s.setScalar(on ? 1 : 0))); m.instanceMatrix.needsUpdate = true; }
   let tB = 0; function barcos(dt) {
@@ -294,7 +294,7 @@
       // Recycle unused distant boats first; grow the real pool only at boarding distance, bounded by berths.
       if (!v) { if (bd <= 12 && BA.pool.length < BA.spots.length) v = fazLancha(); else return; }
       else { v.berco.v = null; mostra(BA.im[v.berco.k], v.berco, 1); } }
-    for (const q of G.Veh.list) if (q !== v && q.kind === 'jet' && !q.hidden && Math.hypot(q.x - b.x, q.z - b.z) < 5) return; v.m.geometry = BA.im[b.k].geometry; v.x = b.x; v.z = b.z; v.h = b.h; v.vx = v.vz = v.vf = v.steer = v.spin = 0; v.y = ondaY(b.x, b.z); v.berco = b; b.v = v; v.hidden = false; v.touched = false; v.mode = 'parked'; mostra(BA.im[b.k], b, 0);
+    for (const q of G.Veh.list) if (q !== v && q.kind === 'jet' && !q.hidden && Math.hypot(q.x - b.x, q.z - b.z) < 5) return; v.m.geometry = BA.im[b.k].geometry; v.corV = BC[b.k]; v.x = b.x; v.z = b.z; v.h = b.h; v.vx = v.vz = v.vf = v.steer = v.spin = 0; v.y = ondaY(b.x, b.z); v.berco = b; b.v = v; v.hidden = false; v.touched = false; v.mode = 'parked'; mostra(BA.im[b.k], b, 0);
   }
 
   // ================================================================ guns: turret follows the camera, ring on the point that will be hit
@@ -379,7 +379,7 @@
     init() {
       if (!G.Fleet || !G.Fleet.kit) { console.warn('frota: vfleet kit missing'); return; } K = G.Fleet.kit; ({ box, cylX, cylZ, ball, limb, tube, merge } = K); const c0 = K.col; col = (g, c) => { g = c0(g, c); for (const n of Object.keys(g.attributes)) if (!/^(position|normal|uv|color)$/.test(n)) g.deleteAttribute(n); return g; };
       assentos(); coletar(); iniciaBarcos(); FR.ok = 1; const pa = G.onAct; G.onAct = (...a) => { if (!(G.carjack && G.carjack.busy())) { const F = fabrica(); if (F) tomarFork(F); } return pa ? pa(...a) : false; };
-      if (G.Health) { const b = G.Health.damage; G.Health.damage = (n, src) => { const v = G.Player && G.Player.vehicle, d = v && v.def; if (d && d.blind && v.hp > 0 && /tiro|explosao|batida|crash|car/.test(src || '')) n *= d.blind; return n > 0.4 || !d ? b(n, src) : undefined; }; }
+      if (G.Health) { const b = G.Health.damage; G.Health.damage = (n, src) => { const v = G.Player && G.Player.vehicle, d = v && v.def, bl = v && G.Veh.blindagem && G.Veh.blindagem(v); if (d && d.blind && v.hp > 0 && /tiro|explosao|batida|crash|car/.test(src || '')) n *= d.blind; else if (bl && v.hp > 0 && /tiro|explosao|batida|crash|car/.test(src || '')) n *= cl(bl[0] * 1.3, 0.08, 1); return n > 0.4 || !(d || bl) ? b(n, src) : undefined; }; }
     },
     update(dt) {
       if (!FR.ok || !G.Player) return; rondar(dt); assentar(); barcos(dt); if (FE.length) granadas(dt); anel(); const P = G.Player; if (P.vehicle) return;

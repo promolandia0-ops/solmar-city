@@ -266,7 +266,7 @@
     if (!v._sub) { const sp = Math.hypot(v.vx || 0, v.vz || 0), n = Math.min(5, Math.ceil(sp * dt / 0.5)); if (n > 1) { v._sub = 1; for (let i = 0; i < n; i++) physics(v, dt / n, thr, st, hb, nitro); v._sub = 0; return; } }
     const fx = Math.sin(v.h), fz = Math.cos(v.h); let vf = v.vx * fx + v.vz * fz, vr = v.vx * -fz + v.vz * fx;
     const tyres = v.kind === 'car' && (v.mode === 'player' || v.pilot) && G.Drive; // the player's car: real tyre model (drive.js)
-    const jet = v.kind === 'jet', MAX = nitro && v.nitro > 0 ? (v.maxN || 64) : jet ? 27 : (v.maxV || (v.cop ? 58 : 47)), ACC = v.acc || 1;
+    const jet = v.kind === 'jet', MAX = nitro && v.nitro > 0 ? (v.maxN || 64) : jet ? (v.maxV || 33) : (v.maxV || (v.cop ? 58 : 47)), ACC = v.acc || 1;
     if (tyres) { /* nitro handled by drive.js */ } else if (nitro && v.nitro > 0 && (thr > 0 || (jet && thr > -0.05 && (thr = 1)))) { if (!v.nitroOn) G.sfx.play('nitro'); v.nitro = Math.max(0, v.nitro - dt * 0.22); v.nitroOn = true; } else { v.nitro = Math.min(1, v.nitro + dt * 0.06); v.nitroOn = false; }
     const grounded = v.air <= 0.05;
     if (grounded && tyres) [vf, vr] = G.Drive.step(v, dt, thr, st, hb, nitro);
@@ -284,7 +284,7 @@
     const ox = v.x, oz = v.z; v.x += v.vx * dt; v.z += v.vz * dt;
     if (jet) {
       G.baixoY = G.WL; const fundo = G.isDeepWater(v.x, v.z, 0.5); G.baixoY = null; /* boats pass under bridges */ if (!fundo) { v.x = ox; v.z = oz; v.vx *= -0.3; v.vz *= -0.3; }
-      const tw = G.U.time.value, wh = G.waveHeight ? G.waveHeight : () => G.WL; v.y = wh(v.x, v.z, tw) + 0.08; const fx2 = Math.sin(v.h) * 1.4, fz2 = Math.cos(v.h) * 1.4; v.pitch = -Math.atan2(wh(v.x + fx2, v.z + fz2, tw) - wh(v.x - fx2, v.z - fz2, tw), 2.8) - Math.min(0.15, Math.abs(vf) * 0.005); v.roll = G.clamp(v.steer * vf * 0.02, -0.35, 0.35); return;
+      if (G.Nautica && G.Nautica.flutua(v, dt)) return; const tw = G.U.time.value, wh = G.waveHeight ? G.waveHeight : () => G.WL; v.y = wh(v.x, v.z, tw) + 0.08; const fx2 = Math.sin(v.h) * 1.4, fz2 = Math.cos(v.h) * 1.4; v.pitch = -Math.atan2(wh(v.x + fx2, v.z + fz2, tw) - wh(v.x - fx2, v.z - fz2, tw), 2.8) - Math.min(0.15, Math.abs(vf) * 0.005); v.roll = G.clamp(v.steer * vf * 0.02, -0.35, 0.35); return;
     }
     const cfx = Math.sin(v.h), cfz = Math.cos(v.h);
     for (const off of (v.circ || CIRC)) {

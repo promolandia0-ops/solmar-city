@@ -205,7 +205,7 @@
     t.hurt = (dmg, dir, src, boom) => {
       if (!t.alive || (src && src.mil)) return;
       if (!boom) { G.Combat.sparks(_a.set(t.x - dir.x * 1.8, t.y + 1.4, t.z - dir.z * 1.8), 5, _b.set(-dir.x, 0.4, -dir.z), '#ffd080', 3); G.Combat.sound('metal', t.x, t.y + 1, t.z, 0.9); }
-      t.hp -= dmg * (boom ? 3 : 0.3);
+      t.hp -= dmg * (boom ? 0.24 : 0.02); /* five rockets; rifles only scratch the paint */
       if (src === 'player' && G.crime) G.crime(0.5, 'explosion');
       if (t.hp <= 0) killTank(t, src);
     };
@@ -364,7 +364,7 @@
     h.hurt = (dmg, dir, src, boom) => {
       if (!h.alive || (src && src.mil)) return;
       if (!boom) { G.Combat.sparks(_a.copy(h.pos), 4, _b.set(-dir.x, 0.2, -dir.z), '#ffd080', 3); G.Combat.sound('metal', h.pos.x, h.pos.y, h.pos.z, 0.7); }
-      h.hp -= dmg * (boom ? 2 : 0.6);
+      h.hp -= dmg * (boom ? (h.pol ? 0.55 : 0.36) : h.pol ? 0.26 : 0.13);
       if (src === 'player' && G.crime) G.crime(0.4, 'shootcop');
       if (h.hp <= 0) { h.alive = false; h.st = 'down'; h.spinV = 2.5; dropEntry(h.e); G.Combat.explode(h.pos.clone(), h); if (src === 'player') G.toast(h.pol ? 'HELICÓPTERO DA POLÍCIA ABATIDO!' : 'HELICÓPTERO DO EXÉRCITO ABATIDO!', 2.4); }
     };

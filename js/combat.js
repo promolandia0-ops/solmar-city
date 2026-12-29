@@ -1514,7 +1514,7 @@
     if (TEST === 'shop') { P.x = SHOP.x + 6; P.z = SHOP.z + 3; }
   }
   G.Combat = {
-    W, ORDER, CATS, catOf, WIMG, ICON, ICON_W, swap, setAim, startReload, endReload, burn, vib, trigger: (on) => { S.fireHeld = !!on; if (on) { S.firePressed = true; S.press = 0.3; } }, openWheel: () => G.Inv && G.Inv.open('armas'), closeWheel: () => G.Inv && G.Inv.close(), explode, makeGun, pose, rig, aimBone, ik2, shot, npcFire, trace, sound, gunSound, muzzleFlash, sparks, puff, tracer, give, select, cycle,
+    W, ORDER, CATS, catOf, WIMG, ICON, ICON_W, swap, setAim, startReload, endReload, burn, vib, trigger: (on) => { S.fireHeld = !!on; if (on) { S.firePressed = true; S.press = 0.3; } }, openWheel: () => G.Inv && G.Inv.open('armas'), closeWheel: () => G.Inv && G.Inv.close(), explode, makeGun, pose, rig, aimBone, ik2, palma, fecha, shot, npcFire, trace, sound, gunSound, muzzleFlash, sparks, puff, tracer, give, select, cycle,
     FIRES, owned: () => S.owned, current: () => S.cur, state: S, extraTargets, dropGun, makeVestMesh, wearVest, damagePed, armPed, panic, openShop, closeShop, SHOP,
     isAiming: () => AIMC.k > 0.5, playerArmed: () => !W[S.cur].melee, targetsList, hitMarker, witnesses, // [Veículos] drive-by uses targetsList + hitMarker
   };

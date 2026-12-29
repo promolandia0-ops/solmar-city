@@ -574,7 +574,7 @@
   }
   function jetRider(dt) {
     const P = G.Player, v = P.vehicle, c = P.c;
-    if (!v || !c || !v.g || typeOf(v).style !== 'hop') return;
+    if (!v || !c || !v.g || typeOf(v).style !== 'hop' || (G.Nautica && G.Nautica.guia(v))) return;
     if (typeOf(v).land) return mountRider(dt, v, c, typeOf(v));
     const TY = typeOf(v); v.g.updateMatrixWorld(); const w = v.g.localToWorld(_V.set(TY.seat.x, TY.seat.y, TY.seat.z));
     c.root.visible = true;

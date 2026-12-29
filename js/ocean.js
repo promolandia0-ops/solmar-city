@@ -31,8 +31,7 @@
     float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hsh(i), hsh(i + vec2(1, 0)), f.x), mix(hsh(i + vec2(0, 1)), hsh(i + vec2(1, 1)), f.x), f.y); }`;
   const vert = `${COMMON}
-    uniform mat4 textureMatrix;
-    varying vec3 vWP; varying vec4 vMirror; varying float vH; varying float vShore; varying float vSurf; varying float vDist; varying vec3 vN;
+    varying vec3 vWP; varying float vH; varying float vShore; varying float vSurf; varying float vDist; varying vec3 vN;
     #include <fog_pars_vertex>
     void wave(vec2 p, vec2 d, float L, float A, float Q, float dist, inout vec3 P, inout float H){
       float k = 6.2831853 / L, c = sqrt(9.81 / k), f = k * (dot(d, p) - c * uT * 0.85);
@@ -84,13 +83,12 @@
       float hx = height(p + vec2(e, 0.0), dist, s1, d1), hz = height(p + vec2(0.0, e), dist, s2, d2);
       vN = normalize(vec3(h - hx, e, h - hz));
       vH = clamp(h / ${AMP.toFixed(3)} * 1.6, -1.0, 1.0); vSurf = surf; vShore = shore; vDist = dist; vWP = wp;
-      vMirror = textureMatrix * vec4(wp0.x, ${G.WL.toFixed(2)}, wp0.z, 1.0);
       vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
       gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`;
   const frag = `${COMMON}
-    uniform sampler2D mirrorSampler; uniform sampler2D normalSampler;
+    uniform mat4 textureMatrix; uniform sampler2D mirrorSampler; uniform sampler2D normalSampler;
     uniform vec3 sunColor; uniform vec3 sunDirection; uniform vec3 waterColor; uniform vec3 uShallow; uniform vec3 uFoamCol; uniform vec3 uWaterAmb; uniform float uNight;
       // rings left by bodies, bait, boats (agua29.js): slope of up to eight travelling wave packets
       uniform vec4 uR[8]; uniform float uRain;
@@ -98,7 +96,7 @@
         if (uRain > 0.05 && dist < 26.0) { for (int k = 0; k < 2; k++) { vec2 q = p * (1.7 + float(k) * 0.9) + float(k) * 7.3, c = floor(q); float h = hsh(c), t = fract(uT * 0.9 + h * 7.0); vec2 d = fract(q) - 0.5 - (vec2(hsh(c + 3.1), hsh(c + 9.7)) - 0.5) * 0.5; float r = length(d) + 1e-3; g += d / r * sin((r - t * 0.45) * 42.0) * smoothstep(0.09, 0.0, abs(r - t * 0.45)) * (1.0 - t) * 0.5 * uRain; } }
         return g; }
     ${G.Agua29.LUZ}
-    varying vec3 vWP; varying vec4 vMirror; varying float vH; varying float vShore; varying float vSurf; varying float vDist; varying vec3 vN;
+    varying vec3 vWP; varying float vH; varying float vShore; varying float vSurf; varying float vDist; varying vec3 vN;
     #include <fog_pars_fragment>
     void main(){
       vec3 N = normalize(vN);
@@ -111,8 +109,10 @@
       float NV = max(dot(N, V), 0.0);
       float fres = 0.02 + 0.98 * pow(1.0 - NV, 5.0);
       // reflection (planar mirror), distorted by the surface
+      // the point of the still-water plane behind this very pixel: a crest never samples outside the mirror image
+      vec3 dM = vWP - cameraPosition; float hM = max(0.05, cameraPosition.y - (${G.WL.toFixed(2)})); vec4 vMirror = textureMatrix * vec4(cameraPosition + dM * (hM / max(-dM.y, hM * 0.0025)), 1.0);
       vec2 muv = vMirror.xy / vMirror.w + N.xz * (0.035 + 0.03 * dfade);
-      vec2 mo = vec2(0.007, 0.0012) * (1.0 + dfade); vec3 refl = (texture2D(mirrorSampler, muv).rgb * 2.0 + texture2D(mirrorSampler, muv + mo).rgb + texture2D(mirrorSampler, muv - mo).rgb + texture2D(mirrorSampler, muv + vec2(mo.x, -mo.y)).rgb) * 0.2; refl = min(refl, mix(vec3(40.0), vec3(0.1, 0.13, 0.2) + refl * 0.25, uNight));
+      float foraM = smoothstep(0.0, 0.05, -min(min(muv.x, 1.0 - muv.x), min(muv.y, 1.0 - muv.y))); muv = clamp(muv, vec2(0.004), vec2(0.996)); vec2 mo = vec2(0.007, 0.0012) * (1.0 + dfade); vec3 refl = (texture2D(mirrorSampler, muv).rgb * 2.0 + texture2D(mirrorSampler, muv + mo).rgb + texture2D(mirrorSampler, muv - mo).rgb + texture2D(mirrorSampler, muv + vec2(mo.x, -mo.y)).rgb) * 0.2; refl = mix(refl, fogColor, foraM); /* the mirror is a frame or two old when the camera swings: no stretched border */ refl = min(refl, mix(vec3(40.0), vec3(0.1, 0.13, 0.2) + refl * 0.25, uNight));
       // water body: deep colour → turquoise shallows, lit by the sky
       float shallow = 1.0 - smoothstep(0.0, 190.0, vShore);
       vec3 body = mix(waterColor, uShallow, shallow * shallow * 0.9);

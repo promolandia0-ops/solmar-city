@@ -427,13 +427,13 @@
       v.prevSc = v.sc; v.prevType = v.type;
     }
     v.force = force; if (G.Veh.setType) G.Veh.setType(v, F.type || 0); if (F.malha && G.Forca) G.Forca.vestir(v, F.malha); else v.malha = null; v.sc = F.sc ? F.sc.slice() : [1, 1, 1];
-    v.cop = true; v.mode = 'police'; v.ps = 'chase'; G.Veh.recolor(v, F.car); v.shotDmg = 0; v.burnt = false;
+    v.cop = true; v.mode = 'police'; v.ps = 'chase'; G.Veh.recolor(v, F.car); v.shotDmg = 0; v.burnt = false; if (G.Veh.ARM) v.blindagem = G.Veh.ARM[force] || G.Veh.ARM.pol;
     v.vx = Math.sin(v.h) * v.vf; v.vz = Math.cos(v.h) * v.vf; v.air = 0; v.pg = G.smoothGround(v.x, v.z); v.reT = 0; v.dbCd = 2; v.box = cops.length % 3 === 0 ? 0 : cops.length % 2 ? 1 : -1; cops.push(v);
   }
 
   function releaseCruiser(v) {
     v.cop = false; v.ps = null; v.roadblock = false; v.zg = null; if (v.mode === 'police') { v.mode = 'parked'; v.touched = true; } if (v.malha) { v.force = null; return; } // forca.js gives the old look back once it is far away
-    if (!v.burnt && v.prevColor) G.Veh.recolor(v, v.prevColor); if (v.prevType != null && G.Veh.setType) G.Veh.setType(v, v.prevType); if (v.prevSc) v.sc = v.prevSc; v.force = null;
+    if (!v.burnt && v.prevColor) G.Veh.recolor(v, v.prevColor); if (v.prevType != null && G.Veh.setType) G.Veh.setType(v, v.prevType); if (v.prevSc) v.sc = v.prevSc; v.force = null; if (!(G.Player && G.Player.vehicle === v)) v.blindagem = undefined;
   }
 
   // ------------------------------------------------------------------ officer update

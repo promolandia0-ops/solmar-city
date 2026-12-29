@@ -279,8 +279,13 @@
   // ---------------------------------------------------------------- damage model
   const tracked = new Set();
   function init(v) { if (v.hpMax == null) { v.hpMax = HPDEF[v.kind] || 1000; } if (v.hp == null) v.hp = v.hpMax; tracked.add(v); v._lx = v.x; v._lz = v.z; }
+  // armour: how much of a bullet / a blast / a knock gets through [bullet, blast, knock]; glass: 1 = the windows hold
+  const ARM = { tanque: [0.012, 0.42, 0.12, 1], blindado: [0.05, 0.4, 0.3, 1], caminhaoEB: [0.2, 0.55, 0.4], bombeiro: [0.5, 0.7, 0.5], ataque: [0.16, 0.42, 0.55], caca: [0.4, 0.6, 1], transporte: [0.4, 0.6, 1], swat: [0.05, 0.36, 0.3, 1], army: [0.18, 0.5, 0.4], tat: [0.16, 0.45, 0.45, 1], pol: [0.38, 0.62, 0.5] };
+  const blinda = (v) => (v.blindagem !== undefined ? v.blindagem : v.cop ? ARM[v.force] || ARM.pol : (v.blindagem = ARM[v.tipo] || (v.malha === 'blindado' ? ARM.swat : v.malha === 'caminhao' ? ARM.army : v.malha ? ARM.pol : null)));
+  const quanto = (v) => (v.cop ? ARM[v.force] || ARM.pol : blinda(v)); let tilT = 0;
   function damage(v, amount, point, o = {}) {
-    if (!v || v.fake || v.cj) return;
+    if (!v || v.fake || v.cj) return; const bl = quanto(v);
+    if (bl && amount > 0) { amount *= o.blast ? bl[1] : o.bullet ? bl[0] : o.src ? bl[1] : bl[2]; if (bl[3] && o.glass && (v.hp == null || v.hp > (v.hpMax || 1000) * 0.45)) o = { ...o, glass: false }; if (o.bullet && point && bl[0] < 0.3 && G.Combat && G.clock > tilT) { tilT = G.clock + 0.07; G.Combat.sound('metal', point.x, point.y, point.z, 0.7); G.Combat.sparks(point, 4, new T.Vector3(point.x - v.x, 0.5, point.z - v.z).normalize(), '#ffd9a0', 3); } }
     if (v.dmgParent) { damage(v.dmgParent, amount * 0.8, point, o); return; }
     init(v); if (v.burnt) return;
     if (o.src) v.lastHitBy = o.src;
@@ -455,7 +460,7 @@
     name: 'vdamage', label: 'Enchendo os tanques…',
     init() {
       SMOKE = makeSystem(360, false); FIRE = makeSystem(320, true);
-      G.Veh.damage = damage; G.Veh.onImpact = onImpact; G.Veh.ignite = ignite; G.Veh.explodeV = explodeV; G.Veh.repair = repair; G.Veh.semMalha = attach; G.Veh.fx = { smokePuff, flame, fireball };
+      G.Veh.ARM = ARM; G.Veh.blindagem = quanto; G.Veh.damage = damage; G.Veh.onImpact = onImpact; G.Veh.ignite = ignite; G.Veh.explodeV = explodeV; G.Veh.repair = repair; G.Veh.semMalha = attach; G.Veh.fx = { smokePuff, flame, fireball };
       G.driveByOK = driveByOK;
       G.Veh.fxStep = (dt, n) => { for (let k = 0; k < n; k++) { updateDamage(dt); stepSystem(SMOKE, dt, 0.25, 0.9); stepSystem(FIRE, dt, 2.2, 1.4); } };
       if (G.Combat && G.Combat.trace) { DB.HIT = G.Combat.trace(new T.Vector3(0, -500, 0), new T.Vector3(0, -1, 0), 0.01, 'player'); }

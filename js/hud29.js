@@ -27,7 +27,7 @@ body:not(.av) #btns .b,#btns .cbB,#btns #invB,#tops #bCam{border:calc(max(var(--
 #tops{position:static!important;display:contents!important}#tops #bTime,#tops #bQual,#tops #bWeather{display:none!important}
 #tops #bCam,#btns #invB{position:absolute;min-width:0;min-height:0;pointer-events:auto;display:flex;align-items:center;justify-content:center;font-size:calc(max(var(--u)*17,10px))}
 #btns #invB{border-color:#ffce68}#btns #invB[style*="grid"]{display:flex!important}#btns #invB svg,#tops #bCam svg{width:calc(var(--u)*36);height:calc(var(--u)*36);flex:none}
-body:not(.incar) #bCam,body:not(.incar) #invB,body.av #bCam{flex-direction:column;gap:0;border-radius:50%}
+body.av #btns #invB{display:none!important}body:not(.incar) #bCam,body:not(.incar) #invB,body.av #bCam{flex-direction:column;gap:0;border-radius:50%}
 body.incar:not(.av) #bCam,body.incar:not(.av) #invB{border-radius:99px;gap:calc(var(--u)*9);font-size:calc(max(var(--u)*24,13px));border-color:var(--bd)!important}
 #btns #cbFire svg{width:58%;height:58%}#btns #cbFire.soco svg{width:62%;height:62%}#btns #cbAim svg{width:56%;height:56%}#btns #cbRel svg{width:50%;height:50%}
 #btns #cbRel{border-color:transparent}#btns #cbRel:before{inset:calc(var(--u)*-1)}
