@@ -48,6 +48,10 @@ public class Filme implements SurfaceHolder.Callback {
     private int larg = 1440, alt = 666;
     private long toque;
     private WebView web;
+    /** a scene of the story, asked by the page in the middle of the game (cena): the opening object keeps the bridge and owns it */
+    private Filme filha;
+    private boolean cena;
+    private long aviso;
 
     public Filme(Activity tela, FrameLayout raiz, String arquivo, Runnable aoFim) {
         this.tela = tela; this.raiz = raiz; this.arquivo = arquivo; this.aoFim = aoFim;
@@ -107,7 +111,7 @@ public class Filme implements SurfaceHolder.Callback {
             mp.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength());
             f.close();
         } catch (java.io.IOException comprimido) { // the asset was packed compressed: play a copy
-            File c = new File(tela.getCacheDir(), "abertura.mp4");
+            File c = new File(tela.getCacheDir(), cena ? "cena.mp4" : "abertura.mp4");
             InputStream in = tela.getAssets().open(arquivo);
             OutputStream out = new FileOutputStream(c);
             byte[] b = new byte[65536];
@@ -115,6 +119,21 @@ public class Filme implements SurfaceHolder.Callback {
             in.close(); out.close();
             mp.setDataSource(c.getAbsolutePath());
         }
+    }
+
+    /** The page asks for a story scene (video/NAME); at the end the page gets window.CENA_FIM(). */
+    @JavascriptInterface public boolean cena(final String nome) {
+        if (nome == null || !nome.matches("[a-z0-9_]+\\.mp4") || web == null) return false;
+        tela.runOnUiThread(new Tarefa(this, 5, nome));
+        return true;
+    }
+    private void abreCena(String nome) {
+        if (filha != null && !filha.acabou) return;
+        String pasta = arquivo.substring(0, arquivo.lastIndexOf('/') + 1);
+        filha = new Filme(tela, raiz, pasta + nome, null);
+        filha.cena = true;
+        filha.volume = volume;
+        filha.abre(web);
     }
 
     void toca() {
@@ -126,7 +145,7 @@ public class Filme implements SurfaceHolder.Callback {
         if (comecou) return;
         comecou = true;
         Log.i(TAG, "comecou");
-        dica.animate().alpha(1f).setStartDelay(1300).setDuration(400).start();
+        if (!cena) dica.animate().alpha(1f).setStartDelay(1300).setDuration(400).start();
     }
 
     void encaixa() {
@@ -145,6 +164,15 @@ public class Filme implements SurfaceHolder.Callback {
         long t = SystemClock.uptimeMillis();
         if (t - toque < 600 || !comecou) return true;
         toque = t;
+        if (cena && t - aviso > 3000) { // story scene: the first tap only asks, so nobody loses it by accident
+            aviso = t;
+            dica.setText("Toque de novo para pular");
+            dica.animate().cancel();
+            dica.setAlpha(1f);
+            dica.animate().alpha(0f).setStartDelay(2600).setDuration(400).start();
+            return true;
+        }
+        if (cena) { fecha(); return true; }
         try { // first tap: past the ident, to the film; next one: to the game
             if (!pronto && mp != null && mp.getCurrentPosition() < VINHETA_MS - 400) {
                 Log.i(TAG, "toque em " + mp.getCurrentPosition() + " ms: vai para o filme");
@@ -164,7 +192,7 @@ public class Filme implements SurfaceHolder.Callback {
         Log.i(TAG, "fim, tocou=" + comecou);
         final MediaPlayer m = mp; mp = null;
         if (m != null) try { m.release(); } catch (Exception ignored) { }
-        if (web != null) web.evaluateJavascript("window.VIN&&VIN.sai&&VIN.sai()", null);
+        if (web != null) web.evaluateJavascript(cena ? "window.CENA_FIM&&window.CENA_FIM(" + comecou + ")" : "window.VIN&&VIN.sai&&VIN.sai()", null);
         if (aoFim != null) aoFim.run();
         final FrameLayout c = capa;
         if (c == null) return;
@@ -180,8 +208,8 @@ public class Filme implements SurfaceHolder.Callback {
     boolean comecou() { return comecou; }
     boolean acabou() { return acabou; }
 
-    public void pausa() { pausado = true; try { if (mp != null && preparado && mp.isPlaying()) mp.pause(); } catch (IllegalStateException ignored) { } }
-    public void volta() { pausado = false; toca(); }
+    public void pausa() { pausado = true; if (filha != null) filha.pausa(); try { if (mp != null && preparado && mp.isPlaying()) mp.pause(); } catch (IllegalStateException ignored) { } }
+    public void volta() { pausado = false; if (filha != null) filha.volta(); toca(); }
 
     @Override public void surfaceCreated(SurfaceHolder h) { temTela = true; try { if (mp != null) mp.setDisplay(h); } catch (IllegalStateException ignored) { } toca(); }
     @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int a) { }
@@ -219,6 +247,7 @@ public class Filme implements SurfaceHolder.Callback {
             if (q == 1) { if (f.quadro != null) f.quadro.setLayoutParams((ViewGroup.LayoutParams) o); }
             else if (q == 2) f.raiz.removeView((View) o);
             else if (q == 3) { if (!f.acabou && f.dica != null) f.dica.setText("Jogo pronto \u00b7 toque para jogar"); }
+            else if (q == 5) f.abreCena((String) o);
             else if (q == 4) { try { if (f.mp != null) f.mp.setVolume(f.volume, f.volume); } catch (IllegalStateException ignored) { } }
         }
     }

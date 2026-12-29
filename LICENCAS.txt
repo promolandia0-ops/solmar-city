@@ -33,3 +33,15 @@ Sons de batida e de pneu (versão 2.9.1)
   (github.com/godotengine/godot-demo-projects) — licença MIT, Copyright (c) 2014-present Godot Engine contributors,
   Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. A licença MIT permite uso comercial, com este aviso mantido.
   Os arquivos foram cortados e tiveram o volume ajustado.
+
+Corpo, rosto e pele de Ravi e Theo (jogo e cena do capítulo 1)
+- "Reom": malha de ComplexAce, formas do rosto e texturas de Hope, do projeto CharMorph
+  (github.com/Upliner/CharMorph-db, pasta characters/reom). Licença: CC-BY, como informada pelos autores
+  (Creative Commons Atribuição: creativecommons.org/licenses/by/4.0). Permite uso comercial com este crédito.
+  O modelo foi modificado para o Solmar City. Calça e tênis: Microsoft Rocketbox (MIT, texto acima).
+
+Cena do capítulo 1 (versão 3.0): video/cap1.mp4
+- Imagem: feita para o Solmar City (praia e rua filmadas no próprio jogo, conversa montada no Blender).
+- Movimentos do corpo: Universal Animation Library 1 e 2, Quaternius (CC0).
+- Vozes, música e sons de cena: gerados no ElevenLabs, na conta do dono do projeto (plano pago Creator).
+- Letras: Barlow Condensed e Anton (SIL Open Font License 1.1).

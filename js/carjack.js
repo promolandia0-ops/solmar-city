@@ -69,14 +69,14 @@
   // material that keeps only the door region (mode -1) or punches a door-shaped hole (mode +1)
   function regionMat(base, kind) {
     const m = base.clone(); m.side = T.DoubleSide;
-    const u = { value: 1 }, sdU = { value: 1 }; m.userData.cjMode = u; m.userData.cjSide = sdU;
+    const u = { value: 1 }, sdU = { value: 1 }, dois = { value: 0 }; m.userData.cjMode = u; m.userData.cjSide = sdU; m.userData.cjDois = dois; // cjDois: both front doors cut out (companion getting in)
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.cjMode = u; sh.uniforms.cjSide = sdU; sh.uniforms.cjA = DU.a; sh.uniforms.cjB = DU.b;
+      sh.uniforms.cjMode = u; sh.uniforms.cjSide = sdU; sh.uniforms.cjDois = dois; sh.uniforms.cjA = DU.a; sh.uniforms.cjB = DU.b;
       sh.vertexShader = 'varying vec3 vCjL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCjL = position;');
-      sh.fragmentShader = 'varying vec3 vCjL;\nuniform float cjMode;\nuniform float cjSide;\nuniform vec4 cjA;\nuniform vec4 cjB;\n' + sh.fragmentShader
+      sh.fragmentShader = 'varying vec3 vCjL;\nuniform float cjMode;\nuniform float cjSide;\nuniform float cjDois;\nuniform vec4 cjA;\nuniform vec4 cjB;\n' + sh.fragmentShader
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   { float yTop = min(cjA.w, cjB.x + (cjB.y - vCjL.z) * cjB.z - 0.03);
-    bool inD = vCjL.x * cjSide > cjA.z${kind === 'glass' ? ' * 0.85' : ''} && vCjL.z > cjA.x && vCjL.z < cjA.y && vCjL.y > cjB.w && vCjL.y < yTop;
+    bool inD = (cjDois > 0.5 ? abs(vCjL.x) : vCjL.x * cjSide) > cjA.z${kind === 'glass' ? ' * 0.85' : ''} && vCjL.z > cjA.x && vCjL.z < cjA.y && vCjL.y > cjB.w && vCjL.y < yTop;
     if (inD == (cjMode > 0.0)) discard; }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.07;');
       if (kind === 'body') G.CarGeo.soloHook(sh);
@@ -122,27 +122,37 @@
     RIG.cab = cab; g.add(...parts, hinge, cab);
     G.scene.add(g);
     RIG.g = g; RIG.hinge = hinge;
+    // the other front door, for whoever rides along (historia.js)
+    { const h2 = new T.Group(), bd = regionMat(IB.material, 'body'); bd.userData.cjMode.value = -1; const d2 = new T.Mesh(G.CarGeo.of(0, 'body'), bd); d2.castShadow = true; h2.add(d2); RIG.h2 = h2; RIG.d2 = d2; RIG.mats.push(bd); if (IG) { const gd2 = regionMat(IG.material, 'glass'); gd2.userData.cjMode.value = -1; RIG.g2 = new T.Mesh(G.CarGeo.of(0, 'glass'), gd2); h2.add(RIG.g2); RIG.gmat2 = gd2; } RIG.c2 = new T.Mesh(card.geometry, cab.material); h2.add(RIG.c2); h2.visible = false; g.add(h2); }
     // keep it alive (compiled at boot) but far away until first use
     g.matrix.makeTranslation(0, -3000, 0); g.matrixWorldNeedsUpdate = true;
   }
   function rigAttach(v, sd = 1) {
     if (!RIG.g || !v || typeOf(v).style !== 'door') return;
-    if (RIG.v && RIG.v !== v) rigRelease();
+    if (RIG.v && RIG.v !== v) { if (RIG.segura) solta(); rigRelease(); }
     RIG.v = v; RIG.auto = null; RIG.sd = sd; useCar(v);
     RIG.hinge.position.z = DZ1; RIG.door.position.z = -DZ1; if (RIG.dglass) RIG.dglass.position.z = -DZ1; RIG.card.position.z = -(DZ1 - DZ0) / 2; RIG.card.position.y = SEAT.y + 0.14; RIG.card.scale.z = (DZ1 - DZ0) / 1.16; RIG.cab.position.set(0, SEAT.y - 0.56, SEAT.z + 0.28); RIG.cab.scale.x = Math.min(1, HX / 0.95);
     { const gb = v.det ? v.det.body.geometry : G.CarGeo.of(v.type, 'body'), gg = v.det ? v.det.glass.geometry : G.CarGeo.of(v.type, 'glass'); /* a dented car opens its dented door */ RIG.g.children[0].geometry = RIG.door.geometry = gb; if (RIG.dglass) RIG.g.children[1].geometry = RIG.dglass.geometry = gg; }
     for (const m of RIG.mats.concat(RIG.gmats || [])) m.userData.cjSide.value = sd;
     RIG.hinge.position.x = sd * HX; RIG.door.position.x = -sd * HX; if (RIG.dglass) RIG.dglass.position.x = -sd * HX; RIG.card.position.x = -0.07 * sd;
     IB.getColorAt(v.k, _col); for (const m of RIG.mats) m.color.copy(_col);
+    if (RIG.segura) { if (sd < 0) solta(); else for (const m of [RIG.d2.material, RIG.gmat2]) if (m) m.userData.cjSide.value = -1; }
   }
-  function rigRelease() { RIG.v = null; RIG.ang = 0; RIG.auto = null; if (RIG.g) { RIG.g.visible = false; } }
+  // second door: side -sd of the rig in use; carona(v) attaches the rig if nobody did, solta() lets it go
+  function carona(v) {
+    if (!RIG.g || !v || typeOf(v).style !== 'door') return false; if (RIG.v !== v) { RIG.segura = 0; rigAttach(v, 1); RIG.ang = 0; } if (RIG.sd !== 1) return false; useCar(v); RIG.segura = 1; RIG.a2 = 0;
+    for (const m of [RIG.mats[0], RIG.gmats && RIG.gmats[0]]) if (m) m.userData.cjDois.value = 1; for (const m of [RIG.d2.material, RIG.gmat2]) if (m) m.userData.cjSide.value = -1; RIG.d2.material.color.copy(RIG.mats[0].color);
+    RIG.d2.geometry = RIG.door.geometry; if (RIG.g2) RIG.g2.geometry = RIG.dglass.geometry; RIG.h2.position.set(-HX, 0, DZ1); RIG.d2.position.set(HX, 0, -DZ1); if (RIG.g2) RIG.g2.position.set(HX, 0, -DZ1); RIG.c2.position.copy(RIG.card.position); RIG.c2.position.x = 0.07; RIG.c2.scale.copy(RIG.card.scale); RIG.h2.visible = true; return true;
+  }
+  function solta() { if (!RIG.segura) return; RIG.segura = 0; RIG.a2 = 0; RIG.h2.visible = false; for (const m of [RIG.mats[0], RIG.gmats && RIG.gmats[0]]) if (m) m.userData.cjDois.value = 0; if (!S && !RIG.auto) rigRelease(); }
+  function rigRelease() { if (RIG.segura && RIG.v && !RIG.v.hidden) { RIG.ang = 0; RIG.auto = null; return; } if (RIG.segura) { RIG.segura = 0; RIG.h2.visible = false; for (const m of [RIG.mats[0], RIG.gmats && RIG.gmats[0]]) if (m) m.userData.cjDois.value = 0; } RIG.v = null; RIG.ang = 0; RIG.auto = null; if (RIG.g) { RIG.g.visible = false; } }
   function rigSync() {
     const v = RIG.v; if (!RIG.g) return;
     if (!v || v.hidden) { if (v) rigRelease(); return; }
     RIG.g.visible = true;
     _E.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); _Q.setFromEuler(_E);
     RIG.g.matrix.compose(_V.set(v.x, v.y, v.z), _Q, _S.set(v.sc[0], v.sc[1], v.sc[2])); RIG.g.matrixWorldNeedsUpdate = true;
-    RIG.hinge.rotation.y = -RIG.ang * (RIG.sd || 1);
+    RIG.hinge.rotation.y = -RIG.ang * (RIG.sd || 1); if (RIG.segura) RIG.h2.rotation.y = RIG.a2;
     IB.setMatrixAt(v.k, ZERO); IB.instanceMatrix.needsUpdate = true;
     if (IG) { IG.setMatrixAt(v.k, ZERO); IG.instanceMatrix.needsUpdate = true; }
   }
@@ -662,7 +672,7 @@
       const prev = G.onAct;
       G.onAct = () => (prev && prev()) || onAct();
       for (let i = 0; i < 2; i++) makeDriver(i ? 'woman' : 'man'); // [Veículos] extra drivers for thrown motoboys / bus drivers
-      G.carjack = { busy: () => !!S, proxy, abort, drivers, rigV: () => RIG.v,
+      G.carjack = { seq: () => S, api: { L2W, W2L, applyPose, hipH, useCar, place, seatY, carona, solta, porta: (a) => { RIG.a2 = a; }, OPEN, seat: () => SEAT, HX: () => HX, sd: () => RIG.sd, tipo: (v) => typeOf(v).style, bloqueada: doorBlocked }, busy: () => !!S, proxy, abort, drivers, rigV: () => RIG.v,
         // [Veículos] spawn a skinned civilian thrown on the ground (crashed motoboy, carjacked bus driver…)
         throwDriver(x, y, z, vx, vz, v, lie) { const d = getDriver(); d.v = v || null; d.x = x; d.y = y; d.z = z; d.h = 0; d.st = 'fall'; d.t = 0; d.c.root.visible = true; d.pose = null; G.People.startFall(d, vx, vz); d.fall.lie = lie || 1.6 + Math.random(); return d; } };
       ok = true;

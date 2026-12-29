@@ -47,9 +47,20 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 
 - Velocidade do relógio em Configurações > Jogo: Rápido (7 min das 6h às 18h), Médio (14) e Realista (25, padrão).
 
+## Versão 3.0 — Modo História, capítulo 1
+
+"A primeira oportunidade": cena filmada na casa da Rua das Palmeiras, com vozes, legendas e música, e depois a missão.
+
+- Como começa: botão HISTÓRIA no menu ou a estrela no mapa, na porta de casa. Dois toques pulam a cena.
+- Objetivos: entrar no carro com Theo e ir ao posto encontrar Dênis. Falha se o carro for destruído, se Ravi apagar ou se Theo ficar para trás; dá para tentar de novo sem ver a cena outra vez.
+- O carro do Ravi (sedã vinho) é dele em todas as missões e fica sempre na garagem de casa.
+- Theo segue a pé, abre a porta do passageiro, senta e fecha; na descida faz o caminho contrário.
+- A porta da frente da casa abre e fecha sozinha quando alguém chega perto.
+- Arquivos: `js/historia.js` (missão), `js/carjack.js` (porta do passageiro), `video/cap1.mp4` (cena), `Filme.java` (`SolmarApp.cena`).
+
 ## Para quem for ajudar no código
 
 - Trabalhe em uma branch separada; não envie direto para a `main`.
-- Não remova `video/abertura.mp4`, a pasta `audio/`, `Filme.java` nem a permissão de `video/` em `LocalGameClient.java`: sem isso a abertura some.
+- Não remova `video/abertura.mp4`, `video/cap1.mp4`, a pasta `audio/`, `Filme.java` nem a permissão de `video/` em `LocalGameClient.java`: sem isso a abertura some.
 - Modo história: entregue primeiro o texto. Para cada missão: onde começa, quem aparece, falas em ordem, objetivos, como falha, recompensa, nível mínimo e o ângulo da câmera em palavras.
 - Nada de nomes, marcas, músicas ou arquivos de outros jogos.
