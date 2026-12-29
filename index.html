@@ -112,7 +112,7 @@ window.VIN = (function () {
     for (x = n0; x <= n1; x++) k.push({ offset: x === n0 ? 0 : Math.min(1, (x - a) / (b - a)), transform: pos(x), easing: 'step-end' }); k.push({ offset: 1, transform: pos(n1) });
     var old = an, o = { duration: d, fill: 'both' }; an = [g.animate(k, o), bar.animate([{ transform: 'translate3d(' + (a - 100) + '%,0,0)' }, { transform: 'translate3d(' + (b - 100) + '%,0,0)' }], o)]; old.forEach(function (z) { z.cancel() }); $('prog').setAttribute('aria-valuenow', n1);
   };
-  var tips = [['Dirigindo', 'Segure o FREIO DE MÃO no meio da curva para fazer drift.'], ['Fuga', 'Saia da vista da polícia e espere: as estrelas somem sozinhas.'], ['Personagens', 'Em ⚙ MENU, toque em Trocar personagem: cada um está vivendo a vida dele na cidade.'], ['Mapa', 'Toque no minimapa para marcar uma rota ou viajar rápido.'], ['Dinheiro', 'Tem maço de grana escondido por toda a cidade. Procure na praia e no píer.'], ['Mar', 'Dá para nadar, mergulhar e pilotar jet ski na Praia de Solmar.'], ['Vila Quebrada', 'Respeite a gangue da esquina, ou corra bem rápido.'], ['Celular', 'Pelo celular você chama táxi, tira foto e confere o banco.'], ['Saúde', 'Ficou ferido? Saia da briga e espere alguns segundos para se recuperar.']], ti = Math.floor(Math.random() * tips.length), L = $('ltxt');
+  var tips = [['Dirigindo', 'Segure o FREIO DE MÃO no meio da curva para fazer drift.'], ['Fuga', 'Saia da vista da polícia e espere: as estrelas somem sozinhas.'], ['Personagens', 'Em ⚙ MENU, toque em Trocar personagem: cada um está vivendo a vida dele na cidade.'], ['Mapa', 'Toque no minimapa para abrir o mapa e marcar uma rota.'], ['Dinheiro', 'Tem maço de grana escondido por toda a cidade. Procure na praia e no píer.'], ['Mar', 'Dá para nadar, mergulhar e pilotar jet ski na Praia de Solmar.'], ['Vila Quebrada', 'Respeite a gangue da esquina, ou corra bem rápido.'], ['Celular', 'Pelo celular você chama táxi, tira foto e confere o banco.'], ['Saúde', 'Ficou ferido? Saia da briga e espere alguns segundos para se recuperar.']], ti = Math.floor(Math.random() * tips.length), L = $('ltxt');
   var tip = function () { if (over) return; ti = (ti + 1) % tips.length; L.innerHTML = '<b></b><span></span>'; L.firstChild.textContent = tips[ti][0].toUpperCase(); L.lastChild.textContent = tips[ti][1] }; tip();
   setInterval(function () { if (!over) { L.style.opacity = 0; setTimeout(function () { tip(); L.style.opacity = 1 }, 300) } }, 6000);
   window.LOAD = {
@@ -236,19 +236,19 @@ window.VIN = (function () {
 #bmTop h2{font:28px Anton,sans-serif;margin-right:8px;text-shadow:0 2px 6px #000;flex:0 0 auto;white-space:nowrap}
 .chip{background:rgba(14,18,26,.82);border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;font-size:16px;font-weight:700;min-height:42px}
 #bmGo{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#ffd27a;color:#2a1300;font:26px Anton,sans-serif;padding:12px 40px;border-radius:999px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5);min-height:56px}
-#bmRoute,#bmClear{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:#c86bff;color:#fff;font:20px Anton,sans-serif;padding:12px 22px;border-radius:999px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5);min-height:52px}#bmRoute{left:calc(50% + 120px)}#bmClear{left:max(14px,env(safe-area-inset-left));background:#4a2a5c}
+#bmRoute,#bmClear{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:#c86bff;color:#fff;font:20px Anton,sans-serif;padding:12px 22px;border-radius:999px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5);min-height:52px}#bmRoute{left:50%;transform:translateX(-50%)}#bmClear{left:max(14px,env(safe-area-inset-left));background:#4a2a5c}
 #bmClose{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;font:22px Anton,sans-serif;background:#fff;color:#111;border-radius:999px;padding:8px 20px;min-height:48px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 #bmHint{position:absolute;left:50%;bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);font-size:17px;opacity:.85;text-shadow:0 1px 4px #000;white-space:nowrap}
 #fade{position:fixed;inset:0;background:#000;z-index:45;opacity:0;pointer-events:none;transition:opacity .35s}
 </style>
 <div id="bigmap"><canvas id="bm"></canvas>
-  <div id="bmTop"><h2>VIAGEM RÁPIDA</h2>
+  <div id="bmTop"><h2>MAPA</h2>
     <button class="chip" data-go="praia">Praia</button><button class="chip" data-go="pier">Píer</button><button class="chip" data-go="centro">Centro</button><button class="chip" data-go="farol">Farol</button><button class="chip" data-go="campinho">Campinho</button><button class="chip" data-go="serra">Serra</button><button class="chip" data-go="loja">Loja de Armas</button><button class="chip" data-go="portobravo">Porto Bravo</button><button class="chip" data-go="santaluz">Santa Luz</button><button class="chip" data-go="aeroporto">Aeroporto</button><button class="chip" data-go="quebrada">Vila Quebrada</button><button class="chip" data-go="vermelha">Vila Vermelha</button><button class="chip" data-go="parque">Parque Central</button><button class="chip" data-go="jardim">Jardim Esmeralda</button><button class="chip" data-go="montanha">Serra Grande</button><button class="chip" data-go="ilhas">Ilhas do Sol</button><button class="chip" data-go="marina">Marina</button>
     </div>
   <button id="bmCfg"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.400 13a7.600 7.600 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.400 7.400 0 0 0-1.700-1L15 3.200h-4l-.4 2.700a7.400 7.400 0 0 0-1.700 1l-2.500-1-2 3.500L6.600 11a7.600 7.600 0 0 0 0 2l-2.200 1.600 2 3.500 2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.700h4l.4-2.700a7.400 7.400 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg> Configurações</button>
   <button id="bmClose">✕ FECHAR</button>
   <div id="bmHint">Toque no mapa pra escolher o destino · arraste pra mover · pinça pra zoom</div>
-  <button id="bmGo">VIAJAR</button>
+  <button id="bmGo">CONFIRMAR DESTINO</button>
   <button id="bmRoute">MARCAR ROTA</button><button id="bmClear">LIMPAR ROTA</button>
 </div>
 <div id="fade"></div>
@@ -342,6 +342,7 @@ window.VIN = (function () {
 <script src="js/nivel29.js"></script>
 <script src="js/pesca29.js"></script>
 <script src="js/nautica29.js"></script>
+<script src="js/cheats29.js"></script>
 <script src="js/save.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/game.js"></script>

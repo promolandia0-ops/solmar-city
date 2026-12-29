@@ -78,7 +78,7 @@
     v.ext = passo; v.wreck = () => destroco(v); monta(v); repoeMuni(v); v.y = v.gy = v.casa[1] = altura(v, x, z, y); v.q.setFromAxisAngle(UP, h); G.Veh.list.push(v); VO.list.push(v); return v;
   }
   function repor(v) { const [x, y, z, h] = v.casa; v.x = x; v.y = v.gy = y; v.z = z; v.h = h; v._s = Math.sin(h); v._c = Math.cos(h); v.vx = v.vy = v.vz = v._vx = v._vy = v._vz = v.vf = 0; v.q.setFromAxisAngle(UP, h); v.pitch = v.roll = v.nariz = v.wy = v.pw = v.qw = v.pot = v.pane = 0; v.pre = v.estol = false; v.thr = v.rpm = v.flap = v.flapA = v.air = v.giro = 0; v.trem = v.tremK = 1; v.tonel = 0; v.chao = true; v.afunda = v.agua = v.barriga = v.usado = 0; v.hidden = false; v.mode = 'parked'; if (G.Veh.repair) G.Veh.repair(v); v.hp = v.hpMax; v.burnt = false; v.onFire = 0; v.lastHitBy = null; v.m.material = v.limpo; for (const n in v.o) { v.o[n].scale.setScalar(1); v.o[n].quaternion.identity(); } if (v.discos) for (const d of v.discos) d.visible = false; repoeMuni(v); }
-  VO.repor = repor;
+  VO.cria = cria; VO.repor = repor;
   function destroco(v) { if (!queimado) { queimado = A.mat(brancoTex()); queimado.color.set('#24211f'); } v.m.material = queimado; if (v.vid) v.vid.visible = false; for (const n of v.S.gir || []) v.o[n].scale.setScalar(0.001); if (v.discos) for (const d of v.discos) d.visible = false; if (v.fogo) v.fogo.visible = false; }
 
   // ---------------------------------------------------------------- crash

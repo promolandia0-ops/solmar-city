@@ -37,6 +37,12 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 - O filme de abertura (vinheta J Games + filme) agora é tocado pelo próprio Android, por cima do jogo (`Filme.java`), e não depende do carregamento da página. No navegador continua no `index.html` (`VIN`).
 - Sons novos de batida e de derrapagem (`audio/*.ogg`, usados em `js/som.js`; licenças em `LICENCAS.txt`).
 
+### 2.9.2
+
+- Renascer no hospital não fica mais em tela preta (`travel(..., direto)` em `js/game.js`).
+- Viagem rápida removida: o mapa só marca rota.
+- Cheats (`js/cheats29.js`): botão C no mapa. Códigos: GRANA, VIDA, LIMPO, SUPER, MUSCLE, JIPE, TANQUE, HELI, GUERRA.
+
 ## Para quem for ajudar no código
 
 - Trabalhe em uma branch separada; não envie direto para a `main`.

@@ -371,7 +371,7 @@
     bm.width = innerWidth * Math.min(2, devicePixelRatio || 1); bm.height = innerHeight * Math.min(2, devicePixelRatio || 1);
     BM.cx = o.x; BM.cz = o.z; BM.scale = Math.min(bm.width, bm.height) / 2600; drawBig();
   }
-  const closeMap = () => { BM.open = false; bigmap.classList.remove('on'); if (BM.pickCb) { BM.pickCb = null; $('bmGo').textContent = 'VIAJAR'; } };
+  const closeMap = () => { BM.open = false; bigmap.classList.remove('on'); if (BM.pickCb) { BM.pickCb = null; $('bmGo').textContent = 'CONFIRMAR DESTINO'; } };
   const w2s = (x, z) => [bm.width / 2 + (x - BM.cx) * BM.scale, bm.height / 2 + (z - BM.cz) * BM.scale];
   const s2w = (sx, sy) => [BM.cx + (sx - bm.width / 2) / BM.scale, BM.cz + (sy - bm.height / 2) / BM.scale];
   function drawBig() {
@@ -409,7 +409,7 @@
     return best;
   }
   function skyTravel(x, z, done) {
-    closeMap();
+    closeMap(); $('fade').style.opacity = 0; // it is a flight: nothing may stay black in front of it
     const P = G.Player, o = P.vehicle || P, from = camera.position.clone(), H = 420;
     const [tx, tz] = freeSpot(x, z, P.vehicle ? P.vehicle.kind : null);
     const up = new T.Vector3(o.x, Math.max(from.y, G.ground(o.x, o.z)) + H, o.z + 1), over = new T.Vector3(tx, G.ground(tx, tz) + H, tz + 1);
@@ -436,9 +436,9 @@
       camera.lookAt(look); return true;
     };
   }
-  function travel(x, z, done) {
+  function travel(x, z, done, direto) { // direto: no flight over the city, just a cut to black (hospital)
     if (G.Forca && G.Forca.portaFora) { const q = G.Forca.portaFora(x, z); if (q) { x = q[0]; z = q[1]; } } // never inside a restricted area
-    { const P = G.Player, o = P.vehicle || P; if (!QS.get('shot') && Math.hypot(x - o.x, z - o.z) > 350 && !G.camOverride) return skyTravel(x, z, done); }
+    { const P = G.Player, o = P.vehicle || P; if (!QS.get('shot') && !direto && Math.hypot(x - o.x, z - o.z) > 350 && !G.camOverride) return skyTravel(x, z, done); }
     closeMap(); const f = $('fade'); f.style.opacity = 1;
     setTimeout(() => {
       if (G.Player.vehicle && G.Player.vehicle.fake && G.Train) { G.Train.riding = false; G.Player.exitVehicle({ x, z, h: 0 }); }
@@ -446,7 +446,7 @@
       if (v) { v.x = tx; v.z = tz; v.vx = v.vz = v.vf = v.vy = 0; v.spin = 0; v.y = v.kind === 'jet' ? G.WL : G.ground(tx, tz) + 0.3; v.pg = G.smoothGround(tx, tz); v.air = 0.01; }
       else { P.x = tx; P.z = tz; P.y = G.ground(tx, tz) + 0.05; P.vx = P.vz = P.vy = 0; }
       cam.init = 0; G.toast('Chegou: ' + zoneName(tx, tz), 2); zoneT = 0; lastZone = '';
-      setTimeout(() => { f.style.opacity = 0; if (typeof done === 'function') done(tx, tz); }, 250);
+      let n = 0; const abre = () => { let ok = true; try { G.focus.set(tx, P.y, tz); if (G.Sol && G.Sol.foco) G.Sol.foco(tx, tz, n === 0); if (G.World && G.World.prefetch) ok = G.World.prefetch(tx, tz); } catch (e) { ok = true; } if (!ok && ++n < 45) return setTimeout(abre, 60); f.style.opacity = 0; if (typeof done === 'function') done(tx, tz); }; setTimeout(abre, 250); // opens when the ground is there, 3 s at most
     }, 380);
   }
   // open when the finger lifts, and ignore FECHAR for a moment: it sits right under the minimap, so the same tap used to close the map again
@@ -455,15 +455,14 @@
   $('bmCfg').addEventListener('click', () => { closeMap(); if (G.Settings) G.Settings.open(); });
   $('bmRoute').addEventListener('click', () => { if (BM.sel && G.GPS) { G.GPS.set(BM.sel[0], BM.sel[1]); closeMap(); } });
   $('bmClear').addEventListener('click', () => { if (G.GPS) G.GPS.clear(); drawBig(); $('bmClear').style.display = 'none'; });
-  $('bmGo').addEventListener('click', () => { if (!BM.sel) return; if (BM.pickCb) { const cb = BM.pickCb; BM.pickCb = null; closeMap(); $('bmGo').textContent = 'VIAJAR'; cb(BM.sel[0], BM.sel[1]); } else travel(BM.sel[0], BM.sel[1]); });
+  $('bmGo').addEventListener('click', () => { if (!BM.sel || !BM.pickCb) return; const cb = BM.pickCb; BM.pickCb = null; closeMap(); cb(BM.sel[0], BM.sel[1]); });
   G.pickOnMap = (cb) => { openMap(); BM.pickCb = cb; $('bmGo').textContent = 'CONFIRMAR DESTINO'; };
   G.zoneName = (x, z) => zoneName(x, z);
   if (G.Sites && G.Sites.travel) G.Sites.travel();
   function quickMap(x, z) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-    if (!BM.pickCb) return travel(x, z);
-    // In destination-picker mode a shortcut selects a destination instead of fast travelling.
-    BM.sel = [x, z]; BM.cx = x; BM.cz = z; $('bmGo').style.display = 'block'; $('bmRoute').style.display = 'none'; drawBig();
+    // a shortcut only points at the place: route on the map, or destination of the taxi
+    BM.sel = [x, z]; BM.cx = x; BM.cz = z; $('bmGo').style.display = BM.pickCb ? 'block' : 'none'; $('bmRoute').style.display = BM.pickCb ? 'none' : 'block'; drawBig();
   }
   for (const c of document.querySelectorAll('[data-go]')) c.addEventListener('click', () => { const d = c.dataset.go === 'loja' && G.SHOP ? [G.SHOP.x + 3, G.SHOP.z] : DEST[c.dataset.go]; if (c.dataset.go === 'campinho' && G.pitch) { const [i, j] = G.pitch.split(',').map(Number); const [bx, bz] = G.blockCenter(i, j); quickMap(bx, bz - 38); } else if (d) quickMap(d[0], d[1]); });
   { // pan / pinch / tap on the big map
@@ -476,7 +475,7 @@
       else { const dx = e.clientX - x0, dy = e.clientY - y0; moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { BM.cx -= dx * r / BM.scale; BM.cz -= dy * r / BM.scale; } }
       drawBig();
     });
-    const up = (e) => { if (pts.size === 1 && moved <= 8) { const r = bm.width / innerWidth; BM.sel = s2w(e.clientX * r, e.clientY * r); $('bmGo').style.display = 'block'; if (!BM.pickCb) $('bmRoute').style.display = 'block'; drawBig(); } pts.delete(e.pointerId); };
+    const up = (e) => { if (pts.size === 1 && moved <= 8) { const r = bm.width / innerWidth; BM.sel = s2w(e.clientX * r, e.clientY * r); $('bmGo').style.display = BM.pickCb ? 'block' : 'none'; if (!BM.pickCb) $('bmRoute').style.display = 'block'; drawBig(); } pts.delete(e.pointerId); };
     bm.addEventListener('pointerup', up); bm.addEventListener('pointercancel', (e) => pts.delete(e.pointerId));
     bm.addEventListener('wheel', (e) => { e.preventDefault(); BM.scale = G.clamp(BM.scale * (e.deltaY < 0 ? 1.15 : 0.87), 0.15, 6); drawBig(); }, { passive: false });
     addEventListener('keydown', (e) => { if (e.code === 'KeyM') BM.open ? closeMap() : openMap(); if (e.code === 'Escape') closeMap(); });

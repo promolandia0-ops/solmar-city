@@ -433,7 +433,7 @@
           else if (Math.abs(v.vx) + Math.abs(v.vz) > 0.05 || v.air > 0 || v.spin) physics(v, dt, 0, 0, true, false);
           if (recycle && v.kind === 'car') {
             const d = Math.hypot(v.x - P.x, v.z - P.z);
-            if (v.frota || v.meu) { /* frota.js / garagem.js keep it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax || v.dents)) G.Veh.repair(v); settle(v); } }
+            if (v.frota || v.meu || v.codigo) { /* frota.js / garagem.js keep it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax || v.dents)) G.Veh.repair(v); settle(v); } }
             else if (v.hidden || d > 360) {
               // keep the street busy: far parked cars become new traffic or new parked cars near the player
               const nT = list.filter((o) => o.mode === 'traffic').length;

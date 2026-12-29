@@ -372,7 +372,7 @@
   function tomarFork(F) { const s = { t: 'empilhadeira', x: F.seat.x + Math.sin(F.seat.h) * 0.35, z: F.seat.z + Math.cos(F.seat.h) * 0.35, h: F.seat.h, o: 'fábrica', st: 0, v: null }; F.forkOff = 1; const w = F.op.way[0], k = Object.assign({}, w); if (F.op.body) F.op.body.lift = 0; delete w.sit; w.x = s.x - Math.cos(s.h) * 1.7; w.z = s.z + Math.sin(s.h) * 1.7; w.h = s.h + PI / 2; w.talk = 1; s.fim = () => { F.forkOff = 0; delete w.talk; Object.assign(w, k); S.splice(S.indexOf(s), 1); }; S.push(s); const livr = livre; void livr; if (por(s, S.length - 1) < 1) { s.fim(); return; } G.crime(0.3, 'carjack'); G.voiceLine && G.voiceLine('semvoz', 'Ei! Essa empilhadeira é da firma!', 0); }
 
   FR.info = () => { const o = {}; for (const s of S) { const k = (s.o || '?') + ':' + s.t; const q = o[k] || (o[k] = [0, 0, 0]); q[0]++; if (s.v) q[1]++; if (s.neg) q[2]++; } return o; };
-  FR.spawn = (i) => por(S[i], i); FR.tirar = tirar;
+  FR.fazer = fazer; FR.spawn = (i) => por(S[i], i); FR.tirar = tirar;
 
   G.register({
     name: 'frota', label: 'Entregando as chaves…',

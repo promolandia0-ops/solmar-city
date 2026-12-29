@@ -925,9 +925,9 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     const f = $('fade'); if (f) f.style.opacity = 1;
     setTimeout(() => {
       standUpNow(); p.swim = false;
-      if (G.travel) G.travel(G.HOSPITAL.x, G.HOSPITAL.z); else { p.x = G.HOSPITAL.x; p.z = G.HOSPITAL.z; p.y = G.ground(p.x, p.z); }
-      h.hp = 0; h.heal(100); h.dead = false; h.lastHit = -99;
-      cine.w = cine.wt = 0; setCinema(false);
+      h.hp = 0; h.heal(100); h.dead = false; h.lastHit = -99; cine.w = cine.wt = 0; setCinema(false); G.camOverride = null; G.travelling = false;
+      try { G.travel(G.HOSPITAL.x, G.HOSPITAL.z, null, true); } catch (e) { console.error(e); p.x = G.HOSPITAL.x; p.z = G.HOSPITAL.z; p.y = G.ground(p.x, p.z); if (f) f.style.opacity = 0; }
+      setTimeout(() => { if (f && S.mode === 'idle') f.style.opacity = 0; }, 5000); // whatever happens, the picture comes back
       setTimeout(() => G.toast(fee ? `Hospital Solmar: conta de $${fee.toLocaleString('pt-BR')}` : 'Hospital Solmar', 2.5), 700);
     }, 360);
   }

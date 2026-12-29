@@ -48,7 +48,7 @@
       if (P.vehicle) { const at = G.Veh.exit(P.vehicle); P.exitVehicle(at); }
       const fee = Math.round(G.money * 0.1); G.money -= fee; G.refreshMoney && G.refreshMoney();
       if (G.clearWanted) G.clearWanted();
-      if (G.travel) G.travel(G.HOSPITAL.x, G.HOSPITAL.z);
+      if (G.travel) G.travel(G.HOSPITAL.x, G.HOSPITAL.z, null, true);
       H.hp = 100; H.dead = false; bars();
       setTimeout(() => { over.style.display = 'none'; G.toast(fee ? `Hospital Solmar: conta de $${fee}` : 'Hospital Solmar', 2.5); }, 500);
     }, 3200);
