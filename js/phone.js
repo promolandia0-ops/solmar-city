@@ -20,7 +20,7 @@
   // ---------------------------------------------------------------- UI
   const css = document.createElement('style');
   css.textContent = `
-  #phBtn{position:fixed;z-index:12;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 84px);width:44px;height:66px;border-radius:10px;border:2px solid rgba(255,255,255,.8);background:linear-gradient(160deg,#1d2533,#0b0f16);box-shadow:0 4px 14px rgba(0,0,0,.5);display:none}
+  #phBtn{display:none!important;position:fixed;z-index:12;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 84px);width:44px;height:66px;border-radius:10px;border:2px solid rgba(255,255,255,.8);background:linear-gradient(160deg,#1d2533,#0b0f16);box-shadow:0 4px 14px rgba(0,0,0,.5);display:none}
   #phBtn::after{content:'';position:absolute;left:50%;bottom:5px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:rgba(255,255,255,.7)}
   #phBtn b{position:absolute;inset:6px 5px 12px;border-radius:5px;background:linear-gradient(160deg,#ff8a3d,#c2185b)}
   #phone{position:fixed;z-index:35;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(300px,46vw);height:min(560px,92vh);border-radius:34px;background:#0a0d12;border:3px solid #2b3340;box-shadow:0 20px 60px rgba(0,0,0,.6);display:none;overflow:hidden;font-family:'Barlow Condensed',system-ui,sans-serif;color:#fff;touch-action:manipulation}
@@ -52,7 +52,7 @@
   const ride = document.createElement('div'); ride.id = 'rideBar'; document.body.appendChild(ride);
   for (const el of [btn, ph, ride]) { el.addEventListener('pointerdown', (e) => e.stopPropagation()); }
   const scr = () => $('phScr');
-  let open = false;
+  let open = false; G.Celular = { abre: () => show(true), aberto: () => open };
   const show = (on) => { open = on; ph.classList.toggle('on', on); if (on) home(); G.sfx.play('door', 0.3); };
   btn.addEventListener('click', () => show(!open));
   $('phClose').addEventListener('click', () => show(false));
@@ -340,9 +340,8 @@
   }
   function clima() {
     const p = G.PRESETS[G.timeIdx];
-    const s = page(`<h3>Clima</h3><div class="big">${{ Dia: '31°', 'Pôr do sol': '27°', Noite: '23°', Amanhecer: '22°' }[p.n] || '28°'}</div><p>${G.hourStr ? G.hourStr() : ''} · ${p.n} · ${G.weatherName || ''}</p><p>Solmar City · Umidade 78% · Vento 14 km/h · Mar: ondas de 1,5 m</p><button class="btn alt" id="cT">Mudar horário</button><button class="btn alt" id="cW">Mudar clima</button>`);
-    s.querySelector('#cT').addEventListener('click', () => { document.getElementById('bTime').click(); clima(); });
-    s.querySelector('#cW').addEventListener('click', () => { const b = document.getElementById('bWeather'); if (b) b.click(); clima(); });
+    const s = page(`<h3>Clima</h3><div class="big">${{ Dia: '31°', 'Pôr do sol': '27°', Noite: '23°', Amanhecer: '22°' }[p.n] || '28°'}</div><p>${G.hourStr ? G.hourStr() : ''} · ${p.n} · ${G.weatherName || ''}</p><p>Solmar City · Umidade 78% · Vento 14 km/h · Mar: ondas de 1,5 m</p>`);
+    void s;
   }
   function ajustes() {
     const s = page(`<h3>Ajustes</h3><div class="row"><span>Gráficos</span><b>${G.QUAL[G.qi].n}</b></div><button class="btn alt" id="aS">⚙ Todas as configurações</button><button class="btn alt" id="aQ">Trocar gráficos</button><button class="btn alt" id="aC">Trocar câmera</button><p>Solmar City · versão do celular SolFone 6</p>`);

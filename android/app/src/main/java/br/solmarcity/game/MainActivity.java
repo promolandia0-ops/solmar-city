@@ -133,6 +133,11 @@ public final class MainActivity extends Activity {
         });
         view.setWebChromeClient(new WebChromeClient() {
             @Override
+            public android.graphics.Bitmap getDefaultVideoPoster() {
+                return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+            }
+
+            @Override
             public boolean onConsoleMessage(ConsoleMessage message) {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
                     Log.e(LOG, message.sourceId() + ":" + message.lineNumber() + " " + message.message());

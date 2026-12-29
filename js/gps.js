@@ -78,7 +78,7 @@
     // leave from (and arrive at) the point of the street beside you, not at the last corner behind
     const passou = (p, A, B) => { const dx = B[0] - A[0], dz = B[1] - A[1]; return (p[0] - A[0]) * dx + (p[1] - A[1]) * dz > 0; }; if (path) { while (path.length > 1 && passou([o.x, o.z], path[0], path[1])) { const A = path[0], B = path[1], L2 = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2, t = ((o.x - A[0]) * (B[0] - A[0]) + (o.z - A[1]) * (B[1] - A[1])) / L2; if (t >= 1) { path.shift(); continue; } path[0] = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; break; } while (path.length > 1 && passou([x, z], path[path.length - 1], path[path.length - 2])) { const m = path.length - 1, A = path[m], B = path[m - 1], L2 = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2, t = ((x - A[0]) * (B[0] - A[0]) + (z - A[1]) * (B[1] - A[1])) / L2; if (t >= 1) { path.pop(); continue; } path[m] = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; break; } }
     path = path ? [[o.x, o.z], ...path, [x, z]] : [[o.x, o.z], [x, z]];
-    GPS.route = path; GPS.dest = [x, z]; GPS.t = 0;
+    GPS.route = path; GPS.dest = [x, z]; GPS.t = 0; { const L = GPS.falta(); if (!silent || !GPS.total || L > GPS.total) GPS.total = L; }
     beacon.position.set(x, G.ground(x, z), z); beacon.visible = true;
     if (!silent) G.toast && G.toast('Rota marcada: ' + (G.zoneName ? G.zoneName(x, z) : ''), 2);
   };
@@ -91,13 +91,14 @@
     { const r = G.roadAt && G.roadAt(cx, cz); if (r && r.d > 0.6 && r.d < 9) { const A = r.o.P[r.i - 1], B = r.o.P[r.i]; cx = A[0] + (B[0] - A[0]) * r.t; cz = A[1] + (B[1] - A[1]) * r.t; } } q.c = q.c || [0, 0]; q.c[0] = cx; q.c[1] = cz;
     // speed that still makes the bends ahead
     let lim = 60, D = Math.hypot(q.p[q.i][0] - v.x, q.p[q.i][1] - v.z), ph = Math.atan2(cx - v.x, cz - v.z); lim = Math.min(lim, 8 + 26 * Math.max(0, 1 - Math.abs(G.angD(v.h, ph)) / 0.8)); for (let i = q.i; i < q.p.length - 1 && D < 110; i++) { const dx = q.p[i + 1][0] - q.p[i][0], dz = q.p[i + 1][1] - q.p[i][1], h = Math.atan2(dx, dz), a = Math.abs(G.angD(ph, h)); if (a > 0.12) lim = Math.min(lim, Math.sqrt(Math.pow(Math.max(7, 26 - a * 24), 2) + 2 * 5.5 * Math.max(0, D - 9))); D += Math.hypot(dx, dz); ph = h; } v.navV = lim; return q.c; };
+  GPS.falta = () => { const R = GPS.route; let L = 0; if (R) for (let i = 1; i < R.length; i++) L += Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]); return L; };
   GPS.clear = () => { GPS.route = null; GPS.dest = null; if (beacon) beacon.visible = false; };
   // draw onto the mini/big map: toS(x,z) → [sx,sy]
   GPS.draw = (ctx, toS, width) => {
     if (!GPS.route) return;
     ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
-    for (const [w, col] of [[width + 3, 'rgba(40,0,60,.8)'], [width, '#c86bff']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); GPS.route.forEach(([x, z], i) => { const [sx, sy] = toS(x, z); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); }
-    const [dx, dy] = toS(GPS.dest[0], GPS.dest[1]); ctx.fillStyle = '#c86bff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(dx, dy, width * 1.6 + 3, 0, 7); ctx.fill(); ctx.stroke();
+    for (const [w, col] of [[width + 3, 'rgba(25,5,50,.85)'], [width, '#8b45ff']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); GPS.route.forEach(([x, z], i) => { const [sx, sy] = toS(x, z); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); }
+    const [dx, dy] = toS(GPS.dest[0], GPS.dest[1]); ctx.fillStyle = '#8b45ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(dx, dy, width * 1.6 + 3, 0, 7); ctx.fill(); ctx.stroke();
     ctx.restore();
   };
   G.register({

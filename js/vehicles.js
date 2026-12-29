@@ -261,7 +261,7 @@
   }
   const GLAT = { moto: 1.22, bike: 0.75, bus: 0.44, truck: 0.42, tractor: 0.45 }, SF0 = [1, 1, 0]; const sup = (v, dt) => { if ((v.sfT = (v.sfT || 0) - dt) < 0 && G.Drive) { v.sfT = 0.12; v.sf = G.Drive.surface(v.x, v.z); const w = G.WK ? G.WK.wet || 0 : 0; if (w) { v.sf = v.sf.slice(); v.sf[0] *= 1 - 0.2 * w; } } return v.sf || SF0; };
   const spd0 = (v) => Math.abs(v.vf) > 0.5;
-  function physics(v, dt, thr, st, hb, nitro) {
+  function physics(v, dt, thr, st, hb, nitro) { if (!G.NITRO) nitro = false; if (v.seco && v.mode === 'player' && !(thr < 0 && v.vx * Math.sin(v.h) + v.vz * Math.cos(v.h) > 0.6)) thr = 0; // empty tank: only the brakes answer
     // sub-steps at speed so fast cars can't tunnel through other cars or thin walls (≤0.5 m per step)
     if (!v._sub) { const sp = Math.hypot(v.vx || 0, v.vz || 0), n = Math.min(5, Math.ceil(sp * dt / 0.5)); if (n > 1) { v._sub = 1; for (let i = 0; i < n; i++) physics(v, dt / n, thr, st, hb, nitro); v._sub = 0; return; } }
     const fx = Math.sin(v.h), fz = Math.cos(v.h); let vf = v.vx * fx + v.vz * fz, vr = v.vx * -fz + v.vz * fx;
@@ -410,7 +410,7 @@
         } else if (v.mode === 'police') {
           const c = G.policeDrive ? G.policeDrive(v, dt) : [0, 0, false, false]; physics(v, dt, c[0], c[1], c[2], c[3]);
         } else if (v.mode === 'traffic') {
-          const cf = (G.CFG ? G.CFG.cars : 1) * (G.raceOn ? 0.4 : 1); if (cf < 1) { if ((v.k * 7) % 20 >= cf * 20) { v.hidden = v.cfgOff = true; draw(v, dt); continue; } } if (v.cfgOff) { v.cfgOff = false; v.hidden = false; }
+          const cf = Math.max(0.6, (G.CFG ? G.CFG.cars : 1) * (G.perfLevel >= 2 ? 0.65 : G.perfLevel === 1 ? 0.82 : 1)) * (G.raceOn ? 0.4 : 1); if (cf < 1) { if ((v.k * 7) % 20 >= cf * 20) { v.hidden = v.cfgOff = true; draw(v, dt); continue; } } if (v.cfgOff) { v.cfgOff = false; v.hidden = false; }
           if (G.Traffic && G.Traffic.step) { G.Traffic.step(v, dt, t, recycle); draw(v, dt); continue; } // [TRANSITO] traffic AI lives in traffic2.js
           const sg = v.seg; v.stun = Math.max(0, v.stun - dt);
           let want = v.stun > 0 ? 0 : sg.type === 'C' ? 7.5 : sg.type === 'R' ? 16 : sg.type === 'W' ? (sg.r.type === 'hwy' ? 25 : sg.r.type === 'dirt' ? 9 : 16) : 13.5;

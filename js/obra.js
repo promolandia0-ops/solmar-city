@@ -202,7 +202,7 @@
   // ================================================================ material
   function material(inst) {
     const m = new T.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: T.FrontSide }); m.defines = { ...(m.defines || {}) }; if (inst) m.defines.OBI = 1;
-    m.onBeforeCompile = (sh) => { sh.uniforms.uNight = G.U.night;
+    m.onBeforeCompile = (sh) => { sh.uniforms.uNight = G.U.night; sh.uniforms.uFn = W.furo.n; sh.uniforms.uFa = W.furo.a; sh.uniforms.uFb = W.furo.b; sh.uniforms.uFt = (O.uFt = O.uFt || { value: 0 });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         attribute vec3 aCol; attribute vec2 aM;
         #ifdef OBI
@@ -218,7 +218,7 @@
         vL = aL.xyz; vM.y = aL.w; vOW = (modelMatrix * vec4(position, 1.0)).xyz;
         #endif`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float uNight; varying vec3 vC; varying vec3 vL; varying vec3 vLN; varying vec3 vOW; varying vec2 vM; float oR; float oMe; vec3 oE; float oSky;
+        uniform float uNight; uniform int uFn; uniform vec4 uFa[6]; uniform vec4 uFb[6]; uniform float uFt; varying vec3 vC; varying vec3 vL; varying vec3 vLN; varying vec3 vOW; varying vec2 vM; float oR; float oMe; vec3 oE; float oSky;
         float h1(vec2 p){ p = floor(p * 64.0 + 0.5) / 64.0; return fract(sin(mod(dot(p, vec2(127.1, 311.7)), 6283.1853)) * 43758.5453); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
@@ -244,7 +244,7 @@
         else if (id < 10.5) { vec2 q = vec2(uv.x / 1.5, vL.y / 3.6), f = fract(q), ix = floor(q); float aa = clamp(1.0 - px * 0.8, 0.0, 1.0), r = h1(ix + fac + sd), mul = 1.0 - (step(0.045, f.x) * step(0.03, f.y)); float sp = step(0.8, f.y); vec3 g = vC * (0.7 + 0.5 * r); g = mix(g, vC * 1.7 + 0.03, sp * 0.8); cD = mix(vC, mix(g, vec3(0.42, 0.44, 0.45), mul * 0.8), aa); oR = mix(0.12, mix(0.05 + 0.05 * r, 0.4, mul), aa); oMe = 0.25; oSky = 1.0 - 0.7 * mul * aa; float fl = h1(vec2(ix.y, sd * 9.0 + floor(q.x / 5.0))), on = step(0.55, r * 0.55 + fl * 0.5) * (1.0 - sp) * (1.0 - mul) * uNight; oE = mix(vec3(1.0, 0.8, 0.5), vec3(0.8, 0.92, 1.0), step(0.6, fl)) * on * (0.25 + 0.6 * r) * 0.75; }
         else if (id < 11.5) { vec2 q = vec2(uv.x / 2.7, vL.y / 3.1), f = fract(q), ix = floor(q); float aa = clamp(1.0 - px * 0.7, 0.0, 1.0), r = h1(ix + fac + sd * 5.0), wi = step(0.2, f.x) * step(f.x, 0.8) * step(0.3, f.y) * step(f.y, 0.82) * step(A.y, 0.5), fr = wi * (1.0 - step(0.225, f.x) * step(f.x, 0.775) * step(0.33, f.y) * step(f.y, 0.79) * step(0.02, abs(f.x - 0.5))); float n = n2(wuv * 0.2); vec3 wall = vC * (0.86 + 0.18 * n) * (1.0 - 0.14 * step(f.y, 0.06)); vec3 gl = mix(vec3(0.02, 0.032, 0.04), vec3(0.3, 0.27, 0.22), step(0.66, r) * step(f.y, 0.62) * 0.7); cD = mix(wall, mix(gl, vec3(0.75), fr), wi * mix(0.75, 1.0, aa)); float gg = wi * (1.0 - fr); oR = mix(0.85, 0.08, gg); oSky = gg * 0.85; oE = mix(vec3(1.0, 0.74, 0.42), vec3(0.8, 0.9, 1.0), step(0.85, r)) * step(0.5, r) * gg * uNight * 0.7; }
         else if (id < 12.5) { float n = n2(uv * 7.0) * 0.6 + n2(uv * 19.0) * 0.4; cD *= (0.7 + 0.8 * n) * (A.y > 0.6 ? 1.0 : 1.35); }
-        else if (id < 13.5) { float c = n2(uv * 2.2 + uNight * 0.0) ; cD *= 0.85 + 0.35 * smoothstep(0.45, 0.62, c); vec2 t = fract(uv / 0.3); cD *= 0.93 + 0.07 * step(0.08, t.x) * step(0.08, t.y); oR = 0.06; oSky = 0.6; oE = vC * uNight * 0.25; }
+        else if (id < 13.5) { if (uFt > 0.5) for (int i = 0; i < 6; i++) { if (i >= uFn) break; vec2 q = vOW.xz - uFa[i].xy; q = vec2(q.x * uFa[i].z - q.y * uFa[i].w, q.x * uFa[i].w + q.y * uFa[i].z); if ((A.y > 0.6 ? abs(vOW.y - uFb[i].w) < 0.12 : vOW.y < uFb[i].w + 0.03 && vOW.y > uFb[i].w - 2.4) && (uFb[i].z > 0.0 ? length(q) < uFb[i].z + 0.5 : abs(q.x) < uFb[i].x + 0.4 && abs(q.y) < uFb[i].y + 0.4)) discard; } /* the clear surface of agua29.js takes its place */ float c = n2(uv * 2.2 + uNight * 0.0) ; cD *= 0.85 + 0.35 * smoothstep(0.45, 0.62, c); vec2 t = fract(uv / 0.3); cD *= 0.93 + 0.07 * step(0.08, t.x) * step(0.08, t.y); oR = 0.06; oSky = 0.6; oE = vC * uNight * 0.25; }
         else if (id < 14.5) { oE = vC * (0.35 + 1.6 * uNight); }
         else { vec2 q = vec2(uv.x / 1.7, uv.y / 2.7), f = fract(q); float r = h1(vec2(floor(uv.x / 3.0 + 0.37) + fac, sd * 16.0)); vec2 sh = vec2(uv.x / 0.42, uv.y / 0.55); float it = step(0.15, fract(sh.x)) * step(0.1, fract(sh.y)) * step(fract(sh.y), 0.45 + 0.4 * h1(floor(sh))), mul = 1.0 - step(0.035, f.x); vec3 goods = mix(vec3(0.42, 0.36, 0.3), 0.45 + 0.4 * cos(6.2832 * (h1(floor(sh) + sd) + vec3(0.0, 0.33, 0.67))), 0.45); vec2 gf = fract(sh); it *= smoothstep(0.0, 0.3, gf.x - 0.15) * smoothstep(1.0, 0.8, gf.x); vec3 inn = mix(vec3(0.3, 0.27, 0.22), goods * 0.4, it * step(uv.y, 2.1)); inn *= 0.55 + 0.45 * smoothstep(0.0, 2.4, uv.y); cD = mix(inn * 0.55, vec3(0.12), mul); oR = 0.1; oSky = 0.55 * (1.0 - mul); oE = inn * (0.1 + 1.1 * uNight) * (1.0 - mul); }
         { float l = dot(cD, vec3(0.3, 0.59, 0.11)); cD = mix(vec3(l), cD, 0.95) * 1.06; if (id < 8.5) cD = max(cD, vec3(0.024, 0.021, 0.019)); } diffuseColor.rgb = cD;`)

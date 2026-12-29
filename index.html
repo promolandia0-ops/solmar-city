@@ -25,7 +25,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* ---- loading + start screen (Agente Abertura). Everything that moves is a compositor animation (transform/opacity), so it stays smooth while the game loads. */
 #start{position:fixed;inset:0;z-index:50;overflow:hidden;background:#160a1e;color:#fff;font-family:'Barlow Condensed',system-ui,sans-serif;--sl:max(34px,env(safe-area-inset-left));--sr:max(26px,env(safe-area-inset-right));transition:opacity .5s}
 #start.out{opacity:0;pointer-events:none}
-#start .sl{position:absolute;left:-4%;top:-4%;width:108%;height:108%;object-fit:cover;opacity:0;will-change:transform,opacity;animation:slide 48s linear infinite;animation-delay:calc(var(--i)*6s - 1.2s)}
+#start .sl{position:absolute;left:-4%;top:-4%;width:108%;height:108%;object-fit:cover;opacity:0;will-change:transform,opacity;animation:slide 48s linear 1 both;animation-play-state:paused;animation-delay:calc(var(--i)*6s - 1.2s)}
+#start.vai .sl{animation-play-state:running}#start .sl:nth-child(8){animation-name:slideF}@keyframes slideF{0%{opacity:0;transform:scale(1.03)}1.7%{opacity:1}100%{opacity:1;transform:scale(1.13)}}
 @keyframes slide{0%{opacity:0;transform:translate3d(calc(var(--x)*-1.6%),0,0) scale(1.03)}1.7%{opacity:1}14%{opacity:1}15.6%{opacity:0;transform:translate3d(calc(var(--x)*1.6%),0,0) scale(1.13)}100%{opacity:0;transform:translate3d(calc(var(--x)*1.6%),0,0) scale(1.13)}}
 #mbg{position:absolute;inset:0;opacity:0;transition:opacity .5s}#start.ready #mbg{opacity:1}#mbg img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;opacity:0;transform:scale(1.045);transition:opacity .45s,transform 5s cubic-bezier(.1,.6,.3,1)}#mbg img.on{opacity:1;transform:scale(1)}
 #start .sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,7,24,.82) 0,rgba(16,7,24,.42) 34%,rgba(16,7,24,0) 58%),linear-gradient(0deg,rgba(16,7,24,.85) 0,rgba(16,7,24,0) 34%)}
@@ -46,18 +47,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #heroSel{position:absolute;left:65vw;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 58px);display:flex;gap:5px}#heroSel button{width:clamp(58px,7.6vw,96px);height:clamp(54px,17vh,78px);overflow:hidden;position:relative;background:linear-gradient(180deg,rgba(255,255,255,.12),var(--hc));opacity:.72;transform:skewX(-6deg);border-bottom:4px solid transparent;transition:opacity .15s}#heroSel button.on{opacity:1;border-color:#fff}#heroSel img{position:absolute;left:50%;top:4%;height:260%;transform:translateX(-50%) skewX(6deg)}
 .swap{animation:swap .32s cubic-bezier(.2,.8,.3,1)}@keyframes swap{from{opacity:0;transform:translateX(34px)}}
 </style>
-<style>#vin{position:fixed;inset:0;z-index:58;background:#000;transition:opacity .28s}#vin.fora{opacity:0;pointer-events:none}#vin video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}#vin span{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:500 15px 'Barlow Condensed',system-ui,sans-serif;color:rgba(255,255,255,.55);opacity:0;transition:opacity .4s}#vin.sk span{opacity:1}</style>
+<style>#vin{position:fixed;inset:0;z-index:58;background:#000;transition:opacity .28s}#vin.fora{opacity:0;pointer-events:none}#vin video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0}#vin.vid video{opacity:1}#vin span{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:500 15px 'Barlow Condensed',system-ui,sans-serif;color:rgba(255,255,255,.55);opacity:0;transition:opacity .4s}#vin.sk span{opacity:1}</style>
 <div id="vin"><video playsinline disablepictureinpicture></video><span>Toque para pular</span></div>
 <script>
 // VIN: the J Games ident (0-7 s) + the opening film, one file. It comes as a blob (works inside the APK) and plays on the media thread while the game loads behind it.
 window.VIN = (function () {
-  var el = document.getElementById('vin'), v = el.firstChild, on = true, tocou = false, ok, ti = performance.now(), fim = new Promise(function (r) { ok = r }), mudo = false, vol = 0.9;
+  var el = document.getElementById('vin'), v = el.firstChild, on = true, tocou = false, pronto = false, ok, ti = performance.now(), fim = new Promise(function (r) { ok = r }), mudo = false, vol = 0.9;
   try { mudo = localStorage.getItem('solmar_mudo') === '1'; var c = JSON.parse(localStorage.getItem('solmar_cfg') || '{}'); if (typeof c.vol === 'number') vol = c.vol } catch (e) {}
-  var sai = function () { if (!on) return; on = false; el.classList.add('fora'); ok(); setTimeout(function () { try { v.pause(); URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load() } catch (e) {} el.remove() }, 320) };
-  if (/[?&](shot|autoplay|sv)=?/.test(location.search)) { on = false; el.remove(); ok(); return { on: function () { return false }, espera: function () { return false }, fim: fim } }
+  var sai = function () { if (!on) return; on = false; el.classList.add('fora'); ok(); var S = document.getElementById('start'); if (S) S.classList.add('vai'); setTimeout(function () { try { v.pause(); URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load() } catch (e) {} el.remove() }, 320) };
+  if (/[?&](shot|autoplay|sv)=?/.test(location.search)) { on = false; el.remove(); ok(); setTimeout(function () { var S = document.getElementById('start'); if (S) S.classList.add('vai') }, 0); return { on: function () { return false }, espera: function () { return false }, fim: fim } }
   v.muted = mudo; v.volume = Math.max(0, Math.min(1, vol));
+  v.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; v.addEventListener('timeupdate', function () { if (v.currentTime > 0) el.classList.add('vid') }); window.addEventListener('solmar-ready', function () { pronto = true; el.lastChild.textContent = 'Jogo pronto · toque para jogar'; el.classList.add('sk') });
   v.addEventListener('playing', function () { tocou = true; setTimeout(function () { el.classList.add('sk') }, 1300) }); v.addEventListener('ended', sai); v.addEventListener('error', sai);
-  el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (performance.now() - ti < 700) return; if (tocou && v.currentTime < 6.6 && v.duration > 12) { v.currentTime = 7.02; ti = performance.now(); return } sai() }); /* 1st tap: past the ident, to the film; 2nd: to the game */
+  el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (performance.now() - ti < 700) return; if (!pronto && tocou && v.currentTime < 6.6 && v.duration > 12) { v.currentTime = 7.02; ti = performance.now(); return } sai() }); /* 1st tap: past the ident, to the film; 2nd: to the game */
   document.addEventListener('visibilitychange', function () { if (on && tocou) { if (document.hidden) v.pause(); else v.play().catch(sai) } });
   fetch('video/abertura.mp4').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer() }).then(function (b) { if (!on) return; v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); return v.play().catch(function () { v.muted = true; return v.play() }) }).catch(sai);
   setTimeout(function () { if (!tocou) sai() }, 6000); setTimeout(function () { if (v.currentTime < 3) sai() }, 16000); setTimeout(sai, 60000); // never holds the game back
@@ -75,7 +77,7 @@ window.VIN = (function () {
   <img class="sl mv" src="img/a_dupla.jpg" alt="" style="--i:7;--x:-1">
   <div id="mbg" class="mv"><img class="mv" data-h="branco" src="img/m_branco.jpg" alt=""><img class="mv" data-h="moreno" src="img/m_moreno.jpg" alt=""></div>
   <div class="sh mv"></div><div class="rsh mv"></div>
-  <svg class="logo" viewBox="0 0 657 252" role="img" aria-label="Solmar City"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ff8a3c"/><stop offset="1" stop-color="#f2306b"/></linearGradient><mask id="lg2"><rect width="657" height="252" fill="#fff"/><g fill="#000"><rect x="91" y="104.0" width="158" height="3.0"/><rect x="91" y="117.0" width="158" height="5.0"/><rect x="91" y="131.0" width="158" height="7.0"/><rect x="91" y="146.0" width="158" height="9.5"/></g></mask></defs><g transform="translate(26 0) skewX(-7)"><g fill="#160a1e" opacity=".55" transform="translate(5 6)"><path d="M56.3 171.4Q35.7 171.4 26.7 161.1Q17.6 150.9 17.6 128.6V113.9H47.2V132.7Q47.2 137.9 48.8 140.8Q50.4 143.8 54.3 143.8Q58.4 143.8 60 141.4Q61.6 139 61.6 133.5Q61.6 126.6 60.2 122Q58.8 117.3 55.5 113.1Q52.1 108.9 46.1 103.3L32.7 90.5Q17.6 76.2 17.6 57.9Q17.6 38.8 26.5 28.7Q35.4 18.6 52.3 18.6Q72.9 18.6 81.5 29.6Q90.2 40.6 90.2 63H59.7V52.7Q59.7 49.7 57.9 48Q56.2 46.3 53.2 46.3Q49.6 46.3 48 48.3Q46.3 50.3 46.3 53.4Q46.3 56.6 48 60.2Q49.7 63.9 54.7 68.7L72 85.3Q77.2 90.2 81.6 95.7Q85.9 101.2 88.6 108.5Q91.2 115.8 91.2 126.3Q91.2 147.4 83.4 159.4Q75.6 171.4 56.3 171.4ZM254.2 170V20H284.2V144.4H315V170ZM325.6 170V20H371.2L383.9 111.4L396.4 20H442.5V170H415.1V61.9L397.8 170H370.9L352.7 61.9V170ZM453.7 170 468.2 20H519.1L533.3 170H504.9L502.8 145.8H484.7L482.8 170ZM486.9 121.8H500.5L493.9 45.6H492.6ZM544.5 170V20H590.5Q602 20 607.9 25.2Q613.8 30.5 615.8 39.9Q617.8 49.3 617.8 62Q617.8 74.3 614.7 81.6Q611.6 88.9 603 91.8Q610 93.2 612.9 98.8Q615.8 104.4 615.8 113.2V170H586.2V111.3Q586.2 104.7 583.5 103.1Q580.8 101.6 574.8 101.6V170ZM575 75.6H582.3Q588.5 75.6 588.5 62Q588.5 53.2 587.1 50.5Q585.8 47.8 582 47.8H575Z"/><path d="M466.1 238.5Q460.5 238.5 457 235Q453.6 231.4 453.6 225.1V201.1Q453.6 193.6 456.6 189.5Q459.6 185.5 466.4 185.5Q470.1 185.5 472.9 186.9Q475.8 188.2 477.5 190.9Q479.1 193.7 479.1 197.8V206.7H468.8V199.1Q468.8 196.7 468.2 195.9Q467.6 195.1 466.4 195.1Q464.9 195.1 464.4 196.1Q463.9 197.2 463.9 198.9V225Q463.9 227.1 464.5 228Q465.2 228.9 466.4 228.9Q467.7 228.9 468.2 227.8Q468.8 226.7 468.8 225V215.6H479.2V225.4Q479.2 232.3 475.8 235.4Q472.3 238.5 466.1 238.5ZM508.2 238V186H518.3V238ZM552.9 238V196H546.7V186H569.4V196H563.3V238ZM604.6 238V220.9L596.3 186H606.6L609.5 203.6L612.4 186H622.7L614.4 220.9V238Z"/></g><path fill="#fff" d="M56.3 171.4Q35.7 171.4 26.7 161.1Q17.6 150.9 17.6 128.6V113.9H47.2V132.7Q47.2 137.9 48.8 140.8Q50.4 143.8 54.3 143.8Q58.4 143.8 60 141.4Q61.6 139 61.6 133.5Q61.6 126.6 60.2 122Q58.8 117.3 55.5 113.1Q52.1 108.9 46.1 103.3L32.7 90.5Q17.6 76.2 17.6 57.9Q17.6 38.8 26.5 28.7Q35.4 18.6 52.3 18.6Q72.9 18.6 81.5 29.6Q90.2 40.6 90.2 63H59.7V52.7Q59.7 49.7 57.9 48Q56.2 46.3 53.2 46.3Q49.6 46.3 48 48.3Q46.3 50.3 46.3 53.4Q46.3 56.6 48 60.2Q49.7 63.9 54.7 68.7L72 85.3Q77.2 90.2 81.6 95.7Q85.9 101.2 88.6 108.5Q91.2 115.8 91.2 126.3Q91.2 147.4 83.4 159.4Q75.6 171.4 56.3 171.4ZM254.2 170V20H284.2V144.4H315V170ZM325.6 170V20H371.2L383.9 111.4L396.4 20H442.5V170H415.1V61.9L397.8 170H370.9L352.7 61.9V170ZM453.7 170 468.2 20H519.1L533.3 170H504.9L502.8 145.8H484.7L482.8 170ZM486.9 121.8H500.5L493.9 45.6H492.6ZM544.5 170V20H590.5Q602 20 607.9 25.2Q613.8 30.5 615.8 39.9Q617.8 49.3 617.8 62Q617.8 74.3 614.7 81.6Q611.6 88.9 603 91.8Q610 93.2 612.9 98.8Q615.8 104.4 615.8 113.2V170H586.2V111.3Q586.2 104.7 583.5 103.1Q580.8 101.6 574.8 101.6V170ZM575 75.6H582.3Q588.5 75.6 588.5 62Q588.5 53.2 587.1 50.5Q585.8 47.8 582 47.8H575Z"/><circle cx="170" cy="95" r="75" fill="url(#lg1)" mask="url(#lg2)"/><path fill="#fff" d="M466.1 238.5Q460.5 238.5 457 235Q453.6 231.4 453.6 225.1V201.1Q453.6 193.6 456.6 189.5Q459.6 185.5 466.4 185.5Q470.1 185.5 472.9 186.9Q475.8 188.2 477.5 190.9Q479.1 193.7 479.1 197.8V206.7H468.8V199.1Q468.8 196.7 468.2 195.9Q467.6 195.1 466.4 195.1Q464.9 195.1 464.4 196.1Q463.9 197.2 463.9 198.9V225Q463.9 227.1 464.5 228Q465.2 228.9 466.4 228.9Q467.7 228.9 468.2 227.8Q468.8 226.7 468.8 225V215.6H479.2V225.4Q479.2 232.3 475.8 235.4Q472.3 238.5 466.1 238.5ZM508.2 238V186H518.3V238ZM552.9 238V196H546.7V186H569.4V196H563.3V238ZM604.6 238V220.9L596.3 186H606.6L609.5 203.6L612.4 186H622.7L614.4 220.9V238Z"/><path fill="url(#lg1)" d="M14 206h408v10H14z"/></g></svg>
+  <img class="logo" src="img/logo29.webp" alt="Solmar City" width="900" height="516">
   <div id="ld" class="mv">
     <div id="ltxt" class="mv"></div>
     <div id="num" aria-hidden="true"><div class="w"><div class="g mv" id="numG"></div></div><sup>%</sup></div>
@@ -124,7 +126,7 @@ window.VIN = (function () {
   // ---- MUS: loading/menu theme. Web Audio, so the loop is sample-exact and keeps playing while the main thread is busy
   var KM = 'solmar_mudo', mute = false; try { mute = localStorage.getItem(KM) === '1' } catch (e) {}
   var AC = null, src = null, G1 = null, dead = false, LP = 54.857142857;
-  var vol = function () { var v = 0.9; try { v = window.G && G.CFG ? G.CFG.vol : (JSON.parse(localStorage.getItem('solmar_cfg') || '{}').vol) } catch (e) {} if (typeof v !== 'number') v = 0.9; return mute ? 0 : 0.62 * v };
+  var vol = function () { var v = 0.9; try { v = window.G && G.CFG ? G.CFG.vol : (JSON.parse(localStorage.getItem('solmar_cfg') || '{}').vol) } catch (e) {} if (typeof v !== 'number') v = 0.9; var m = window.G && G.CFG && typeof G.CFG.vMus === 'number' ? G.CFG.vMus : 1; return mute ? 0 : 0.62 * v * m };
   var set = function (t) { if (G1 && !dead) G1.gain.setTargetAtTime(vol(), AC.currentTime, t || 0.05) };
   var wake = function () { if (AC && !dead && !document.hidden && AC.state !== 'running') AC.resume().catch(function () {}) };
   try {
@@ -204,14 +206,12 @@ window.VIN = (function () {
   <div id="msg"></div>
   <canvas id="mini" width="300" height="300"></canvas>
   <div id="tops">
-    <button class="tb" id="bCfg" aria-label="Configurações">⚙ MENU</button>
     <button class="tb" id="bTime">Pôr do sol</button>
     <button class="tb" id="bQual">Ultra</button>
-    <button class="tb" id="bCam">Câmera</button>
+    <button class="tb" id="bCam" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.500l6-3.500v10l-6-3.500"/><circle cx="8.500" cy="12" r="1.600" fill="#fff" stroke="none"/></svg><span>CÂMERA</span></button>
   </div>
-  <div id="joyHint">arraste<br>pra andar</div>
+  <div id="joyHint"><i></i></div>
   <div id="joy"><div id="knob"></div></div>
-  <div id="steerB"><button id="sL" aria-label="Virar à esquerda">◀</button><button id="sR" aria-label="Virar à direita">▶</button></div>
   <button id="bAct">ENTRAR</button>
   <div id="speed"><b id="kmh">0</b><span><i id="gear" style="font-style:normal"></i>KM/H</span><div id="rev" style="height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden;margin:2px 0 4px"><i style="display:block;height:100%;width:0;background:#fff"></i></div><div id="nitro"><i id="nitroBar"></i></div></div>
   <div id="btns">
@@ -229,7 +229,7 @@ window.VIN = (function () {
 #bm{position:absolute;inset:0;width:100%;height:100%}
 #bmTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:calc(max(14px,env(safe-area-inset-right)) + 150px);display:flex;gap:8px;flex-wrap:nowrap;align-items:center;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#bmTop::-webkit-scrollbar{display:none}#bmTop .chip{flex:0 0 auto;white-space:nowrap}
 #bmTop h2{font:28px Anton,sans-serif;margin-right:8px;text-shadow:0 2px 6px #000;flex:0 0 auto;white-space:nowrap}
-.chip{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;font-size:16px;font-weight:700;min-height:42px}
+.chip{background:rgba(14,18,26,.82);border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;font-size:16px;font-weight:700;min-height:42px}
 #bmGo{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#ffd27a;color:#2a1300;font:26px Anton,sans-serif;padding:12px 40px;border-radius:999px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5);min-height:56px}
 #bmRoute,#bmClear{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:#c86bff;color:#fff;font:20px Anton,sans-serif;padding:12px 22px;border-radius:999px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5);min-height:52px}#bmRoute{left:calc(50% + 120px)}#bmClear{left:max(14px,env(safe-area-inset-left));background:#4a2a5c}
 #bmClose{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;font:22px Anton,sans-serif;background:#fff;color:#111;border-radius:999px;padding:8px 20px;min-height:48px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
@@ -240,6 +240,7 @@ window.VIN = (function () {
   <div id="bmTop"><h2>VIAGEM RÁPIDA</h2>
     <button class="chip" data-go="praia">Praia</button><button class="chip" data-go="pier">Píer</button><button class="chip" data-go="centro">Centro</button><button class="chip" data-go="farol">Farol</button><button class="chip" data-go="campinho">Campinho</button><button class="chip" data-go="serra">Serra</button><button class="chip" data-go="loja">Loja de Armas</button><button class="chip" data-go="portobravo">Porto Bravo</button><button class="chip" data-go="santaluz">Santa Luz</button><button class="chip" data-go="aeroporto">Aeroporto</button><button class="chip" data-go="quebrada">Vila Quebrada</button><button class="chip" data-go="vermelha">Vila Vermelha</button><button class="chip" data-go="parque">Parque Central</button><button class="chip" data-go="jardim">Jardim Esmeralda</button><button class="chip" data-go="montanha">Serra Grande</button><button class="chip" data-go="ilhas">Ilhas do Sol</button><button class="chip" data-go="marina">Marina</button>
     </div>
+  <button id="bmCfg"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.400 13a7.600 7.600 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.400 7.400 0 0 0-1.700-1L15 3.200h-4l-.4 2.700a7.400 7.400 0 0 0-1.700 1l-2.500-1-2 3.500L6.600 11a7.600 7.600 0 0 0 0 2l-2.200 1.600 2 3.500 2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.700h4l.4-2.700a7.400 7.400 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg> Configurações</button>
   <button id="bmClose">✕ FECHAR</button>
   <div id="bmHint">Toque no mapa pra escolher o destino · arraste pra mover · pinça pra zoom</div>
   <button id="bmGo">VIAJAR</button>
@@ -271,6 +272,7 @@ window.VIN = (function () {
 <script src="js/obra.js"></script>
 <script src="js/flora.js"></script>
 <script src="js/rua.js"></script>
+<script src="js/agua29.js"></script>
 <script src="js/agua.js"></script>
 <script src="js/fisica.js"></script>
 <script src="js/tatica.js"></script>
@@ -329,9 +331,13 @@ window.VIN = (function () {
 <script src="js/voomodelos.js"></script>
 <script src="js/voo.js"></script>
 <script src="js/solido2.js"></script>
+<script src="js/espectador.js"></script>
+<script src="js/hud29.js"></script>
+<script src="js/gas29.js"></script>
+<script src="js/nivel29.js"></script>
+<script src="js/pesca29.js"></script>
 <script src="js/save.js"></script>
 <script src="js/intro.js"></script>
-<script src="js/espectador.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -130,5 +130,4 @@
     } catch (e) { console.error(e); }
     const c = document.createElement('canvas'), g = c.getContext('webgl'), x = g && g.getExtension('WEBGL_debug_renderer_info'); el.textContent += '\n' + (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') + ' · ' + R.domElement.width + '×' + R.domElement.height + '\n\nTIRA UM PRINT E ME MANDA · toque pra fechar'; G.dynScale = s0; level(l0); G.setPR(); G.benching = false; el.onclick = () => el.remove();
   };
-  if (G.Settings) G.Settings.TABS['Gráficos'].push(['act', 'Teste de desempenho (40 segundos)', () => 'RODAR', () => { G.Settings.close(); setTimeout(G.bench, 300); }]);
 })();

@@ -6,7 +6,7 @@
     <application
         android:allowBackup="false"
         android:label="Solmar City"
-        android:icon="@drawable/ic_solmar"
+        android:icon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"

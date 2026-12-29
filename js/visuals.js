@@ -522,7 +522,7 @@
           diffuseColor.rgb = cG * kG + cS * kS + cP * kP + cD * kD;
           vec2 su = (vGW.xz - uSB.xy) / uSB.z; float sh0 = (su.x < 0.0 || su.y < 0.0 || su.x > 1.0 || su.y > 1.0) ? 9.0 : texture2D(uSF, su).r * 255.0 - 7.0; float sw = 1.2 * sin(vGW.x * 0.11 + vGW.z * 0.07) + 1.1 * sin(uTm * 0.55 + vGW.x * 0.013 + vGW.z * 0.017);
           gWet = max(kS, kD * 0.6) * smoothstep(-6.8, -3.2, sh0 + sw * 0.8) ; diffuseColor.rgb *= 1.0 - gWet * 0.45; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 0.96, 1.05), gWet);
-          gRel = t1.g * kS * 0.8 + t1.r * kG * 0.3 + t1.b * kP * 0.55 + t1.a * kD; gRel *= 1.0 - smoothstep(8.0, 34.0, dC); `)
+          { vec4 tb = texture2D(uSplat, gx * 0.42, 2.6); gRel = tb.g * kS * 0.5 + tb.r * kG * 0.2 + t1.b * kP * 0.55 + tb.a * kD * 0.7; } /* soft relief: single grains used to turn into dark dots */ gRel *= 1.0 - smoothstep(8.0, 34.0, dC); `)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.22, gWet);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

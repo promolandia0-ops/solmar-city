@@ -94,7 +94,7 @@
     }
   });
   G.camDrag = (dx, dy) => { inp.camDX += dx; inp.camDY += dy; lastCamInput = clock; }; // fire/aim buttons also turn the camera (combat.js)
-  const endP = (e) => { if (e.pointerId === joyId) { joyId = null; jx = jy = 0; joy.style.display = 'none'; } if (e.pointerId === camId) camId = null; };
+  const endP = (e) => { if (e.pointerId === joyId) { joyId = null; jx = jy = 0; joy.style.display = 'none'; $('joyHint').style.display = ''; } if (e.pointerId === camId) camId = null; };
   tl.addEventListener('pointerup', endP); tl.addEventListener('pointercancel', endP);
   for (const el of document.querySelectorAll('.b')) {
     const k = el.dataset.k;
@@ -330,6 +330,7 @@
       }
       img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b; img.data[i + 3] = 255;
     }
+    { const e = G.cv(TS, TS), eg = e.getContext('2d'), im2 = eg.createImageData(TS, TS), a = img.data, b = im2.data; for (let i = 0; i < a.length; i += 4) { const r = a[i], v = a[i + 1], z = a[i + 2], agua = z > v * 1.12 && z > r * 1.6, areia = !agua && r > v * 1.05 && r > 175, verde = !agua && !areia && v > r * 1.12 && v > z * 1.2; const c = agua ? [24, 74, 98] : areia ? [122, 112, 84] : verde ? [50, 74, 52] : [52, 57, 64]; b[i] = c[0]; b[i + 1] = c[1]; b[i + 2] = c[2]; b[i + 3] = 255; } eg.putImageData(im2, 0, 0); G.NavBase = { c: e, x0: MX0, z0: MZ0, k: tk }; }
     tg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(tc, 0, 0, MS, MS);
     for (let i = 0; i < G.NX - 1; i++) for (let j = 0; j < G.NZ - 1; j++) {
       const [bx, bz] = G.blockCenter(i, j); g.fillStyle = (G.parkSet && G.parkSet.has(i + ',' + j)) ? '#4d8a45' : '#9aa0a6';
@@ -357,25 +358,7 @@
     mapImg = c;
   }
   const mini = $('mini'), mg = mini.getContext('2d');
-  function drawMini() {
-    if (!mapImg) return;
-    const P = G.Player, o = P.vehicle || P, W = mini.width, k = MS / MW, zoom = (P.vehicle ? 0.43 : 0.7) / k;
-    mg.save(); mg.clearRect(0, 0, W, W); mg.beginPath(); mg.arc(W / 2, W / 2, W / 2, 0, 7); mg.clip();
-    mg.fillStyle = '#1c5f7a'; mg.fillRect(0, 0, W, W);
-    mg.translate(W / 2, W / 2); mg.rotate(cam.yaw + Math.PI); mg.scale(zoom, zoom);
-    mg.translate(-(o.x - MX0) * k, -(o.z - MZ0) * k);
-    mg.drawImage(mapImg, 0, 0);
-    if (G.GPS) G.GPS.draw(mg, (x, z) => [(x - MX0) * k, (z - MZ0) * k], 5 / zoom);
-    mg.fillStyle = '#7dff9a';
-    for (const p of PK) if (p.on) { mg.beginPath(); mg.arc((p.x - MX0) * k, (p.z - MZ0) * k, 3.2 / zoom * 1.6, 0, 7); mg.fill(); }
-    mg.restore();
-    // player arrow
-    mg.save(); mg.translate(W / 2, W / 2); mg.rotate(cam.yaw - o.h);
-    mg.fillStyle = '#fff'; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(0, -14); mg.lineTo(10, 11); mg.lineTo(0, 5); mg.lineTo(-10, 11); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
-    // north marker
-    const na = cam.yaw + Math.PI; mg.fillStyle = '#ff4d4d'; mg.font = 'bold 26px sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
-    mg.fillText('N', W / 2 + Math.sin(-na + Math.PI) * (W / 2 - 20) * -1, W / 2 - Math.cos(-na + Math.PI) * (W / 2 - 20) * -1);
-  }
+  function drawMini() { if (mapImg && G.Nav) G.Nav.draw(mini, mg, cam, frames); }
 
   // ---------------------------------------------------------------- fast travel (big map)
   const bigmap = $('bigmap'), bm = $('bm'), bg = bm.getContext('2d');
@@ -396,7 +379,7 @@
     const [ox, oy] = w2s(MX0, MZ0); bg.imageSmoothingEnabled = true; bg.drawImage(mapImg, ox, oy, MW * BM.scale, MW * BM.scale);
     const lab = (t, x, z) => { const [sx, sy] = w2s(x, z); bg.font = `bold ${Math.round(16 * (W / innerWidth))}px "Barlow Condensed",sans-serif`; bg.textAlign = 'center'; bg.fillStyle = '#fff'; bg.strokeStyle = 'rgba(0,0,0,.7)'; bg.lineWidth = 4; bg.strokeText(t, sx, sy); bg.fillText(t, sx, sy); };
     if (G.World) for (const zn of G.World.zones) { let x = 0, z = 0; for (const q of zn.poly) { x += q[0]; z += q[1]; } lab(zn.name.toUpperCase(), x / zn.poly.length, z / zn.poly.length); }
-    if (G.Sites) { const u = W / innerWidth, IC = { '+': '#e53935', D: '#2f6fd0', M: '#3f7a3a', O: '#e07a1f', P: '#e8c21f', A: '#7a3fc0', '$': '#2f9a4a', C: '#1f9fd0', H: '#4fc06a', V: '#5a6a7a', E: '#d0483a', F: '#c8382e', N: '#5a6068', S: '#d24dff', B: '#17a2a8' }; for (const p of G.Sites.list) { const [sx, sy] = w2s(p.x, p.z); if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue; bg.fillStyle = '#fff'; bg.beginPath(); bg.arc(sx, sy, 11 * u, 0, 7); bg.fill(); bg.fillStyle = IC[p.ic] || '#444'; bg.beginPath(); bg.arc(sx, sy, 9.2 * u, 0, 7); bg.fill(); bg.fillStyle = '#fff'; bg.font = `bold ${13 * u}px sans-serif`; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText(p.ic, sx, sy + 0.5 * u); if (BM.scale > 0.55 * u) { bg.font = `600 ${12 * u}px "Barlow Condensed",sans-serif`; bg.strokeStyle = 'rgba(0,0,0,.7)'; bg.lineWidth = 3; bg.strokeText(p.name, sx, sy + 19 * u); bg.fillText(p.name, sx, sy + 19 * u); } bg.textBaseline = 'alphabetic'; } }
+    if (G.Sites) { const u = W / innerWidth, IC = { '+': '#e53935', D: '#2f6fd0', M: '#3f7a3a', O: '#e07a1f', P: '#e8c21f', A: '#7a3fc0', '$': '#2f9a4a', C: '#1f9fd0', H: '#4fc06a', V: '#5a6a7a', E: '#d0483a', F: '#c8382e', N: '#5a6068', S: '#d24dff', B: '#17a2a8' }; for (const p of G.Sites.list) { const [sx, sy] = w2s(p.x, p.z); if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue; if (BM.scale < 0.42 * u && !/[+DMAEHSVF]/.test(p.ic)) { bg.fillStyle = '#fff'; bg.beginPath(); bg.arc(sx, sy, 4.4 * u, 0, 7); bg.fill(); bg.fillStyle = IC[p.ic] || '#444'; bg.beginPath(); bg.arc(sx, sy, 3.2 * u, 0, 7); bg.fill(); continue; } bg.fillStyle = '#fff'; bg.beginPath(); bg.arc(sx, sy, 11 * u, 0, 7); bg.fill(); bg.fillStyle = IC[p.ic] || '#444'; bg.beginPath(); bg.arc(sx, sy, 9.2 * u, 0, 7); bg.fill(); bg.fillStyle = '#fff'; bg.font = `bold ${13 * u}px sans-serif`; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.fillText(p.ic, sx, sy + 0.5 * u); if (BM.scale > 0.55 * u) { bg.font = `600 ${12 * u}px "Barlow Condensed",sans-serif`; bg.strokeStyle = 'rgba(0,0,0,.7)'; bg.lineWidth = 3; bg.strokeText(p.name, sx, sy + 19 * u); bg.fillText(p.name, sx, sy + 19 * u); } bg.textBaseline = 'alphabetic'; } }
     if (G.GPS) G.GPS.draw(bg, w2s, 5 * (W / innerWidth));
     bg.fillStyle = '#7dff9a'; for (const p of PK) if (p.on) { const [sx, sy] = w2s(p.x, p.z); bg.beginPath(); bg.arc(sx, sy, 4 * (W / innerWidth), 0, 7); bg.fill(); }
     const P = G.Player, o = P.vehicle || P, [px, py] = w2s(o.x, o.z), u = W / innerWidth;
@@ -469,6 +452,7 @@
   // open when the finger lifts, and ignore FECHAR for a moment: it sits right under the minimap, so the same tap used to close the map again
   $('mini').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); }); $('mini').addEventListener('click', (e) => { e.stopPropagation(); openMap(); });
   $('bmClose').addEventListener('click', () => { if (performance.now() - BM.openT > 450) closeMap(); });
+  $('bmCfg').addEventListener('click', () => { closeMap(); if (G.Settings) G.Settings.open(); });
   $('bmRoute').addEventListener('click', () => { if (BM.sel && G.GPS) { G.GPS.set(BM.sel[0], BM.sel[1]); closeMap(); } });
   $('bmClear').addEventListener('click', () => { if (G.GPS) G.GPS.clear(); drawBig(); $('bmClear').style.display = 'none'; });
   $('bmGo').addEventListener('click', () => { if (!BM.sel) return; if (BM.pickCb) { const cb = BM.pickCb; BM.pickCb = null; closeMap(); $('bmGo').textContent = 'VIAJAR'; cb(BM.sel[0], BM.sel[1]); } else travel(BM.sel[0], BM.sel[1]); });
@@ -503,21 +487,22 @@
   let lastMode = '';
   function updateHUD(dt) {
     const P = G.Player, v = P.vehicle;
-    const temN = v && !v.fake && !v.noNitro && (v.kind === 'car' || v.kind === 'jet'), mode = v ? v.kind + (temN ? '+n' : '') : P.swim ? 'swim' : 'foot'; // only cars and jet skis carry nitro
+    const temN = false, /* nitro is out of the game for now (G.NITRO) */ mode = v ? v.kind + (temN ? '+n' : '') : P.swim ? 'swim' : 'foot'; // only cars and jet skis carry nitro
     if (mode !== lastMode) {
       lastMode = mode;
-      const L = v && v.fake ? ['', '', '', '', ''] : v ? ['ACELERA', 'RÉ', 'FREIO MÃO', v.btnD !== undefined ? v.btnD : v.kind === 'moto' || v.kind === 'bike' ? 'EMPINAR' : temN ? 'NITRO' : '', v.kind === 'bike' ? '' : 'BUZINA'] : (mode === 'swim' ? ['SUBIR', 'NADAR+', 'MERGULHAR', '', ''] : ['PULAR', 'CORRER', '', '', '']);
-      ['bA', 'bB', 'bC', 'bD', 'bE'].forEach((id, i) => { $(id).textContent = L[i]; $(id).style.display = L[i] ? 'grid' : 'none'; });
+      const L = v && v.fake ? ['', '', '', '', ''] : v ? ['ACELERAR', 'RÉ', 'FREIO DE MÃO', v.btnD !== undefined ? v.btnD : v.kind === 'moto' || v.kind === 'bike' ? 'EMPINAR' : temN ? 'NITRO' : '', v.kind === 'bike' ? '' : 'BUZINA'] : (mode === 'swim' ? ['SUBIR', 'NADAR+', 'MERGULHAR', '', ''] : ['PULAR', 'CORRER', '', '', '']);
+      ['bA', 'bB', 'bC', 'bD', 'bE'].forEach((id, i) => { if (G.HudBtn) G.HudBtn($(id), L[i]); else $(id).textContent = L[i]; $(id).style.display = L[i] ? 'grid' : 'none'; });
       $('speed').style.display = v ? 'block' : 'none'; $('nitro').style.display = temN ? 'block' : 'none'; $('bD').style.backgroundImage = ''; $('bD')._n = -1;
     }
     if (v) { const d = v.drv, r = $('rev'); r.style.display = d ? 'block' : 'none'; if (d) { r.firstChild.style.width = Math.min(100, d.rpm / 68).toFixed(0) + '%'; r.firstChild.style.background = d.rpm > 6200 ? '#ff4d3d' : '#fff'; } $('gear').textContent = d ? (v.vf < -0.6 ? 'R · ' : d.gear + 1 + 'ª · ') : ''; $('kmh').textContent = Math.round(Math.abs(v.vf || 0) * 3.6); if (temN) { const q = Math.round((v.nitro ?? 1) * 50) * 2, e = $('bD'), k = q + (v.nitroOn ? 1000 : 0); if (e._n !== k) { e._n = k; const col = v.nitroOn ? '#ffb03a' : q < 10 ? '#ff4d3d' : '#29b6ff'; $('nitroBar').style.width = q + '%'; $('nitroBar').style.background = col; e.style.backgroundImage = `linear-gradient(0deg,${col}99 ${q}%,transparent ${q}%)`; } } }
     const near = !v && G.Veh ? G.Veh.nearest(P.x, P.z, 5.5) : null;
-    const b = $('bAct');
+    const b = $('bAct'); let sair = false;
     if (G.actLabel) { b.style.display = 'block'; b.textContent = G.actLabel; G.actLabel = null; }
     else if (G.trainHint !== undefined && (G.trainHint || (v && v.fake))) { b.style.display = G.trainHint ? 'block' : 'none'; if (G.trainHint) b.textContent = G.trainHint; }
-    else if (v) { b.style.display = 'block'; b.textContent = 'SAIR'; }
+    else if (v) { sair = true; b.style.display = 'block'; if (b.textContent !== 'SAIR') { if (G.HudBtn) G.HudBtn(b, 'SAIR'); else b.textContent = 'SAIR'; } }
     else if (near) { b.style.display = 'block'; b.textContent = near.kind === 'jet' ? 'PILOTAR JET SKI' : 'ENTRAR NO CARRO'; }
     else b.style.display = 'none';
+    if (sair !== b._sair) { b._sair = sair; b.classList.toggle('sair', sair); }
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.opacity = 0; }
     zoneT -= dt;
     if (zoneT <= 0) {
@@ -656,7 +641,7 @@
         if (s.length > 6) { camera.fov = s[6]; camera.updateProjectionMatrix(); }
         G.focus.set(s[3], s[4], s[5]);
       } else { G.subQ = 1; G.baixoY = P.y; updateCamera(dt); G.subQ = 0; G.baixoY = null; if (G.afterCam && !G.camOverride) G.afterCam(dt); }
-      if (started && !SHOT) { updatePickups(clock); updateHUD(dt); if (frames % 2 === 0) drawMini(); }
+      if (started && !SHOT) { updatePickups(clock); updateHUD(dt); if (frames % 3 === 0) drawMini(); }
       else if (SHOT) updatePickups(clock);
     }
     runCull(); if (G.Veh && G.Veh.compact) G.Veh.compact();

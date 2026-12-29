@@ -67,7 +67,7 @@
     // ---- engine + gearbox
     const back = thr < -0.05 && vx < 0.6, brake = thr < -0.05 && !back ? -thr : thr > 0.05 && vx < -0.6 ? thr : 0, brk = (s.bk = brake ? Math.min(1, (s.bk || 0) + dt * 5) : 0) * 0.55 + 0.45;
     // nitro: one thumb is enough (it holds the throttle by itself); works until empty, then needs a little charge to light again
-    const nit = nitro && !v.noNitro && !brake && !back && !v.onFire && v.nitro > (v.nitroOn ? 0 : s.nl ? 0.25 : 0.05); if (!nitro) s.nl = 0; else if (v.nitro <= 0) s.nl = 1; if (nit && !v.nitroOn && !v.pilot) G.sfx.play('nitro'); v.nitroOn = !!nit;
+    const nit = G.NITRO && nitro && !v.noNitro && !brake && !back && !v.onFire && v.nitro > (v.nitroOn ? 0 : s.nl ? 0.25 : 0.05); if (!nitro) s.nl = 0; else if (v.nitro <= 0) s.nl = 1; if (nit && !v.nitroOn && !v.pilot) G.sfx.play('nitro'); v.nitroOn = !!nit;
     v.nitro = nit ? Math.max(0, v.nitro - dt * 0.22 / (v.nitroK || 1)) : Math.min(1, v.nitro + dt * (0.035 + 0.05 * Math.min(1, sp / 45) + (s.dr > 0.5 ? 0.2 : 0)));
     const gas = nit ? 1 : back ? -thr : brake ? 0 : Math.max(0, thr);
     const ratio = back ? K.g[0] : K.g[Math.min(s.gear, K.n - 1)], wr = (sp / RW) * ratio * TW0, topV = K.top / 3.6 * (1 + 0.2 * ((v.acc || 1) - 1)); s.shift = Math.max(0, s.shift - dt);

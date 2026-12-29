@@ -29,5 +29,4 @@
     const c = G.camera; c.position.copy(pos); c.rotation.set(0, 0, 0); c.lookAt(pos.x + Math.sin(yaw) * cp, pos.y - Math.sin(pitch), pos.z + Math.cos(yaw) * cp); if (Math.abs(c.fov - 62) > 0.1) { c.fov = 62; c.updateProjectionMatrix(); } G.focus.set(pos.x + Math.sin(yaw) * Math.min(60, hgt), g0, pos.z + Math.cos(yaw) * Math.min(60, hgt));
     iT -= dt; if (iT < 0) { iT = 0.25; const z = G.World.zoneAt(pos.x, pos.z); info.textContent = (z ? z.name : 'Fora dos bairros') + '  ·  x ' + Math.round(pos.x) + '  z ' + Math.round(pos.z) + '  ·  altura ' + Math.round(hgt) + ' m'; } return true;
   }
-  if (G.Settings) { G.Settings.TABS.Jogo.unshift(['act', 'Modo espectador (voar e procurar erros)', () => 'ABRIR', () => { G.Settings.close(); setTimeout(start, 60); }], ['act', 'Apagar erros marcados', () => { const n = load().length; return n ? n + ' marcados' : 'nenhum'; }, () => { localStorage.removeItem(KEY); }]); }
 })();

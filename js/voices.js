@@ -36,7 +36,7 @@
     const now = G.clock || 0; if (!force && p._voiceAt && now - p._voiceAt < 14) return;
     const [id, text] = p.vox.l, b = buf[id]; p.vox.n++;
     p._voiceAt = now; globalCd = 5;
-    sub.textContent = '“' + text + '”'; sub.style.opacity = 1; subT = 2.6;
+    sub.textContent = '“' + text + '”'; sub.style.opacity = G.CFG && !G.CFG.leg ? 0 : 1; subT = 2.6;
     if (!b) return;
     const P = G.Player, d = Math.hypot((p.x || 0) - P.x, (p.z || 0) - P.z), src = G.AC.createBufferSource(), g = G.AC.createGain();
     src.buffer = b; src.playbackRate.value = p.vox.pitch; g.gain.value = Math.max(0.25, 1.4 - d * 0.06);
@@ -44,7 +44,7 @@
   }
   G.pedVoice = say;
   // a shouted line (tatica.js): voice when the file exists, subtitle always
-  G.voiceLine = (id, text, d) => { sub.textContent = '“' + text + '”'; sub.style.opacity = 1; subT = 2; if (!G.AC) return; const play = (b) => { const s = G.AC.createBufferSource(), g = G.AC.createGain(); s.buffer = b; s.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = Math.max(0.12, 1.3 - d * 0.03); s.connect(g); g.connect(G.voiceOut || G.sfxOut || G.AC.destination); s.start(); }; if (buf[id]) play(buf[id]); else if (buf[id] === undefined) { buf[id] = null; fetch('audio/' + id + '.mp3').then((r) => r.ok ? r.arrayBuffer() : Promise.reject()).then((a) => G.AC.decodeAudioData(a)).then((b) => { buf[id] = b; play(b); }).catch(() => {}); } };
+  G.voiceLine = (id, text, d) => { sub.textContent = '“' + text + '”'; sub.style.opacity = G.CFG && !G.CFG.leg ? 0 : 1; subT = 2; if (!G.AC) return; const play = (b) => { const s = G.AC.createBufferSource(), g = G.AC.createGain(); s.buffer = b; s.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = Math.max(0.12, 1.3 - d * 0.03); s.connect(g); g.connect(G.voiceOut || G.sfxOut || G.AC.destination); s.start(); }; if (buf[id]) play(buf[id]); else if (buf[id] === undefined) { buf[id] = null; fetch('audio/' + id + '.mp3').then((r) => r.ok ? r.arrayBuffer() : Promise.reject()).then((a) => G.AC.decodeAudioData(a)).then((b) => { buf[id] = b; play(b); }).catch(() => {}); } };
   let wrapped = false;
   G.register({
     name: 'voices',

@@ -752,7 +752,7 @@
   const _o = new T.Vector3(), _d2 = new T.Vector3();
   function shot(o, d, w, src, opts = {}) {
     const h = trace(o, d, w.range, src === 'player' ? 'player' : src, opts);
-    const end = applyHit(h, o, d, w, src, opts.dmgMul);
+    const end = applyHit(h, o, d, w, src, opts.dmgMul); if (G.Gas) G.Gas.tiro(end, src);
     if (Math.random() < (opts.tracer ?? 0.45)) { if (opts.from) { const v = _t2.subVectors(end, opts.from), l = v.length(); tracer(opts.from, v.multiplyScalar(1 / (l || 1)).clone(), l); } else tracer(o, d, h.t); }
     // near miss: whiz past the player's head
     const P = G.Player;
@@ -871,7 +871,7 @@
       if (n.t <= 0) { blast(n.p); explode(n.p.clone(), n.src); G.scene.remove(n.m); NADES.splice(i, 1); }
     }
   }
-  function explode(p, src) { if (G.Fis) G.Fis.blast(p, 9);
+  function explode(p, src) { if (G.Gas) G.Gas.fogo(p.x, p.z, 5, src); if (G.Fis) G.Fis.blast(p, 9);
     const byP = src === 'player';
     for (let k = 0; k < 3; k++) muzzleFlash(_t1.copy(p).add(_t2.set((Math.random() - 0.5) * 1.5, 0.6 + Math.random(), (Math.random() - 0.5) * 1.5)), UP, 5 + Math.random() * 3);
     for (let k = 0; k < 6; k++) puff(_t1.copy(p).add(_t2.set((Math.random() - 0.5) * 2.5, 0.5 + Math.random() * 1.5, (Math.random() - 0.5) * 2.5)), k < 2 ? '#ff9a3a' : '#3b3733', 3 + Math.random() * 3, 1.8 + Math.random() * 1.5, 1.6);
@@ -980,6 +980,7 @@
   const SVG_REL = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></svg>';
   const SVG_FIRE = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M9 21V10.5C9 7 10.3 4.2 12 2.5c1.7 1.700 3 4.500 3 8V21z"/><rect x="8" y="18" width="8" height="3.500" rx="1"/></svg>';
   const SVG_AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg>';
+  const SVG_FIST = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4.200 8.600c0-1.100.8-1.900 1.800-1.900.5 0 1 .2 1.300.5.2-1 1-1.700 2-1.700.8 0 1.400.4 1.800 1 .3-.7 1-1.200 1.900-1.200.9 0 1.700.6 1.900 1.400.4-.4.9-.6 1.500-.6 1.200 0 2.100.9 2.100 2.100v4.300c0 1.200-.3 2.100-.9 3l-1.300 1.900c-.6.8-1.400 1.200-2.400 1.200H9.300c-1 0-1.900-.4-2.500-1.200l-1.600-2c-.7-.9-1-1.800-1-3z"/><path d="M7.500 7.500v3.600M11.200 6.800v4.200M14.900 7v4M4.500 12.800h7.400c1.300 0 2.200.8 2.200 1.900s-.9 1.800-2.100 1.800h-2" fill="none" stroke="#14181f" stroke-width="1.100" stroke-linecap="round"/></svg>';
   let ui = {};
   function buildUI() {
     const btns = document.getElementById('btns') || document.body;
@@ -1005,10 +1006,7 @@
       ui.aim.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; if (G.camDrag) G.camDrag(e.clientX - x, e.clientY - y); x = e.clientX; y = e.clientY; });
       for (const n of ['pointerup', 'pointercancel']) ui.aim.addEventListener(n, () => { id = null; }); }
     ui.rel.addEventListener('pointerdown', (e) => { hold(e); startReload(); });
-    let lpT = null;
-    ui.chip.addEventListener('pointerdown', (e) => { hold(e); lpT = setTimeout(() => { lpT = null; if (G.Inv) G.Inv.open('armas'); }, 380); });
-    ui.chip.addEventListener('pointerup', () => { if (lpT) { clearTimeout(lpT); lpT = null; swap(); } });
-    ui.chip.addEventListener('pointercancel', () => { clearTimeout(lpT); lpT = null; });
+    ui.chip.addEventListener('pointerdown', (e) => { hold(e); if (e.target.closest('u')) swap(); else if (G.Inv) G.Inv.open('armas'); });
     ui.surr.addEventListener('pointerdown', (e) => { hold(e); if (G.Police && G.Police.surrender) G.Police.surrender(); });
     // desktop
     addEventListener('keydown', (e) => {
@@ -1418,7 +1416,8 @@
     S.moving = Math.hypot(P.vx || 0, P.vz || 0) > 0.9; S.dragT = inp.camDX || inp.camDY ? 0.25 : S.dragT - dt;
     // buttons visibility
     const show = hudOn && (!P.vehicle || (G.driveByOK && G.driveByOK())) && !P.swim && !(G.Health && G.Health.dead) && !SHOP.open, foot = show && !P.vehicle, gunny = foot && !w.melee;
-    setD(ui.fire, show ? 'grid' : 'none'); setD(ui.fire2, foot && (!G.CFG || G.CFG.lfire !== 0) ? 'grid' : 'none'); setD(ui.aim, gunny ? 'grid' : 'none'); setD(ui.rel, gunny && !w.noReload ? 'grid' : 'none'); setD(ui.chip, hudOn && !P.vehicle ? 'flex' : 'none');
+    { const V = !!P.vehicle, s = !V && !!w.melee; if (ui.fire._s !== s) { ui.fire._s = s; ui.fire.innerHTML = s ? SVG_FIST : SVG_FIRE; ui.fire.classList.toggle('soco', s); ui.fire.setAttribute('aria-label', s ? 'Bater' : 'Atirar'); } }
+    setD(ui.fire, show && (!P.vehicle || P.vehicle.tiro || ['uzi', 'taurus', 'glock'].some((q) => S.owned[q] && S.owned[q].mag + S.owned[q].res > 0)) ? 'grid' : 'none'); setD(ui.fire2, 'none'); setD(ui.aim, gunny ? 'grid' : 'none'); setD(ui.rel, gunny && !w.noReload ? 'grid' : 'none'); setD(ui.chip, hudOn && !P.vehicle ? 'flex' : 'none');
     if (!show && S.fire) { S.fire = 0; S.fireHeld = false; }
     if (!usable && !P.vehicle) { S.aimHeld = S.nadeAim = false; S.firePressed = false; } if (P.vehicle) S.aimHeld = S.nadeAim = S.firePressed = false;
     // timers
@@ -1516,7 +1515,7 @@
   }
   G.Combat = {
     W, ORDER, CATS, catOf, WIMG, ICON, ICON_W, swap, setAim, startReload, endReload, burn, vib, trigger: (on) => { S.fireHeld = !!on; if (on) { S.firePressed = true; S.press = 0.3; } }, openWheel: () => G.Inv && G.Inv.open('armas'), closeWheel: () => G.Inv && G.Inv.close(), explode, makeGun, pose, rig, aimBone, ik2, shot, npcFire, trace, sound, gunSound, muzzleFlash, sparks, puff, tracer, give, select, cycle,
-    owned: () => S.owned, current: () => S.cur, state: S, extraTargets, dropGun, makeVestMesh, wearVest, damagePed, armPed, panic, openShop, closeShop, SHOP,
+    FIRES, owned: () => S.owned, current: () => S.cur, state: S, extraTargets, dropGun, makeVestMesh, wearVest, damagePed, armPed, panic, openShop, closeShop, SHOP,
     isAiming: () => AIMC.k > 0.5, playerArmed: () => !W[S.cur].melee, targetsList, hitMarker, witnesses, // [Veículos] drive-by uses targetsList + hitMarker
   };
   G.register({

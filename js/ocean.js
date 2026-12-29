@@ -92,6 +92,12 @@
   const frag = `${COMMON}
     uniform sampler2D mirrorSampler; uniform sampler2D normalSampler;
     uniform vec3 sunColor; uniform vec3 sunDirection; uniform vec3 waterColor; uniform vec3 uShallow; uniform vec3 uFoamCol; uniform vec3 uWaterAmb; uniform float uNight;
+      // rings left by bodies, bait, boats (agua29.js): slope of up to eight travelling wave packets
+      uniform vec4 uR[8]; uniform float uRain;
+      vec2 ondas(vec2 p, float dist){ vec2 g = vec2(0.0); if (dist > 70.0) return g; for (int i = 0; i < 8; i++) { float a = uT - uR[i].z; if (uR[i].w <= 0.0 || a > 4.5 || a < 0.0) continue; vec2 d = p - uR[i].xy; float r = length(d) + 1e-3, f = 1.35 * a + 0.12, w = 0.22 + a * 0.28, q = (r - f) / w; g += d / r * cos((r - f) * (9.5 - a * 1.1)) * exp(-q * q) * uR[i].w * exp(-a * 1.05) / (1.0 + r * 0.35); }
+        if (uRain > 0.05 && dist < 26.0) { for (int k = 0; k < 2; k++) { vec2 q = p * (1.7 + float(k) * 0.9) + float(k) * 7.3, c = floor(q); float h = hsh(c), t = fract(uT * 0.9 + h * 7.0); vec2 d = fract(q) - 0.5 - (vec2(hsh(c + 3.1), hsh(c + 9.7)) - 0.5) * 0.5; float r = length(d) + 1e-3; g += d / r * sin((r - t * 0.45) * 42.0) * smoothstep(0.09, 0.0, abs(r - t * 0.45)) * (1.0 - t) * 0.5 * uRain; } }
+        return g; }
+    ${G.Agua29.LUZ}
     varying vec3 vWP; varying vec4 vMirror; varying float vH; varying float vShore; varying float vSurf; varying float vDist; varying vec3 vN;
     #include <fog_pars_fragment>
     void main(){
@@ -100,7 +106,7 @@
       vec3 d1 = texture2D(normalSampler, vWP.xz / 13.0 + vec2(uT * 0.031, uT * 0.017)).rgb * 2.0 - 1.0;
       vec3 d2 = texture2D(normalSampler, vWP.xz / 41.0 - vec2(uT * 0.012, -uT * 0.024)).rgb * 2.0 - 1.0;
       vec3 d3 = texture2D(normalSampler, vWP.xz / 4.3 + vec2(-uT * 0.05, uT * 0.04)).rgb * 2.0 - 1.0;
-      N = normalize(N + vec3(d1.x + d2.x * 0.8 + d3.x * 0.5 * dfade, 0.0, d1.y + d2.y * 0.8 + d3.y * 0.5 * dfade) * (0.13 + 0.12 * dfade));
+      N = normalize(N + vec3(d1.x + d2.x * 0.8 + d3.x * 0.5 * dfade, 0.0, d1.y + d2.y * 0.8 + d3.y * 0.5 * dfade) * (0.13 + 0.12 * dfade)); { vec2 o = ondas(vWP.xz, vDist); N = normalize(N - vec3(o.x, 0.0, o.y) * 0.75); }
       vec3 V = normalize(cameraPosition - vWP);
       float NV = max(dot(N, V), 0.0);
       float fres = 0.02 + 0.98 * pow(1.0 - NV, 5.0);
@@ -116,23 +122,29 @@
       vec3 Lf = normalize(vec3(sunDirection.x, 0.0, sunDirection.z) + 1e-4), Vf = normalize(vec3(-V.x, 0.0, -V.z) + 1e-4);
       float sss = pow(max(dot(Vf, Lf), 0.0), 3.0) * clamp(vH * 0.9 + 0.15, 0.0, 1.0) * (1.0 - fres);
       vec3 sssCol = mix(vec3(0.06, 0.42, 0.38), uShallow * 1.4, 0.5) * sunColor * 0.45 * sss * (1.0 - uNight * 0.8);
-      vec3 col = mix(body + sssCol, refl, clamp(fres * 1.05, 0.0, 1.0));
+      // clear water: the bottom shows through the first metres and its light dances (bent by the surface)
+      float raso = 1.0 - smoothstep(38.0, 62.0, vShore), prof = max(0.0, 0.1 + vShore * 0.06 + 0.16 * max(0.0, vShore - 9.0) + (vWP.y - (${G.WL.toFixed(2)}))), cam = prof / max(NV, 0.28);
+      float Tr = exp(-cam * 0.62) * raso, a = 1.0; vec3 col;
+      { float F = clamp(fres * 1.05, 0.0, 1.0); a = 1.0 - (1.0 - F) * Tr; col = ((body + sssCol) * (1.0 - Tr) * (1.0 - F) + refl * F); if (Tr > 0.02 && vDist < 90.0 && uNight < 0.8) { vec2 pb = vWP.xz - V.xz / max(NV, 0.3) * prof * 0.7 + N.xz * prof * 0.9; float ca = luzes(pb); col += sunColor * vec3(0.75, 1.0, 0.97) * ca * Tr * (1.0 - F) * 0.2 * lightUp * smoothstep(0.05, 0.6, prof) * (1.0 - uNight); } }
       // sun glitter: tight hot core + wide sparkle lobe
       vec3 Hh = normalize(sunDirection + V);
       float nh = max(dot(N, Hh), 0.0);
       float spec = pow(nh, 1400.0) * 60.0 + pow(nh, 220.0) * 2.2 + pow(nh, 40.0) * 0.12;
       col += sunColor * spec * smoothstep(-0.05, 0.05, sunDirection.y + 0.2);
       // foam: wave crests out at sea, breaking surf bands and the shoreline
+      // foam is a net of bubbles: thin bright walls round dark cells, drawn out by the swell
+      vec2 fd = N.xz * 0.5; float renda = clamp(texture2D(uRede, vWP.xz / 8.3 + fd + uT * vec2(0.006, -0.004)).g * 0.75 + texture2D(uRede, vWP.zx / 3.1 + fd * 1.6 - uT * vec2(0.005, 0.007)).g * 0.6 + 0.06, 0.0, 1.0); renda = mix(renda, 0.55, smoothstep(60.0, 260.0, vDist));
       float n = vnoise(vWP.xz * 0.45 + uT * 0.12) * 0.6 + vnoise(vWP.xz * 1.7 - uT * 0.2) * 0.4;
       float crestFoam = smoothstep(0.74, 1.05, vH) * smoothstep(0.55, 0.85, n) * 0.4;
       float surfFoam = smoothstep(0.35, 0.95, vSurf) * smoothstep(0.25, 0.65, n);
       float trail = (1.0 - smoothstep(0.0, 0.5, vSurf)) * smoothstep(5.0, 30.0, vShore) * (1.0 - smoothstep(30.0, 80.0, vShore)) * smoothstep(0.62, 0.85, n) * 0.5;
       float edge = (1.0 - smoothstep(0.0, 4.5, abs(vShore - 2.0 - sin(uT * 0.8 + vWP.z * 0.03) * 2.5))) * smoothstep(0.2, 0.6, n);
       edge = max(edge, (1.0 - smoothstep(1.2, 3.6 + 1.2 * n, vShore)) * (0.55 + 0.45 * smoothstep(0.3, 0.7, n)));
+      crestFoam *= renda; trail *= 0.25 + renda; surfFoam *= mix(renda, 1.0, smoothstep(0.75, 1.0, vSurf)); edge *= mix(renda, 1.0, smoothstep(0.55, 1.0, edge) * 0.7);
       float foam = clamp(crestFoam + surfFoam + trail + edge, 0.0, 1.0) * (1.0 - smoothstep(600.0, 1600.0, vDist)) * (1.0 - calmAt(vWP.xz) * 0.9);
       vec3 foamCol = uFoamCol * (0.45 + 0.75 * max(lightUp, 0.15) + 0.2 * (1.0 - uNight));
-      col = mix(col, foamCol, foam * 0.92);
-      gl_FragColor = vec4(col, 1.0);
+      col = mix(col, foamCol, foam * 0.92); a = max(a, foam * 0.94); a = clamp(a + dot(sunColor, vec3(0.33)) * min(spec, 1.0) * 0.5, 0.02, 1.0); a *= smoothstep(-0.02, 0.05, prof + foam);
+      gl_FragColor = vec4(mix(col / max(a, 0.05), col, foam), a);
       if (!gl_FrontFacing) { // seen from below: bright Snell's window straight up, total internal reflection at grazing angles
         float up = clamp(-V.y, 0.0, 1.0);
         vec3 deepC = vec3(0.02, 0.16, 0.2) * (0.3 + 0.7 * max(lightUp, 0.1));
@@ -180,8 +192,8 @@
         uShallow: wu.uShallow || { value: new T.Color('#1f8a92') }, uFoamCol: wu.uFoamCol || { value: new T.Color('#ffffff') }, uWaterAmb: wu.uWaterAmb || { value: new T.Color(0.1, 0.1, 0.1) },
       });
       if (wu.uFogSunDir) { uniforms.uFogSunDir = wu.uFogSunDir; uniforms.uFogSunCol = wu.uFogSunCol; }
-      const mat = new T.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, fog: true, side: T.DoubleSide });
-      ocean = new T.Mesh(buildGrid(), mat);
+      uniforms.uR = G.Agua29.uR; uniforms.uRede = G.Agua29.uRede; uniforms.uRain = G.Agua29.uRain; const mat = new T.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, fog: true, side: T.DoubleSide, transparent: true }); G.Agua29.mar = wu;
+      ocean = new T.Mesh(buildGrid(), mat); ocean.renderOrder = -5; // first of the see-through things, right after the ground
       ocean.frustumCulled = false; ocean.receiveShadow = false;
       // the old flat water plane stays only as the reflection renderer
       G.water.visible = false;

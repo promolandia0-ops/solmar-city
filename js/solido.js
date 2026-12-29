@@ -192,7 +192,7 @@
       ctx.fillStyle = '#70a6b5'; ctx.fillRect(0,0,64,64);
       for(let z=0;z<4;z++)for(let x=0;x<4;x++){const i=(x*17+z*13)%5;ctx.fillStyle=['#badcde','#accecf','#c6e0df','#a5cdd2','#b4d6d8'][i];ctx.fillRect(x*16+1,z*16+1,14,14);}
       const tex = new T.CanvasTexture(canvas); tex.wrapS=tex.wrapT=T.RepeatWrapping; tex.encoding=T.sRGBEncoding;
-      poolMat = new T.MeshStandardMaterial({map:tex,roughness:0.75,side:T.DoubleSide});
+      poolMat = new T.MeshStandardMaterial({map:tex,roughness:0.75,side:T.DoubleSide}); if(G.Agua29)G.Agua29.causticas(poolMat);
       // Below the surface the original opaque water cap was culled, revealing the sky.
       // A separate back-facing surface keeps the existing above-water renderer intact.
       poolSurfaceMat = new T.ShaderMaterial({
@@ -216,6 +216,7 @@
     }
     const geo = new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(ps,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();
     const m = new T.Mesh(geo,poolMat);m.position.set(p.x,p.top,p.z);m.rotation.y=Math.atan2(p.s,p.c);m.name='piscina_bacia';m.userData.nosol=1;
+    if(G.Agua29){const w=G.Agua29.piscina(p,ring);if(w)m.add(w);}
     const cap=[];for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];cap.push(0,hi,0,b[0],hi,b[1],a[0],hi,a[1]);}
     const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(cap,3));cg.computeBoundingSphere();const cm=new T.Mesh(cg,poolSurfaceMat);cm.name='piscina_superficie_inferior';cm.userData.nosol=1;m.add(cm);
     return m;
