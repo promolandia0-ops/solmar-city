@@ -31,3 +31,15 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 - Lago da Zona Sul e pesca (`js/lago29.js`, `js/pesca29.js`), níveis provisórios (`js/nivel29.js`), combustível, mangueira, galão e fogo (`js/gas29.js`).
 - Aeronaves mais rápidas; blindagem por tipo de veículo (`ARM` em `js/vdamage.js`).
 - Logo novo no ícone, no menu e no fim do filme de abertura.
+
+### 2.9.1
+
+- O filme de abertura (vinheta J Games + filme) agora é tocado pelo próprio Android, por cima do jogo (`Filme.java`), e não depende do carregamento da página. No navegador continua no `index.html` (`VIN`).
+- Sons novos de batida e de derrapagem (`audio/*.ogg`, usados em `js/som.js`; licenças em `LICENCAS.txt`).
+
+## Para quem for ajudar no código
+
+- Trabalhe em uma branch separada; não envie direto para a `main`.
+- Não remova `video/abertura.mp4`, a pasta `audio/`, `Filme.java` nem a permissão de `video/` em `LocalGameClient.java`: sem isso a abertura some.
+- Modo história: entregue primeiro o texto. Para cada missão: onde começa, quem aparece, falas em ordem, objetivos, como falha, recompensa, nível mínimo e o ângulo da câmera em palavras.
+- Nada de nomes, marcas, músicas ou arquivos de outros jogos.

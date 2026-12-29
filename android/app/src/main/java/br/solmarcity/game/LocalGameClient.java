@@ -45,7 +45,7 @@ class LocalGameClient extends WebViewClient {
         if (path.equals("index.html") || path.equals("LICENCAS.txt")
                 || path.startsWith("js/") || path.startsWith("lib/")
                 || path.startsWith("models/") || path.startsWith("img/")
-                || path.startsWith("audio/")) return path;
+                || path.startsWith("audio/") || path.startsWith("video/")) return path;
         return null;
     }
 

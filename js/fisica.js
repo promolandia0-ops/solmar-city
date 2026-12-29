@@ -126,7 +126,7 @@
     const queueBack = () => { it.back = G.clock + 20; F.back.push(it); };
     const mesh = new T.Mesh(K.broken || K.solid, G.Obra.mats.s);
     const b = F.add(mesh, { m: S.m, half: S.half, com: S.com, snd: 'metal', life: 70, it, onKill: queueBack });
-    G.Combat && G.Combat.sound && G.Combat.sound('metal', it.x, it.y + 1, it.z, 1);
+    { const w = G.Player && G.Player.vehicle, meu = w && Math.hypot(w.x - it.x, w.z - it.z) < 9; if (meu && G.sfx) G.sfx.play('crash', it.k === 'lixeira' ? 0.22 : Math.min(0.75, 0.25 + Math.hypot(vx, vz) * 0.02)); else G.Combat && G.Combat.sound && G.Combat.sound('metal', it.x, it.y + 1, it.z, 1); }
     if (!b) { queueBack(); return S.cost; }
     b.q.setFromAxisAngle(_a.set(0, 1, 0), it.h); b.p.set(it.x, it.y + S.com + 0.05, it.z); const sp = Math.hypot(vx, vz), mk = it.k === 'lixeira' || it.k === 'hidrante' ? 0.95 : 0.5; b.v.set(vx * mk, vy + Math.min(4, sp * 0.14), vz * mk); b.w.set(vz, 0, -vx).multiplyScalar(-0.16 * (S.com > 2 ? 0.55 : 1.6)); return S.cost; };
   F.back = []; F.jets = [];

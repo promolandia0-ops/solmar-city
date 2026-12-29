@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
 
     private FrameLayout root;
     private WebView web;
+    private Filme filme;
     private boolean backgrounded;
     private boolean awaitingBack;
     private long lifecycleEpoch;
@@ -71,6 +72,7 @@ public final class MainActivity extends Activity {
         setContentView(root);
         immerse();
         createWebView();
+        filme.abre(web);
     }
 
     @SuppressWarnings("deprecation")
@@ -106,6 +108,8 @@ public final class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setSaveFormData(false);
 
+        if (filme == null) filme = new Filme(this, root, "video/abertura.mp4", null);
+        view.addJavascriptInterface(filme, "SolmarApp");
         view.setWebViewClient(new LocalGameClient(getAssets()) {
             @Override
             public boolean onRenderProcessGone(WebView deadView, RenderProcessGoneDetail detail) {
@@ -186,6 +190,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         backgrounded = true;
+        if (filme != null) filme.pausa();
         awaitingBack = false;
         final long epoch = ++lifecycleEpoch;
         final WebView view = web;
@@ -214,6 +219,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         backgrounded = false;
         lifecycleEpoch++;
+        if (filme != null) filme.volta();
         if (web != null) {
             web.resumeTimers();
             web.onResume();

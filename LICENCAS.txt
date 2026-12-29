@@ -26,3 +26,10 @@ Animações do personagem (freada e parada): dados de captura de movimento da
 Carnegie Mellon University. "The data used in this project was obtained from
 mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 Animações de corrida, queda e levantar: Universal Animation Library, Quaternius (CC0).
+
+Sons de batida e de pneu (versão 2.9.1)
+- audio/pneu.ogg: "skid", do Starter Kit Racing, de Kenney (www.kenney.nl) — domínio público (CC0).
+- audio/batida1 a batida4.ogg: "impact_1" a "impact_4", da demonstração Truck Town dos projetos de exemplo do Godot Engine
+  (github.com/godotengine/godot-demo-projects) — licença MIT, Copyright (c) 2014-present Godot Engine contributors,
+  Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. A licença MIT permite uso comercial, com este aviso mantido.
+  Os arquivos foram cortados e tiveram o volume ajustado.

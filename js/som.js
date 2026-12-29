@@ -69,8 +69,8 @@
   // ---------------------------------------------------------------- one-shots
   const ONE = {
     concreto: [0.2, (y) => { burst(y, 0, 1, 0.012, 9000, 2500, 500); burst(y, 0.004, 0.6, 0.035, 2600, 800); for (let i = 0; i < 6; i++) burst(y, 0.03 + rnd() * 0.12, 0.12, 0.004, 7000, 5000, 1500); }],
-    lata: [0.4, (y) => { burst(y, 0, 0.9, 0.008, 12000, 5000, 1200); for (const [f, a, t] of [[830, 0.4, 0.05], [1470, 0.4, 0.07], [2210, 0.32, 0.09], [3390, 0.25, 0.06], [4730, 0.15, 0.04]]) ring(y, 0, f * (0.94 + rnd() * 0.12), a, t); }],
-    vidro: [0.75, (y) => { burst(y, 0, 1, 0.03, 15000, 9000, 3000); for (let i = 0; i < 26; i++) { const t = Math.pow(rnd(), 1.6) * 0.5; ring(y, t, 2600 + rnd() * 6400, 0.28 * (1 - t), 0.012 + rnd() * 0.035); } }],
+    lata: [0.22, (y) => { burst(y, 0, 1, 0.008, 10000, 3800, 700); burst(y, 0.003, 0.6, 0.028, 3400, 900, 250); for (let i = 0; i < 11; i++) ring(y, rnd() * 0.004, 620 * Math.pow(1.24, i) * (0.92 + rnd() * 0.16), 0.13, 0.006 + rnd() * 0.011); }],
+    vidro: [0.75, (y) => { burst(y, 0, 1, 0.03, 15000, 9000, 3000); for (let i = 0; i < 70; i++) { const t = Math.pow(rnd(), 1.6) * 0.55; ring(y, t, 3000 + rnd() * 7000, 0.2 * (1 - t), 0.004 + rnd() * 0.012); burst(y, t, 0.2 * (1 - t), 0.004, 15000, 10000, 3500); } }],
     carne: [0.18, (y) => { burst(y, 0, 1, 0.02, 1600, 350); burst(y, 0.002, 0.25, 0.008, 6000, 3000, 900); let p = 0; for (let i = 0; i < y.length; i++) { const t = i / SR; p += PI2 * (70 + 90 * Math.exp(-t / 0.02)) / SR; y[i] += 0.8 * Math.sin(p) * Math.exp(-t / 0.03); } }],
     terra: [0.2, (y) => { burst(y, 0, 1, 0.03, 1500, 400); for (let i = 0; i < 9; i++) burst(y, 0.02 + rnd() * 0.13, 0.13, 0.005, 3600, 2400, 500); }],
     agua: [0.5, (y) => { burst(y, 0, 0.9, 0.07, 5200, 900, 350, 0.004); for (let i = 0; i < 7; i++) { const t = 0.05 + rnd() * 0.3; ring(y, t, 500 + rnd() * 900, 0.18, 0.02); } }],
@@ -87,7 +87,8 @@
     estouro: [0.22, (y) => { burst(y, 0, 1, 0.024, 3600, 500, 90, 0.0008); ring(y, 0, 185, 0.9, 0.026); ring(y, 0, 430, 0.5, 0.016); burst(y, 0.045, 0.45, 0.012, 3000, 700, 90); }, 2.4],
     alivio: [0.4, (y) => { let a = 0, b = 0; for (let i = 0; i < y.length; i++) { const t = i / SR, f = 5200 * Math.exp(-t * 4) + 900, k = 1 - Math.exp(-PI2 * f / SR), w = wn(); a += k * (w - a); b += k * 0.45 * (a - b); y[i] += (a - b) * Math.min(1, t / 0.012) * Math.exp(-t / 0.11) * (0.75 + 0.25 * Math.sin(t * 220)); } }],
     baque: [0.6, (y) => { burst(y, 0, 1.2, 0.05, 1500, 160); let p = 0; for (let i = 0; i < y.length; i++) { const t = i / SR; p += PI2 * (38 + 75 * Math.exp(-t / 0.04)) / SR; y[i] += 1.2 * Math.sin(p) * Math.exp(-t / 0.11); } }, 2.6],
-    amassa: [0.95, (y) => { burst(y, 0, 1, 0.04, 7000, 900, 200); for (let i = 0; i < 16; i++) { const t = Math.pow(rnd(), 1.8) * 0.42; burst(y, t, 0.5 * (1 - t * 1.8), 0.014, 6500, 1200, 250); ring(y, t, 260 + rnd() * 2100, 0.3 * (1 - t * 1.8), 0.02 + rnd() * 0.06); } }, 2.2],
+    // folding sheet metal: a dense run of dull cracks; no tone lasts (a few lasting tones made every crash a bell)
+    amassa: [0.8, (y) => { burst(y, 0, 1.2, 0.05, 5200, 520, 120); for (let i = 0; i < 34; i++) { const t = Math.pow(rnd(), 1.5) * 0.5, f = 700 + rnd() * 3600; burst(y, t, 0.55 * (1 - t * 1.7), 0.008 + rnd() * 0.022, f * 1.6, f * 0.5, 160); } }, 2.2],
     explode: [2.4, (y) => { burst(y, 0, 1.6, 0.5, 5200, 95, 0, 0.0004); burst(y, 0, 1.2, 0.012, 14000, 5000, 900); let p = 0; for (let i = 0; i < y.length; i++) { const t = i / SR; p += PI2 * (25 + 75 * Math.exp(-t / 0.11)) / SR; y[i] += 1.7 * Math.sin(p) * Math.exp(-t / 0.42); } for (let i = 0; i < 22; i++) burst(y, 0.25 + rnd() * 1.5, 0.22, 0.012, 3500, 900, 200); }, 4],
   };
   const renderOne = (k) => { const o = ONE[k], y = new Float32Array(o[0] * SR | 0); sd = 4242 + k.length * 977 + k.charCodeAt(1); o[1](y); norm(y, 1); if (o[2]) for (let i = 0; i < y.length; i++) y[i] = Math.tanh(y[i] * o[2]); return norm(fade(y, 0.012), 0.9); };
@@ -134,7 +135,8 @@
   }
   // tyre / wind loops, 2 s, seamless (the end is folded over the start)
   const LOOP = {
-    canta: (y) => { const F = [1, 2.02, 3.05]; let ph = 0, v = 0; const lf = new Float32Array(3).map(() => 0); for (let i = 0; i < y.length; i++) { v += 0.0025 * (wn() - v * 0.06); ph += PI2 * 880 * (1 + v * 0.22) / SR; let s = 0; for (let k = 0; k < 3; k++) s += Math.sin(ph * F[k] + k) / (k + 1); lf[0] += 0.3 * (wn() - lf[0]); y[i] = s * (0.62 + 0.38 * Math.sin(i / SR * 211 + v * 9)) + lf[0] * 0.55; } },
+    // squeal without the recording: noise through three wandering, narrow resonances (steady tones sounded like an organ)
+    canta: (y) => { const R = [[980, 1, 0.985], [1130, 0.6, 0.982], [2080, 0.3, 0.97]].map(([f, g, r]) => ({ f, g, r, a: 0, b: 0, w: 0 })); for (let i = 0; i < y.length; i++) { const x = wn(); let s = 0; for (const q of R) { q.w += 0.0009 * (wn() - q.w * 0.02); const c = 2 * q.r * Math.cos(PI2 * q.f * (1 + q.w * 0.5) / SR), v = c * q.a - q.r * q.r * q.b + x * (1 - q.r); q.b = q.a; q.a = v; s += v * q.g; } y[i] = s * 3 + x * 0.05; } },
     solto: (y) => { let a = 0, b = 0, g = 0; for (let i = 0; i < y.length; i++) { if (rnd() < 0.006) g = 1; g *= 0.985; a += 0.3 * (wn() - a); b += 0.05 * (a - b); y[i] = b * 2.4 + (a - b) * (0.25 + g * 1.3); } },
     molhado: (y) => { let a = 0, b = 0; for (let i = 0; i < y.length; i++) { a += 0.75 * (wn() - a); b += 0.28 * (a - b); y[i] = a - b * 0.8; } },
     vento: (y) => { let a = 0, b = 0, m = 0; for (let i = 0; i < y.length; i++) { m += 0.0004 * (wn() - m); const k = 0.09 + m * 1.2; a += k * (wn() - a); b += 0.02 * (a - b); y[i] = a - b * 0.7; } },
@@ -181,7 +183,16 @@
     const d = sp[3], big = kind === 'boom', g = big ? 1 / (1 + Math.pow(d / 60, 1.2)) : sp[0]; voice('o:' + m[0], m[1] * v * g, 0.93 + Math.random() * 0.14, kind === 'whiz' ? Math.random() * 1.4 - 0.7 : sp[1], t + Math.min(1.6, sp[2]), big ? gunBus() : G.sfxOut, d > 15 ? cl(16000 * Math.exp(-d / (big ? 130 : 60)), 380, 13000) : 0);
     if (big) { const pl = place(); voice('t:' + pl, 0.8 * v * g * PLACE[pl].g * 1.3, 0.55, sp[1] * 0.5, t + Math.min(1.6, sp[2]) + 0.03, gunBus(), 5000 * Math.exp(-d / 200)); } return true;
   }
-  let crT = -9; function crash(v = 1) { if (!G.AC) return; const t = now(); if (t - crT < 0.09) return; crT = t; const r = 0.9 + Math.random() * 0.2; voice('o:baque', 0.45 + 0.6 * v, r, 0, t, gunBus()); voice('o:amassa', 0.18 + 0.75 * v, r * (1.15 - v * 0.25), 0, t + 0.006, G.sfxOut, 2500 + 11000 * v); if (v > 0.45) voice('o:vidro', 0.65 * v, 0.9 + Math.random() * 0.2, 0, t + 0.03, G.sfxOut); }
+  // recordings (audio/*.ogg, see LICENCAS.txt): four car impacts and a tyre skid. Until they are decoded, the synthesised ones play
+  const REC = []; (function () { if (typeof fetch !== 'function' || typeof OfflineAudioContext === 'undefined') return; const le = (n, f) => fetch('audio/' + n + '.ogg').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(f).catch(() => {}); for (let i = 1; i < 5; i++) le('batida' + i, (b) => { bank['r:' + i] = b; REC.push('r:' + i); }); le('pneu', (b) => { bank['l:canta'] = b; Som29.pneu = true; const c = E.n && E.n.ca; if (c) try { const s = G.AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(c.s.alvo || c.g); s.start(); c.s.stop(); c.s = s; } catch (e) {} }); })();
+  const Som29 = { pneu: false };
+  // v 0..1: a knock at walking pace → a head-on crash. A light touch is one dull thump; a strong one folds metal and breaks glass
+  let crT = -9, crV = 0, crK = ''; function crash(v = 1) {
+    if (!G.AC) return; const t = now(); v = cl(v, 0.05, 1); if (t >= crT && t - crT < (v > crV * 1.5 ? 0.1 : 0.28)) return; crT = t; crV = v; const j = 0.94 + Math.random() * 0.12; voice('o:baque', (0.2 + 0.5 * v), j, 0, t, gunBus());
+    if (!REC.length) { voice('o:amassa', 0.2 + 0.8 * v, j * (1.12 - v * 0.25), 0, t + 0.004, G.sfxOut, 1800 + 11000 * v); if (v > 0.6) voice('o:vidro', 0.4 * v, j, 0, t + 0.05, G.sfxOut); return; }
+    const pega = () => { let k = REC[Math.random() * REC.length | 0]; if (k === crK) k = REC[(REC.indexOf(k) + 1) % REC.length]; return (crK = k); };
+    voice(pega(), 0.22 + 0.62 * v, j * (1.1 - v * 0.2), 0, t, G.sfxOut, 1500 + 12000 * v); if (v > 0.4) voice(pega(), 0.42 * v, j * 0.84, 0, t + 0.07 + Math.random() * 0.05, G.sfxOut, 9000); if (v > 0.55) voice('o:vidro', 0.28 * v, j, 0, t + 0.05, G.sfxOut);
+  }
 
   // ---------------------------------------------------------------- engine player
   const CAR = ['sedan', 'SUV', 'hatch', 'super', 'gt', 'muscle', 'jeep', 'pickup', 'lowrider', 'van', 'taxi', 'velho'], TIPO = { tanque: 'tanque', caminhaoEB: 'caminhao', bombeiro: 'caminhao', blindado: 'pickup', rebocador: 'trator', empilhadeira: 'trator', lancha: 'jetski' }, KIND = { jet: 'jetski', bus: 'onibus', truck: 'caminhao', tractor: 'trator' };
@@ -211,12 +222,12 @@
   const pop = (v) => voice('o:estouro', (0.3 + Math.random() * 0.35) * v * (0.6 + E.rpm * 0.6), 0.8 + Math.random() * 0.5, 0, now(), G.buses.engine);
 
   // tyres and wind of the player's car, and the engines of the cars around
-  const NPC = [], Z = { t: 0, q: 0 };
+  const NPC = [], Z = { t: 0, q: 0, a: 0 };
   function tyres() {
     const n = E.n; if (!n) return; const v = G.Player && G.Player.vehicle, s = v && v.drv, sp = v ? Math.hypot(v.vx || 0, v.vz || 0) : 0; let a = 0, dirt = 0, wet = 0, f = 1, rl = 0;
     if (v && v.mode === 'player' && !v.aer && v.kind !== 'jet') { const air = v.air > 0.08; dirt = s ? s.surf[2] : 0; wet = G.WK ? G.WK.wet || 0 : 0;
-      if (s && !air) { const R = Math.max(s.hb * 0.9, s.spinW * 0.75, s.lock * 0.85, cl((s.slipR - 0.13) * 3.4, 0, 1)), F = Math.max(s.lock * 0.8, cl((s.slipF - 0.16) * 3.2, 0, 0.85)); a = Math.max(R, F) * cl(sp / 7, s.spinW ? 0.6 : 0, 1); f = 0.72 + sp * 0.006 + a * 0.16 + (F > R ? 0.14 : 0); } rl = air ? 0 : cl(sp / 45, 0, 1); }
-    A(n.ca.g.gain, dirt ? 0 : a * a * 0.3 * (1 - wet * 0.75), 0.05); A(n.ca.s.playbackRate, f, 0.06); A(n.so.g.gain, dirt ? cl(rl * 0.5 + a * 0.55, 0, 0.7) : rl * 0.07, 0.07); A(n.so.s.playbackRate, 0.6 + rl * 0.9, 0.1); A(n.mo.g.gain, wet * (rl * 0.22 + a * 0.3) * (dirt ? 0.3 : 1), 0.08);
+      if (s && !air) { const R = Math.max(s.hb * 0.9, s.spinW * 0.75, s.lock * 0.85, cl((s.slipR - 0.13) * 3.4, 0, 1)), F = Math.max(s.lock * 0.8, cl((s.slipF - 0.16) * 3.2, 0, 0.85)); a = Math.max(R, F) * cl(sp / 7, s.spinW ? 0.6 : 0, 1); f = 0.7 + Math.min(0.2, sp * 0.0045) + a * 0.1 + (F > R ? 0.07 : 0) + 0.03 * Math.sin(now() * 5.3) + 0.02 * Math.sin(now() * 11.7); } rl = air ? 0 : cl(sp / 45, 0, 1); }
+    A(n.ca.g.gain, dirt ? 0 : cl((a - 0.12) * 1.15, 0, 1) ** 1.4 * 0.5 * (1 - wet * 0.75), a > Z.a ? 0.05 : 0.12); Z.a = a; A(n.ca.s.playbackRate, f, 0.06); A(n.so.g.gain, dirt ? cl(rl * 0.5 + a * 0.55, 0, 0.7) : rl * 0.07 + a * 0.2, 0.07); A(n.so.s.playbackRate, 0.6 + rl * 0.9, 0.1); A(n.mo.g.gain, wet * (rl * 0.22 + a * 0.3) * (dirt ? 0.3 : 1), 0.08);
     const w = v && v.kind !== 'jet' && !v.aer ? cl((sp - 14) / 55, 0, 1) : 0; A(n.vt.g.gain, w * w * 0.5 + w * 0.1, 0.15); A(n.vt.fl.frequency, 350 + sp * 16, 0.15);
   }
   const ENGKIND = { car: 1, moto: 1, bus: 1, truck: 1, tractor: 1 };
@@ -231,6 +242,6 @@
   }
   function update(dt) { if (!G.AC || G.AC.state !== 'running') return; if ((Z.t -= dt) > 0) return; Z.t = 0.05; tyres(); traffic(0.05); }
 
-  G.Som = { gun, hit, crash, engine, update, place, bank, get, ENG, GUN, PLACE, ONE, JOBS, RLO, RHI, SR, renderGun, renderTail, renderOne, renderEngine, renderLoop, typeOf, E, NPC, live: () => live, ms: 0 };
+  G.Som = { REC, Som29, gun, hit, crash, engine, update, place, bank, get, ENG, GUN, PLACE, ONE, JOBS, RLO, RHI, SR, renderGun, renderTail, renderOne, renderEngine, renderLoop, typeOf, E, NPC, live: () => live, ms: 0 };
   G.register({ name: 'som', label: 'Afinando motores e armas…', async init(pr) { const t = performance.now(); let t1 = t; for (let i = 0; i < JOBS.length; i++) { try { get(JOBS[i]); } catch (e) { console.error('som', JOBS[i], e); } if (performance.now() - t1 > 40) { pr && pr(i / JOBS.length); await new Promise((r) => setTimeout(r, 0)); t1 = performance.now(); } } G.Som.ms = performance.now() - t; }, update });
 })();

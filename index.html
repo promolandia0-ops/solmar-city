@@ -56,13 +56,18 @@ window.VIN = (function () {
   try { mudo = localStorage.getItem('solmar_mudo') === '1'; var c = JSON.parse(localStorage.getItem('solmar_cfg') || '{}'); if (typeof c.vol === 'number') vol = c.vol } catch (e) {}
   var sai = function () { if (!on) return; on = false; el.classList.add('fora'); ok(); var S = document.getElementById('start'); if (S) S.classList.add('vai'); setTimeout(function () { try { v.pause(); URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load() } catch (e) {} el.remove() }, 320) };
   if (/[?&](shot|autoplay|sv)=?/.test(location.search)) { on = false; el.remove(); ok(); setTimeout(function () { var S = document.getElementById('start'); if (S) S.classList.add('vai') }, 0); return { on: function () { return false }, espera: function () { return false }, fim: fim } }
+  // inside the app Android plays the film itself, over the page (Filme.java); it calls VIN.sai() at the end
+  var app = window.SolmarApp, nativo = false; try { nativo = !!(app && app.filme && app.filme()); if (app && app.som) app.som(mudo ? 0 : Math.max(0, Math.min(1, vol))) } catch (e) {}
+  if (nativo) { window.addEventListener('solmar-ready', function () { try { app.pronto() } catch (e) {} }); setTimeout(sai, 90000); return { on: function () { return on }, espera: function () { return false }, fim: fim, sai: sai, nativo: true } }
+  if (app && app.filme) { on = true; sai(); return { on: function () { return on }, espera: function () { return false }, fim: fim, sai: sai } } /* it is already over */
   v.muted = mudo; v.volume = Math.max(0, Math.min(1, vol));
   v.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; v.addEventListener('timeupdate', function () { if (v.currentTime > 0) el.classList.add('vid') }); window.addEventListener('solmar-ready', function () { pronto = true; el.lastChild.textContent = 'Jogo pronto · toque para jogar'; el.classList.add('sk') });
   v.addEventListener('playing', function () { tocou = true; setTimeout(function () { el.classList.add('sk') }, 1300) }); v.addEventListener('ended', sai); v.addEventListener('error', sai);
   el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (performance.now() - ti < 700) return; if (!pronto && tocou && v.currentTime < 6.6 && v.duration > 12) { v.currentTime = 7.02; ti = performance.now(); return } sai() }); /* 1st tap: past the ident, to the film; 2nd: to the game */
   document.addEventListener('visibilitychange', function () { if (on && tocou) { if (document.hidden) v.pause(); else v.play().catch(sai) } });
-  fetch('video/abertura.mp4').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer() }).then(function (b) { if (!on) return; v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); return v.play().catch(function () { v.muted = true; return v.play() }) }).catch(sai);
-  setTimeout(function () { if (!tocou) sai() }, 6000); setTimeout(function () { if (v.currentTime < 3) sai() }, 16000); setTimeout(sai, 60000); // never holds the game back
+  fetch('video/abertura.mp4').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer() }).then(function (b) { if (!on) return; v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); el.classList.add('vid'); return v.play().catch(function () { v.muted = true; return v.play() }) }).catch(sai);
+  // never holds the game back, but only gives up after 9 s in which the page was free to answer: a page frozen by the loading does not count
+  var livre = 0, ult = 0, vig = setInterval(function () { if (!on) return clearInterval(vig); if (v.currentTime > ult + 0.01) { ult = v.currentTime; livre = 0; tocou = true } else if (!document.hidden && ++livre > 30) sai() }, 300); setTimeout(sai, 120000);
   return { on: function () { return on }, espera: function () { return on && !tocou && performance.now() - ti < 2500 }, fim: fim, sai: sai };
 })();
 </script>

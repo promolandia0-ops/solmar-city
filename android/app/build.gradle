@@ -28,8 +28,12 @@ android {
         applicationId 'br.solmarcity.game'
         minSdk 26
         targetSdk 34
-        versionCode 17
-        versionName "2.9"
+        versionCode 18
+        versionName "2.9.1"
+    }
+
+    androidResources {
+        noCompress += ["mp4", "ogg", "mp3"] // the opening film is played straight from the package
     }
 
     compileOptions {
