@@ -195,6 +195,7 @@
   const cur = { n: 'Pôr do sol', night: 0.12, tint: [1, 1, 1], grade: [1, 1, 1], haze: new T.Color(), hazeA: 0, elev: 6, az: 96, moon: null };
   for (const k of COLS) cur[k] = new T.Color();
   G.dayState = cur;
+  const RELOGIO = [12 / 420, 12 / 840, 12 / 1500]; // game hours per second: 7, 14 or 25 minutes from 6:00 to 18:00
   G.hour = 17.55;
   G.timeScale = QS.get('shot') && !QS.get('cycle') ? 0 : 1 / 60; // game hours per real second (24 min / day)
   if (QS.get('timescale')) G.timeScale = +QS.get('timescale') / 60;
@@ -628,7 +629,7 @@
     update(dt, t) {
       const cp = camera.position;
       // clock
-      G.hour = (G.hour + dt * G.timeScale) % 24;
+      G.hour = (G.hour + dt * G.timeScale * 60 * RELOGIO[G.CFG && G.CFG.rel != null ? G.CFG.rel : 2]) % 24; // Configurações > Jogo > Velocidade do relógio
       // wind: cloud drift (faster aloft) + sway phase for vegetation
       const W = G.wind;
       W.offset.x += W.dir.x * W.strength * dt * 4.5; W.offset.y += W.dir.y * W.strength * dt * 4.5;

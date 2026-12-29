@@ -28,8 +28,8 @@ android {
         applicationId 'br.solmarcity.game'
         minSdk 26
         targetSdk 34
-        versionCode 19
-        versionName "2.9.2"
+        versionCode 20
+        versionName "2.9.3"
     }
 
     androidResources {

@@ -43,6 +43,10 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 - Viagem rápida removida: o mapa só marca rota.
 - Cheats (`js/cheats29.js`): botão C no mapa. Códigos: GRANA, VIDA, LIMPO, SUPER, MUSCLE, JIPE, TANQUE, HELI, GUERRA.
 
+### 2.9.3
+
+- Velocidade do relógio em Configurações > Jogo: Rápido (7 min das 6h às 18h), Médio (14) e Realista (25, padrão).
+
 ## Para quem for ajudar no código
 
 - Trabalhe em uma branch separada; não envie direto para a `main`.

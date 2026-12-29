@@ -11,7 +11,7 @@
     { res: 2, shadow: 2, refl: 1, fx: 1, dist: 1, peds: 16, cars: 1 },
     { res: 3, shadow: 3, refl: 2, fx: 1, dist: 1.25, peds: 22, cars: 1 },
   ];
-  const DEF = { gfx: 1, ...PRE[1], auto: 1, fps30: 0, showFps: 0, vol: 0.9, vEng: 0.8, vFx: 1, vVoice: 1, vAmb: 0.8, cam: 1, inv: 0, vib: 1, aim: 1, vMus: 1, leg: 1, camAds: 1, aid: 1, steer: 1, hud: 1, hudOp: 1, vooInv: 1, vooLivre: 0 };
+  const DEF = { gfx: 1, ...PRE[1], auto: 1, fps30: 0, showFps: 0, vol: 0.9, vEng: 0.8, vFx: 1, vVoice: 1, vAmb: 0.8, cam: 1, inv: 0, vib: 1, aim: 1, vMus: 1, leg: 1, camAds: 1, aid: 1, steer: 1, hud: 1, hudOp: 1, vooInv: 1, vooLivre: 0, rel: 2 };
   const S = (G.CFG = { ...DEF }); try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in DEF) if (typeof o[k] === 'number' && isFinite(o[k])) S[k] = o[k]; } catch (e) {}
   S.peds = PRE[S.gfx] ? PRE[S.gfx].peds : 16; S.cars = PRE[S.gfx] ? PRE[S.gfx].cars : 1; // how busy the streets are follows the quality and the speed of the phone (people.js, vehicles.js)
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -26,6 +26,7 @@
   const TABS = {
     Jogo: [
       ['btn', 'Salvar progresso', 'SALVAR', (b) => { if (!jogando()) return (b.textContent = 'ENTRE NO JOGO'); G.saveGame && G.saveGame(); b.textContent = 'SALVO ✓'; }],
+      ['rel', 'Velocidade do relógio', 'op', ['Rápido', 'Médio', 'Realista'], null, () => ['O dia dura uns 7 minutos até escurecer.', 'O dia dura uns 14 minutos até escurecer.', 'O dia dura uns 25 minutos até escurecer.'][S.rel]],
       ['leg', 'Legendas', 'sw'], ['vib', 'Vibração', 'sw'],
       ['btn', 'Restaurar configurações', 'RESTAURAR', () => confirma('Voltar todas as configurações ao padrão?', 'Seu progresso, dinheiro e casas não mudam.', 'RESTAURAR', () => { const g = S.gfx; Object.assign(S, DEF); void g; save(); gfx(); hud(); vol(); if (G.HudLay) G.HudLay.padrao(); draw(); }), 1],
       ['nota', 'As configurações não alteram seu progresso.'],
