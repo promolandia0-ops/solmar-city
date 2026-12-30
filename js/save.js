@@ -14,8 +14,14 @@
   if (data && data.m !== 3) data = null; // positions saved on the old map could land in the sea or inside a building
   if (data) G.spawnAt = { x: data.x, z: data.z };
 
-  function saveNow() {
-    const P = G.Player, H = G.Health; if (wiped || !P || !H || H.dead || G.travelling || !document.body.classList.contains('playing')) return;
+  // copy of everything that is saved, kept by the Android app itself (see the first script of index.html)
+  let ultima = '';
+  G.espelha = () => { try { const k = {}; for (const q of Object.keys(localStorage)) if (q.startsWith('solmar') && q !== 'solmar_quando') { const v = localStorage.getItem(q); if (v.length < 6e5) k[q] = v; } const s = JSON.stringify(k); if (s === ultima) return true; const t = Date.now(), A = window.SolmarApp; localStorage.setItem('solmar_quando', t); if (A && A.guarda) A.guarda('{"t":' + t + ',"k":' + s + '}'); ultima = s; return true; } catch (e) { console.error('[save]', e); return false; } };
+  function saveNow() { // true = saved. The position waits for a place where one can stand; the rest is always saved
+    if (wiped || !document.body.classList.contains('playing')) return false; posicao(); return G.espelha();
+  }
+  function posicao() {
+    const P = G.Player, H = G.Health; if (!P || !H || H.dead || G.travelling) return;
     const o = P.vehicle || P;
     // only remember places where the player can stand when the game loads again
     if (P.swim || (P.vehicle && (P.vehicle.fake || P.vehicle.kind === 'jet')) || !isFinite(o.x) || !isFinite(o.z) || (G.isDeepWater && G.isDeepWater(o.x, o.z))) return;
@@ -44,12 +50,12 @@
     const b = document.createElement('button'); b.id = 'novo'; b.textContent = 'NOVO JOGO'; let armed = false;
     b.addEventListener('click', () => {
       if (!armed) { armed = true; b.classList.add('arm'); b.textContent = 'APAGAR TUDO E RECOMEÇAR?'; setTimeout(() => { armed = false; b.classList.remove('arm'); b.textContent = 'NOVO JOGO'; }, 4000); return; }
-      wiped = true; try { for (const k of Object.keys(localStorage)) if (k.startsWith('solmar') && k !== 'solmar_boot' && k !== 'solmar_cfg' && k !== 'solmar_mudo') localStorage.removeItem(k); } catch (e) {}
-      location.reload();
+      wiped = true; try { for (const k of Object.keys(localStorage)) if (k.startsWith('solmar') && k !== 'solmar_boot' && k !== 'solmar_cfg' && k !== 'solmar_mudo') localStorage.removeItem(k); } catch (e) {} G.espelha();
+      setTimeout(() => location.reload(), 60);
     });
     play.insertAdjacentElement('afterend', b);
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); }); addEventListener('pagehide', saveNow);
 
   G.register({
     name: 'save', label: 'Lendo o seu progresso…',

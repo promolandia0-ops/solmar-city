@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>
+// The Android app keeps its own copy of the save on disk: the browser storage of the phone may write late and lose the last minutes when the app is closed.
+(function () { try { var A = window.SolmarApp; if (!A || !A.guardado) return; var o = JSON.parse(A.guardado() || 'null'); if (!o || !o.k || !(+o.t > +(localStorage.getItem('solmar_quando') || 0))) return; Object.keys(localStorage).forEach(function (k) { if (k.indexOf('solmar') === 0 && !(k in o.k)) localStorage.removeItem(k); }); for (var k in o.k) localStorage.setItem(k, o.k[k]); localStorage.setItem('solmar_quando', o.t); } catch (e) {} })();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Solmar City</title>

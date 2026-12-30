@@ -25,7 +25,7 @@
   const jogando = () => document.body.classList.contains('playing');
   const TABS = {
     Jogo: [
-      ['btn', 'Salvar progresso', 'SALVAR', (b) => { if (!jogando()) return (b.textContent = 'ENTRE NO JOGO'); G.saveGame && G.saveGame(); b.textContent = 'SALVO ✓'; }],
+      ['btn', 'Salvar progresso', 'SALVAR', (b) => { if (!jogando()) return (b.textContent = 'ENTRE NO JOGO'); b.textContent = G.saveGame && G.saveGame() ? 'SALVO ✓' : 'NÃO SALVOU'; }],
       ['rel', 'Velocidade do relógio', 'op', ['Rápido', 'Médio', 'Realista'], null, () => ['O dia dura uns 7 minutos até escurecer.', 'O dia dura uns 14 minutos até escurecer.', 'O dia dura uns 25 minutos até escurecer.'][S.rel]],
       ['leg', 'Legendas', 'sw'], ['vib', 'Vibração', 'sw'],
       ['btn', 'Restaurar configurações', 'RESTAURAR', () => confirma('Voltar todas as configurações ao padrão?', 'Seu progresso, dinheiro e casas não mudam.', 'RESTAURAR', () => { const g = S.gfx; Object.assign(S, DEF); void g; save(); gfx(); hud(); vol(); if (G.HudLay) G.HudLay.padrao(); draw(); }), 1],

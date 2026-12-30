@@ -28,6 +28,47 @@
   G.angD = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
   G.cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   G.merge = (geos) => T.BufferGeometryUtils.mergeBufferGeometries(geos.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+  // Faces of one model that lie in the same plane fight for the same pixels and flicker. Every shared builder (districts, shops,
+  // houses, furniture, metro) sends its geometry through here once: of two overlapping faces the smaller one comes `passo` metres
+  // out; when they were already a hair apart, the outer one stays the outer one. Positions change in place, nothing is hidden.
+  G.desempata = (g, passo = 0.02, perto = 0.0115) => {
+    const pa = g.attributes.position; if (!pa || pa.isInterleavedBufferAttribute) return 0; const p = pa.array, ix = g.index ? g.index.array : null, n = ((ix ? ix.length : p.length / 3) / 3) | 0; if (n < 4 || n > 1e6) return 0;
+    const vi = (t, k) => (ix ? ix[t * 3 + k] : t * 3 + k), by = new Map(), NX = new Float32Array(n * 3), DD = new Float64Array(n), AR = new Float32Array(n), up = new Float32Array(n), fc = new Int32Array(n).fill(-1);
+    for (let t = 0; t < n; t++) {
+      const a = vi(t, 0) * 3, b = vi(t, 1) * 3, c = vi(t, 2) * 3, ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], bx = p[c] - p[a], by2 = p[c + 1] - p[a + 1], bz = p[c + 2] - p[a + 2];
+      let x = ay * bz - az * by2, y = az * bx - ax * bz, z = ax * by2 - ay * bx; const l = Math.sqrt(x * x + y * y + z * z); if (l < 0.0012) continue; x /= l; y /= l; z /= l; AR[t] = l / 2; NX[t * 3] = x; NX[t * 3 + 1] = y; NX[t * 3 + 2] = z; DD[t] = x * p[a] + y * p[a + 1] + z * p[a + 2];
+      const k = (Math.round(x * 60) + 64) * 16384 + (Math.round(y * 60) + 64) * 128 + Math.round(z * 60) + 64; let q = by.get(k); if (!q) by.set(k, (q = [])); q.push(t);
+    }
+    const T3 = (t, ax, ay, o) => { for (let k = 0; k < 3; k++) { const i = vi(t, k) * 3; o[k * 2] = p[i + ax]; o[k * 2 + 1] = p[i + ay]; } if ((o[2] - o[0]) * (o[5] - o[1]) - (o[3] - o[1]) * (o[4] - o[0]) < 0) { const u = o[2], v = o[3]; o[2] = o[4]; o[3] = o[5]; o[4] = u; o[5] = v; } return o; };
+    const A6 = new Float64Array(6), B6 = new Float64Array(6), R = [new Float64Array(24), new Float64Array(24)];
+    const comum = (s, t, ax, ay) => { // overlapping area of two triangles
+      T3(s, ax, ay, A6); T3(t, ax, ay, B6); let P = R[0], Q = R[1], m = 3; for (let i = 0; i < 6; i++) P[i] = A6[i];
+      for (let i = 0; i < 3 && m; i++) { const x0 = B6[i * 2], y0 = B6[i * 2 + 1], j = (i + 1) % 3, ex = B6[j * 2] - x0, ey = B6[j * 2 + 1] - y0; let w = 0; for (let k = 0; k < m; k++) { const k2 = (k + 1) % m, px = P[k * 2], py = P[k * 2 + 1], qx = P[k2 * 2], qy = P[k2 * 2 + 1], f = ex * (py - y0) - ey * (px - x0), h = ex * (qy - y0) - ey * (qx - x0); if (f >= 0) { Q[w * 2] = px; Q[w * 2 + 1] = py; w++; } if (f * h < 0) { const u = f / (f - h); Q[w * 2] = px + (qx - px) * u; Q[w * 2 + 1] = py + (qy - py) * u; w++; } } m = w; const z = P; P = Q; Q = z; }
+      let S = 0; for (let k = 0; k < m; k++) { const k2 = (k + 1) % m; S += P[k * 2] * P[k2 * 2 + 1] - P[k2 * 2] * P[k * 2 + 1]; } return Math.abs(S) / 2; };
+    const jan = passo * 2.6; let mudou = 0; const FA = [], FD = [], FU = []; // faces: two triangles of one quad move together
+    for (const L of by.values()) {
+      if (L.length < 2) continue; const e = L[0] * 3, ax = Math.abs(NX[e]) > 0.6 ? 2 : 0, ay = Math.abs(NX[e + 1]) > 0.6 ? 2 : 1;
+      const S = new Float64Array(L.length); for (let i = 0; i < L.length; i++) S[i] = Math.round((DD[L[i]] + 9000) * 1e4) * 1048576 + L[i]; S.sort(); const D = Array.from(S, (q) => q % 1048576);
+      for (const t of L) { const u = t - 1; let f = -1; if (u >= 0 && fc[u] >= 0 && Math.abs(DD[t] - DD[u]) < 1e-3 && NX[t * 3] * NX[u * 3] + NX[t * 3 + 1] * NX[u * 3 + 1] + NX[t * 3 + 2] * NX[u * 3 + 2] > 0.9999) { let m = 0; for (let k = 0; k < 3; k++) for (let h = 0; h < 3; h++) { const a = vi(t, k) * 3, b = vi(u, h) * 3; if (Math.abs(p[a] - p[b]) + Math.abs(p[a + 1] - p[b + 1]) + Math.abs(p[a + 2] - p[b + 2]) < 1e-4) { m++; break; } } if (m > 1) f = fc[u]; } if (f < 0) { f = FA.length; FA.push(0); FD.push(DD[t]); FU.push(0); } FA[f] += AR[t]; fc[t] = f; }
+      let i0 = 0; while (i0 < D.length) { let i1 = i0 + 1; while (i1 < D.length && DD[D[i1]] - DD[D[i1 - 1]] < jan) i1++; if (i1 - i0 > 1) {
+        const C = []; for (let i = i0; i < i1; i++) { const t = D[i]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (let k = 0; k < 3; k++) { const j = vi(t, k) * 3, u = p[j + ax], v = p[j + ay]; if (u < a0) a0 = u; if (u > a1) a1 = u; if (v < b0) b0 = v; if (v > b1) b1 = v; } C.push({ t, a0, a1, b0, b1 }); } C.sort((q, w) => q.a0 - w.a0);
+        const PR = []; for (let i = 0; i < C.length; i++) { const q = C[i]; for (let j = i + 1; j < C.length && C[j].a0 < q.a1 - 0.004; j++) { const w = C[j]; if (w.b0 >= q.b1 - 0.004 || q.b0 >= w.b1 - 0.004) continue; const f = fc[q.t], h = fc[w.t]; if (f === h || Math.abs(FD[f] - FD[h]) >= jan) continue; if (comum(q.t, w.t, ax, ay) < 0.0012) continue; PR.push(f, h); } }
+        for (let ps = 0, m = PR.length; ps < 9 && m; ps++) { m = 0; for (let i = 0; i < PR.length; i += 2) { const f = PR[i], h = PR[i + 1], d0 = FD[f] - FD[h]; if (Math.abs(d0 + FU[f] - FU[h]) >= perto) continue; let c = Math.abs(d0) > 0.0008 ? d0 > 0 : FA[f] !== FA[h] ? FA[f] < FA[h] : f > h; const cima = c ? f : h, baixo = c ? h : f, alvo = FD[baixo] + FU[baixo] + passo - FD[cima]; if (FU[cima] < alvo - 1e-5) { FU[cima] = alvo; m = 1; mudou++; } } }
+      } i0 = i1; }
+      for (const t of L) up[t] = FU[fc[t]];
+    }
+    if (!mudou) return 0; const ja = new Uint8Array(p.length / 3);
+    for (let t = 0; t < n; t++) if (up[t]) for (let k = 0; k < 3; k++) { const i = vi(t, k); if (ja[i]) continue; ja[i] = 1; for (let q = 0; q < 3; q++) p[i * 3 + q] += NX[t * 3 + q] * up[t]; }
+    pa.needsUpdate = true; return mudou;
+  };
+  // the same between models of one building that stand in different draw calls (shell, signs, lamps, interior)
+  G.desempataJuntos = (L, passo = 0.012, perto = 0.0036) => {
+    L = L.filter((m) => m && m.isMesh && !m.isInstancedMesh && m.geometry.attributes.position && !m.geometry.attributes.position.isInterleavedBufferAttribute && !m.rotation.x && !m.rotation.y && !m.rotation.z); if (L.length < 2) return 0;
+    let nv = 0, ni = 0; for (const m of L) { nv += m.geometry.attributes.position.count; ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; } const p = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v0 = 0, i0 = 0; const at = [];
+    for (const m of L) { const a = m.geometry.attributes.position.array, c = a.length / 3, x = m.geometry.index, o = m.position; for (let i = 0; i < c; i++) { p[(v0 + i) * 3] = a[i * 3] + o.x; p[(v0 + i) * 3 + 1] = a[i * 3 + 1] + o.y; p[(v0 + i) * 3 + 2] = a[i * 3 + 2] + o.z; } const n = x ? x.count : c; for (let i = 0; i < n; i++) ix[i0 + i] = v0 + (x ? x.array[i] : i); at.push([v0, c]); v0 += c; i0 += n; }
+    const g0 = p.slice(), g = { attributes: { position: { array: p } }, index: { array: ix } }, r = G.desempata(g, passo, perto); if (!r) return 0;
+    L.forEach((m, k) => { const [o, c] = at[k], q = m.geometry.attributes.position, a = q.array; let mu = 0; for (let i = 0; i < c * 3; i++) { const d = p[o * 3 + i] - g0[o * 3 + i]; if (d) { a[i] += d; mu = 1; } } if (mu) q.needsUpdate = true; }); return r;
+  };
   G.colorize = (geo, hex) => { const c = new T.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } geo.setAttribute('color', new T.BufferAttribute(a, 3)); return geo; };
 
   // ---------------------------------------------------------------- renderer
@@ -308,15 +349,19 @@
   // ---------------------------------------------------------------- per-frame core update
   G.player = { x: 416, y: 0, z: 40 }; // updated by people.js (focus point for shadows/LOD)
   G.focus = new T.Vector3(416, 0, 40);
+  const sol = new T.Vector3(0, 1, 0);
   G.coreUpdate = (dt, t) => {
     G.U.time.value = t;
     water.material.uniforms.time.value = t * 0.6;
     sky.position.copy(camera.position);
     // shadow camera follows the focus, snapped to texels to avoid shimmering
-    const f = G.focus, ext = sc.right - sc.left, tex = ext / sun.shadow.mapSize.x, L = G.lightDir;
+    const f = G.focus, ext = sc.right - sc.left, tex = ext / sun.shadow.mapSize.x, L = sol;
+    // The sun moves a hair every frame. Turning the shadow grid with it (and measuring it from the centre of the world, a kilometre away) made it
+    // land on other texels each time: every shadow edge trembled, even standing still. The direction goes in quarter-degree steps and the grid is measured from a point nearby.
+    if (L.dot(G.lightDir) < 0.9999905) L.copy(G.lightDir); const X0 = Math.round(f.x / 128) * 128, Y0 = Math.round(f.y / 32) * 32, Z0 = Math.round(f.z / 128) * 128;
     // light-space axes (same as the shadow camera's): right = up × L, top = L × right
     let rx = L.z, rz = -L.x; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; const ux = L.y * rz, uy = L.z * rx - L.x * rz, uz = -L.y * rx;
-    const a = f.x * rx + f.z * rz, b = f.x * ux + f.y * uy + f.z * uz, da = Math.round(a / tex) * tex - a, db = Math.round(b / tex) * tex - b;
+    const qx = f.x - X0, qy = f.y - Y0, qz = f.z - Z0, a = qx * rx + qz * rz, b = qx * ux + qy * uy + qz * uz, da = Math.round(a / tex) * tex - a, db = Math.round(b / tex) * tex - b;
     const fx = f.x + rx * da + ux * db, fy = f.y + uy * db, fz = f.z + rz * da + uz * db;
     sun.target.position.set(fx, fy, fz);
     sun.position.set(fx + L.x * 400, fy + L.y * 400, fz + L.z * 400);

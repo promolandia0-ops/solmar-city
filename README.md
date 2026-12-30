@@ -85,3 +85,15 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 - Lanchas com corte por distância (`arruma` em `js/frota.js`): eram 609 mil triângulos por quadro, mesmo longe do mar.
 - Interiores das casas não são montados enquanto o jogador passa de carro; efeitos das cenas são preparados com a tela preta.
 - Da versão enviada pelo Jaime em 30/12: carros e árvores não somem à vista, socorrista com as mãos no lugar certo, volta para casa com o Theo no fim da missão 1. O carro anda depois dessa volta.
+
+### 3.1.4 — salvamento, piscadas e acessos de carro
+
+- **Salvamento**: o menu sabe em que ponto da história o jogador parou (`parou`/`retoma` em `js/historia.js`). O progresso inteiro também é guardado pelo Android em arquivo (`guarda`/`guardado` em `Filme.java`, `G.espelha` em `js/save.js`) e volta na abertura (primeiro script de `index.html`).
+- **Piscadas**, causas e correções:
+  - faces coladas no mesmo plano dentro de um modelo: `G.desempata` (`js/core.js`), aplicado nos geradores de lojas, casas, postos, interiores, metrô, porto e quarteirões distantes; entre modelos do mesmo prédio, `G.desempataJuntos`;
+  - linhas desenhadas pelo shader das fachadas (tijolo, caixilho, telha, janelas refletidas) sem filtro: funções `fx`, `cx`, `sm` em `js/obra.js`;
+  - relevo do calçamento calculado por derivada de pixel (`js/visuals.js`);
+  - grade da sombra que girava com o sol a cada quadro (`G.coreUpdate`);
+  - corte de detalhes que mudava ao girar a câmera (`parte` e `corte` em `js/perf.js`);
+  - plano próximo da câmera fixo em 40 cm (`G.ajustaPerto`); suavização de bordas desligada no nível 1 de desempenho.
+- **Acessos**: meio-fio rebaixado na frente de todo portão de carro (`acessos`, `rebaixa` em `js/world.js`), rampas até o asfalto e laterais inclinadas nos postos e oficinas (`entradas`, `lateral` em `js/cidade.js`).

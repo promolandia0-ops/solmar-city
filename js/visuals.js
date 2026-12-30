@@ -523,7 +523,7 @@
           diffuseColor.rgb = cG * kG + cS * kS + cP * kP + cD * kD;
           vec2 su = (vGW.xz - uSB.xy) / uSB.z; float sh0 = (su.x < 0.0 || su.y < 0.0 || su.x > 1.0 || su.y > 1.0) ? 9.0 : texture2D(uSF, su).r * 255.0 - 7.0; float sw = 1.2 * sin(vGW.x * 0.11 + vGW.z * 0.07) + 1.1 * sin(uTm * 0.55 + vGW.x * 0.013 + vGW.z * 0.017);
           gWet = max(kS, kD * 0.6) * smoothstep(-6.8, -3.2, sh0 + sw * 0.8) ; diffuseColor.rgb *= 1.0 - gWet * 0.45; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 0.96, 1.05), gWet);
-          { vec4 tb = texture2D(uSplat, gx * 0.42, 2.6); gRel = tb.g * kS * 0.5 + tb.r * kG * 0.2 + t1.b * kP * 0.55 + tb.a * kD * 0.7; } /* soft relief: single grains used to turn into dark dots */ gRel *= 1.0 - smoothstep(8.0, 34.0, dC); `)
+          { vec4 tb = texture2D(uSplat, gx * 0.42, 2.6); gRel = tb.g * kS * 0.5 + tb.r * kG * 0.2 + tb.b * kP * 0.3 + tb.a * kD * 0.7; } /* soft relief from the blurred copy only: it comes from pixel derivatives, so a sharp joint blinked with every millimetre of camera movement */ gRel *= 1.0 - smoothstep(8.0, 34.0, dC); `)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.22, gWet);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -549,10 +549,16 @@
       c += texture2D(tSrc, vUv + uDir * 1.3846153846).rgb * 0.3162162162; c += texture2D(tSrc, vUv - uDir * 1.3846153846).rgb * 0.3162162162;
       c += texture2D(tSrc, vUv + uDir * 3.2307692308).rgb * 0.0702702703; c += texture2D(tSrc, vUv - uDir * 3.2307692308).rgb * 0.0702702703;
       gl_FragColor = vec4(c, 1.0); }`, { tSrc: { value: null }, uDir: { value: new T.Vector2() } });
-  const compMat = mkMat(`uniform sampler2D tScene; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform vec3 uGrade; uniform float uSat; uniform float uVig; uniform vec2 uRes; varying vec2 vUv;
+  const compMat = mkMat(`uniform sampler2D tScene; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform vec3 uGrade; uniform float uSat; uniform float uVig; uniform vec2 uRes; uniform float uAA; varying vec2 vUv;
+    float lu(vec3 c){ float l = dot(c, vec3(0.299, 0.587, 0.114)); return sqrt(l / (1.0 + l)); }
+    vec3 liso(vec2 p){ // short edge blur along the edge (FXAA style): five extra reads, only when there is no multisampling
+      vec2 t = 1.0 / uRes; vec3 m = texture2D(tScene, p).rgb; float M = lu(m), a = lu(texture2D(tScene, p + vec2(-t.x, -t.y)).rgb), b = lu(texture2D(tScene, p + vec2(t.x, -t.y)).rgb), c = lu(texture2D(tScene, p + vec2(-t.x, t.y)).rgb), d = lu(texture2D(tScene, p + t).rgb);
+      float lo = min(M, min(min(a, b), min(c, d))), hi = max(M, max(max(a, b), max(c, d))); if (hi - lo < max(0.03, hi * 0.11)) return m;
+      vec2 g = vec2((c + d) - (a + b), (a + c) - (b + d)); float k = 1.0 / (min(abs(g.x), abs(g.y)) + max((a + b + c + d) * 0.03, 0.008)); g = clamp(g * k, -6.0, 6.0) * t;
+      vec3 A = 0.5 * (texture2D(tScene, p - g * 0.1667).rgb + texture2D(tScene, p + g * 0.1667).rgb), B = A * 0.5 + 0.25 * (texture2D(tScene, p - g * 0.5).rgb + texture2D(tScene, p + g * 0.5).rgb); float lb = lu(B); return lb < lo || lb > hi ? A : B; }
     vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)); }
     void main(){
-      vec3 c = texture2D(tScene, vUv).rgb;
+      vec3 c = uAA > 0.5 ? liso(vUv) : texture2D(tScene, vUv).rgb;
       vec3 b = texture2D(tB1, vUv).rgb * 0.6 + texture2D(tB2, vUv).rgb * 0.8;
       c = c + b * uBloom;
       c = c / (1.0 + max(c - 1.0, 0.0) * 0.5);          // soft shoulder for > 1 values
@@ -564,13 +570,13 @@
       c = toSRGB(clamp(c, 0.0, 1.0));
       c = (c - 0.5) * 1.04 + 0.5;                         // gentle S contrast
       c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-      gl_FragColor = vec4(c, 1.0); }`, { tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.7 }, uGrade: { value: new T.Vector3(1, 1, 1) }, uSat: { value: 1.1 }, uVig: { value: 0.32 }, uRes: { value: new T.Vector2(1, 1) } });
+      gl_FragColor = vec4(c, 1.0); }`, { tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.7 }, uGrade: { value: new T.Vector3(1, 1, 1) }, uSat: { value: 1.1 }, uVig: { value: 0.32 }, uRes: { value: new T.Vector2(1, 1) }, uAA: { value: 0 } });
 
   const isGL2 = renderer.capabilities.isWebGL2;
   const mkRT = (w, h, ms) => { const o = { type: T.HalfFloatType, depthBuffer: !!ms, stencilBuffer: false }; const r = new T.WebGLRenderTarget(w, h, o); if (ms && isGL2) r.samples = ms; return r; };
   const vsz = new T.Vector2();
   function ensureRT() {
-    renderer.getDrawingBufferSize(vsz); const w = vsz.x | 0, h = vsz.y | 0, ms = G.msaaOff || G.perfLevel >= 1 ? 0 : G.qi >= 2 ? 4 : 2;
+    renderer.getDrawingBufferSize(vsz); const w = vsz.x | 0, h = vsz.y | 0, ms = G.msaaOff || G.perfLevel >= 3 ? 0 : G.qi >= 2 && !G.perfLevel ? 4 : 2; // without it every thin line (fences, frames, joints) sparkles when the camera moves; levels 3 and 4 smooth edges in the last pass
     if (post.rt && post.w === w && post.h === h && post.ms === ms) return; post.ms = ms;
     for (const k of ['rt', 'a1', 'b1', 'a2', 'b2']) if (post[k]) post[k].dispose();
     post.w = w; post.h = h;
@@ -579,7 +585,7 @@
     const w4 = Math.max(1, w >> 2), h4 = Math.max(1, h >> 2), w8 = Math.max(1, w >> 3), h8 = Math.max(1, h >> 3);
     post.a1 = mkRT(w4, h4); post.b1 = mkRT(w4, h4); post.a2 = mkRT(w8, h8); post.b2 = mkRT(w8, h8);
     for (const k of ['a1', 'b1', 'a2', 'b2']) { post[k].texture.minFilter = post[k].texture.magFilter = T.LinearFilter; post[k].texture.generateMipmaps = false; }
-    compMat.uniforms.uRes.value.set(w, h);
+    compMat.uniforms.uRes.value.set(w, h); compMat.uniforms.uAA.value = ms ? 0 : 1;
   }
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(pScene, FSQ); };
   G.noPost = /[?&]nopost/.test(location.search);
@@ -587,7 +593,14 @@
   renderer.info.autoReset = false;
   G.alvoTela = () => { if (G.postEnabled()) { ensureRT(); renderer.setRenderTarget(post.rt); } else renderer.setRenderTarget(null); };
   G.warmTarget = () => { if (G.Bodies) for (const k in G.Bodies.cache) { const e = G.Bodies.cache[k]; if (e.ready && e.mat.map) renderer.initTexture(e.mat.map); } if (G.postEnabled()) { ensureRT(); renderer.setRenderTarget(post.rt); } };
+  // Depth has a fixed number of steps between the near and the far plane, nearly all of them right in front of the lens. With the near plane
+  // always at 40 cm, walls 3 cm apart half a kilometre away fell on the same step and flickered. It moves out whenever nothing is close.
+  const perto = () => { const c = camera, p = c.position, P = G.Player; if (G.camOverride || G.sub || !P) return 0.4; const o = P.vehicle || P, d = Math.hypot(p.x - o.x, p.y - (o.y || 0) - 1, p.z - o.z); if (d < 2.4) return 0.4;
+    const alto = p.y - G.ground(p.x, p.z); if (alto > 60) return Math.min(4, d * 0.4); if (alto > 25) return Math.min(2, d * 0.35);
+    const e = c.matrixWorld.elements, L = 1.75; let k = 1; for (const [x, y, z] of [[e[0], e[1], e[2]], [-e[0], -e[1], -e[2]], [-e[4], -e[5], -e[6]], [-e[8], -e[9], -e[10]], [0.7 * (e[0] - e[8]), 0.7 * (e[1] - e[9]), 0.7 * (e[2] - e[10])], [-0.7 * (e[0] + e[8]), -0.7 * (e[1] + e[9]), -0.7 * (e[2] + e[10])]]) { k = Math.min(k, G.rayCols(p.x, p.y, p.z, p.x + x * L, p.y + y * L, p.z + z * L)); if (k < 0.4) return 0.4; } if (alto < 1.3) k = Math.min(k, alto / L); return Math.max(0.4, Math.min(1.15, k * L * 0.66)); };
+  G.ajustaPerto = () => { const a = perto(), n = a < camera.near ? a : Math.min(a, camera.near * 1.1); if (Math.abs(n - camera.near) > 0.004) { camera.near = n; camera.updateProjectionMatrix(); } };
   G.render = () => {
+    G.ajustaPerto();
     renderer.info.reset();
     if (!G.postEnabled()) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
     ensureRT();

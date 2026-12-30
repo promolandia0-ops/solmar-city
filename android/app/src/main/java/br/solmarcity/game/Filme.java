@@ -219,6 +219,44 @@ public class Filme implements SurfaceHolder.Callback {
     /** true while the film is on: the page must not play its own copy. */
     @JavascriptInterface public boolean filme() { return !acabou; }
 
+    // ---- the save: a copy of the progress on the phone's own disk. The storage of the WebView may keep the last writes in memory for a
+    // minute and lose them when the app is closed. Two files: the last good one stays until the new one is complete.
+    private static final java.util.concurrent.ExecutorService DISCO = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    @JavascriptInterface public void guarda(String j) {
+        if (j == null || j.length() < 8 || j.length() > 8000000) return;
+        DISCO.execute(new Grava(tela.getFilesDir(), j));
+    }
+
+    @JavascriptInterface public String guardado() {
+        for (String nome : new String[] { "progresso.json", "progresso.ant" }) {
+            File f = new File(tela.getFilesDir(), nome);
+            if (!f.exists() || f.length() < 8) continue;
+            try {
+                byte[] b = new byte[(int) f.length()];
+                java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f));
+                try { in.readFully(b); } finally { in.close(); }
+                String s = new String(b, "UTF-8");
+                if (s.startsWith("{") && s.endsWith("}")) return s;
+            } catch (Exception e) { Log.w(TAG, "progresso", e); }
+        }
+        return "";
+    }
+
+    private static final class Grava implements Runnable {
+        private final File dir; private final String j;
+        Grava(File dir, String j) { this.dir = dir; this.j = j; }
+        @Override public void run() {
+            try {
+                File novo = new File(dir, "progresso.tmp"), atual = new File(dir, "progresso.json"), ant = new File(dir, "progresso.ant");
+                FileOutputStream o = new FileOutputStream(novo);
+                try { o.write(j.getBytes("UTF-8")); o.flush(); o.getFD().sync(); } finally { o.close(); }
+                if (atual.exists()) { ant.delete(); atual.renameTo(ant); }
+                if (!novo.renameTo(atual)) Log.w(TAG, "progresso: troca falhou");
+            } catch (Exception e) { Log.w(TAG, "progresso", e); }
+        }
+    }
+
     /** How hot the phone is: "status,headroom" (status 0 cool .. 6; headroom 1.0 = about to throttle; -1 = unknown). */
     @JavascriptInterface public String calor() {
         int st = -1; float h = -1f;

@@ -319,7 +319,7 @@
     _.luz(null);
     G.GPS?.clear();
     const sv = _.sv, first = !sv.feito.m1;
-    sv.meio = 0;
+    sv.meio = 0; sv.em = 0;
     delete sv.maloteSegundos;
     if (first) sv.feito.m1 = Date.now();
     sv.feito.c1 ||= Date.now();
@@ -347,7 +347,7 @@
   }
   // try again from the middle: car at the station, pouch already in the boot
   M.refaz = async () => {
-    A.fade(1); await _.espera(400); const v = H.carroRavi(true); if (!v) { A.fade(0); return H.comeca(true); } if (G.clearWanted) G.clearWanted(); if (G.Health && G.Health.heal) G.Health.heal(100); if (!H.theo) H.theo = await _.elenco('branco', 'Theo'); limpaVaga(v, POSTO.x, POSTO.z, 9); _.poeP(POSTO.x + 2, POSTO.z - 3, 0); for (let i = 0; i < 40 && G.World && G.World.prefetch && !G.World.prefetch(POSTO.x, POSTO.z); i++) await _.espera(60); estaciona(v, POSTO.x, POSTO.z, PI / 2); const [x, z] = L2W(v, 1.6, 0.1), [tx, tz] = L2W(v, -1.75, -0.7); _.poeP(x, z, v.h - 0.9); G.cam.yaw = v.h - 0.25; H.theo.poe(tx, tz, v.h); H.solto = false; for (const n of [...R.feitas]) if (n > 27) R.feitas.delete(n); for (const b of 'def') R.blocos.delete(b); M.fase = 2; M.segundos = Number(_.sv.maloteSegundos) || 0; preparaVinheta(); _.est = 'carro'; await _.espera(200); A.fade(0);
+    A.rostos(); A.fade(1); await _.espera(400); const v = H.carroRavi(true); if (!v) { A.fade(0); return H.comeca(true); } if (G.clearWanted) G.clearWanted(); if (G.Health && G.Health.heal) G.Health.heal(100); if (!H.theo) H.theo = await _.elenco('branco', 'Theo'); elenco().catch(() => {}); limpaVaga(v, POSTO.x, POSTO.z, 9); _.poeP(POSTO.x + 2, POSTO.z - 3, 0); for (let i = 0; i < 40 && G.World && G.World.prefetch && !G.World.prefetch(POSTO.x, POSTO.z); i++) await _.espera(60); estaciona(v, POSTO.x, POSTO.z, PI / 2); const [x, z] = L2W(v, 1.6, 0.1), [tx, tz] = L2W(v, -1.75, -0.7); _.poeP(x, z, v.h - 0.9); G.cam.yaw = v.h - 0.25; H.theo.poe(tx, tz, v.h); H.solto = false; for (const n of [...R.feitas]) if (n > 27) R.feitas.delete(n); for (const b of 'def') R.blocos.delete(b); M.fase = 2; M.segundos = Number(_.sv.maloteSegundos) || 0; preparaVinheta(); _.est = 'carro'; await _.espera(200); A.fade(0);
   };
   M.POSTO = POSTO; M.CAS = CAS; M.contorna = contorna; M.elenco = elenco; M.L2W = L2W;
 })();

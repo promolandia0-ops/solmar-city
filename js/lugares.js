@@ -37,7 +37,7 @@
     K.sign = (text, st, u, v, y, sw, sh, back) => { const [X, Z] = P(u, v); DS.sign(D, text, st, X, y, Z, ry + (back ? Math.PI : 0), sw, sh); };
     K.glass = (u0, u1, v, y0, y1) => { const [X, Z] = P((u0 + u1) / 2, v), g = new T.PlaneGeometry(u1 - u0, y1 - y0); DS.xf(g, X, (y0 + y1) / 2, Z, ry); (K.gl = K.gl || []).push(g); K.col((u0 + u1) / 2, v, u1 - u0, 0.12, y1, -1, false); K.box((u0 + u1) / 2, v, u1 - u0, 0.1, F0, y0 - F0, '#d9dde0'); for (let u = u0; u <= u1 + 0.01; u += (u1 - u0) / Math.max(1, Math.round((u1 - u0) / 2.4))) K.out(u, v, 0.08, 0.12, F0, y1 - F0, '#c5cacf'); };
     K.done = () => { if (!LIT) { LIT = new T.MeshBasicMaterial({ vertexColors: true }); LIT.color.setScalar(1.34); K0.glass = new T.MeshStandardMaterial({ color: 0x9fc4d4, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.6, depthWrite: false, side: T.DoubleSide }); }
-      const im = DS.mesh(D.g, L.map(shade), LIT, { receive: false, noReflect: true }); if (K.gl) { const g = DS.mesh(D.g, K.gl.map((q) => DS.colz(q, '#fff')), K0.glass, { receive: false, noReflect: true }); g.renderOrder = 3; } return im; };
+      const im = DS.mesh(D.g, L.map(shade), LIT, { receive: false, noReflect: true, passo: 0.006 }); if (K.gl) { const g = DS.mesh(D.g, K.gl.map((q) => DS.colz(q, '#fff')), K0.glass, { receive: false, noReflect: true }); g.renderOrder = 3; } return im; };
     K.seat = (u, v, hdg) => { const q = P(u, v); return { x: q[0], z: q[1], y: Y + F0 + 0.46, h: ry + hdg }; }; // heading 0 = facing the street
     K.pt = (u, v, o = {}) => { const q = P(u, v); return { x: q[0], z: q[1], ...o, h: o.h != null ? ry + o.h : null }; };
     return K;

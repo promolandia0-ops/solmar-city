@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const G = window.G, T = G.T, PI = Math.PI, H = (G.Historia = {}), $ = (i) => document.getElementById(i), P_ = () => G.Player, cl = G.clamp;
-  const KEY = 'solmar_hist'; let sv = { feito: {} }; try { sv = Object.assign(sv, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} const grava = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) {} };
+  const KEY = 'solmar_hist'; let sv = { feito: {} }; try { sv = Object.assign(sv, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} const grava = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) {} if (G.espelha) G.espelha(); };
   const seg = (t, a, b) => { const k = cl((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k, ang = (a, b, k) => a + G.angD(a, b) * k, espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const casa = () => G.Homes && G.Homes.list.find((h) => h.id === 'palmeiras');
 
@@ -130,7 +130,7 @@
   // ================================================================ objective line, beacon, end cards
   const css = document.createElement('style'); css.textContent = `#hOb{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:12;pointer-events:none;display:none;align-items:center;gap:10px;max-width:56vw;background:rgba(13,16,22,.74);border:1.5px solid rgba(255,210,122,.75);border-radius:10px;padding:6px 14px;font:600 18px 'Barlow Condensed',sans-serif;color:#fff}#hOb.on{display:flex}#hOb b{font:400 13px Anton,sans-serif;letter-spacing:.06em;color:#ffd27a}body.cfgOn #hOb,body.mapOn #hOb{display:none}
 #hFim{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,8,12,.72);color:#fff;text-align:center;font:500 20px 'Barlow Condensed',sans-serif;padding:20px}#hFim.on{display:flex}#hFim h2{font:400 clamp(34px,9vh,60px)/1 Anton,sans-serif;color:#ffd27a;margin:0}#hFim p{margin:0;max-width:560px}#hFim div{display:flex;gap:12px;margin-top:8px}#hFim button{font:20px Anton,sans-serif;border-radius:10px;padding:0 22px;min-height:50px;background:#ffd27a;color:#1b1206;border:0}#hFim button.x{background:none;color:#fff;border:1.5px solid rgba(255,255,255,.45)}
-#hist{background:#ffd27a;color:#1b0b26;font:400 clamp(19px,5.4vh,26px)/1 Anton,Impact,sans-serif;padding:0 30px;min-height:clamp(48px,12.5vh,58px);min-width:190px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}#hist:disabled{opacity:.5}body.cena #hud,body.cena #sub{visibility:hidden}`; document.head.appendChild(css);
+#hist{background:#ffd27a;color:#1b0b26;font:400 clamp(19px,5.4vh,26px)/1 Anton,Impact,sans-serif;padding:0 30px;min-height:clamp(48px,12.5vh,58px);min-width:190px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}#hist:disabled{opacity:.5}#hist.seg{background:rgba(20,16,30,.72);color:#ffd27a;font-size:clamp(14px,3.9vh,19px);min-width:150px;padding:0 22px}#hEst{position:absolute;left:clamp(96px,26vh,130px);bottom:clamp(8px,2.4vh,14px);white-space:nowrap;font:600 clamp(13px,3.6vh,17px)/1.2 "Barlow Condensed",sans-serif;color:#ffe2a8;text-shadow:0 1px 4px #000}body.cena #hud,body.cena #sub{visibility:hidden}`; document.head.appendChild(css);
   const ob = document.createElement('div'); ob.id = 'hOb'; ob.innerHTML = '<b>OBJETIVO</b><span></span>'; document.body.appendChild(ob); const obj = (t) => { if (ob._t === t) return; ob._t = t; ob.classList.toggle('on', !!t); if (t) ob.lastChild.textContent = t; };
   const fi = document.createElement('div'); fi.id = 'hFim'; document.body.appendChild(fi); fi.addEventListener('pointerdown', (e) => e.stopPropagation());
   function cartao(tit, txt, bts) { fi.innerHTML = '<h2></h2><p></p><div></div>'; fi.querySelector('h2').textContent = tit; fi.querySelector('p').textContent = txt; for (const [n, f, x] of bts) { const b = document.createElement('button'); b.textContent = n; if (x) b.className = 'x'; b.addEventListener('click', () => { fi.classList.remove('on'); G.paused = false; f && f(); }); fi.lastChild.appendChild(b); } fi.classList.add('on'); G.paused = true; }
@@ -150,11 +150,14 @@
       f.style.opacity = 1; document.body.classList.add('cena'); await espera(420); G.paused = false; await prepara(); G.paused = true;
       if (!semFilme) { if (window.MUS && MUS.fade) try { MUS.fade(0.3); } catch (e) {} const AC = G.AC; if (AC && AC.suspend) AC.suspend().catch(() => {}); viu = await H.cena('cap1.mp4'); if (AC && AC.resume) AC.resume().catch(() => {}); }
       // the brothers have just come out: Ravi in front, Theo one step behind
-      G.paused = false; poeRavi(-3, -1.5); const K = casa().K, a = K.P(-3.7, 0.1); H.theo.poe(a[0], a[1], P.h); est = 'carro'; avisoT = 0; espT = 0; cam = { t: 0, a: K.P(-5.8, -5.6), b: K.P(-2.6, 4.4) }; const carro = H.carro; if (carro && G.GPS) G.GPS.clear && G.GPS.clear(); if (H.M) H.M.comeca(); await espera(60);
+      G.paused = false; poeRavi(-3, -1.5); const K = casa().K, a = K.P(-3.7, 0.1); H.theo.poe(a[0], a[1], P.h); est = 'carro'; avisoT = 0; espT = 0; cam = { t: 0, a: K.P(-5.8, -5.6), b: K.P(-2.6, 4.4) }; const carro = H.carro; if (carro && G.GPS) G.GPS.clear && G.GPS.clear(); if (H.M) H.M.comeca(); sv.em = 1; sv.meio = 0; grava(); await espera(60);
     } catch (e) { console.error('[historia]', e); est = null; if (H.theo) H.theo.some(); G.paused = false; G.toast('Não deu pra começar a missão. Tenta de novo.', 3); }
     document.body.classList.remove('cena'); f.style.opacity = 0; ocupado = false; return viu;
   };
-  function acaba(tx) { const meio = H.M && H.M.fase === 2; est = null; obj(''); luz(null); if (H.M) H.M.para(); if (G.GPS && G.GPS.clear) G.GPS.clear(); if (tx) cartao('NÃO DEU', tx, [['TENTAR DE NOVO', () => { H.theo && H.theo.some(); if (meio) H.M.refaz(); else H.comeca(true); }], ['SAIR DA MISSÃO', () => { H.theo && H.theo.some(); if (H.M) H.M.limpa(); }, 1]]); }
+  // the app was closed in the middle of the mission: back to the last checkpoint (1 = leaving home, 2 = pouch in the boot, at the station)
+  const parou = () => (sv.meio ? 2 : sv.em ? 1 : 0);
+  H.retoma = async () => { const p = parou(); if (!p || ocupado || est) return false; if (p === 1) return H.comeca(true); const f = $('fade'); f.style.opacity = 1; if (G.Bodies.hero !== 'moreno') await G.setHero('moreno'); f.style.opacity = 0; await H.M.refaz(); G.toast('O Malote: continuando do posto', 3); return true; };
+  function acaba(tx) { const meio = H.M && H.M.fase === 2; est = null; obj(''); luz(null); if (H.M) H.M.para(); if (G.GPS && G.GPS.clear) G.GPS.clear(); if (tx) cartao('NÃO DEU', tx, [['TENTAR DE NOVO', () => { H.theo && H.theo.some(); if (meio) H.M.refaz(); else H.comeca(true); }], ['SAIR DA MISSÃO', () => { H.theo && H.theo.some(); if (H.M) H.M.limpa(); sv.em = sv.meio = 0; grava(); }, 1]]); }
 
   // what the mission (malote.js) borrows from here
   H._ = { vaga, obj, luz, cartao, seg, lerp, ang, espera, casa, elenco, sv, grava, get farol() { return farol; }, get est() { return est; }, set est(v) { est = v; }, get ocupado() { return ocupado; }, set ocupado(v) { ocupado = v; }, acaba: (t) => acaba(t), poeP: (x, z, h) => poeP(x, z, h) };
@@ -165,7 +168,15 @@
     init() {
       if (!casa() || !casa().K || !G.Veh) return; try { carroRavi(true); montaPorta(); } catch (e) { console.error('[carro do Ravi]', e); }
       const a = casa().K.P(-3, 0.4); G.Places.spots.unshift({ x: a[0], z: a[1], r: 1.5, get label() { return sv.feito.m1 ? 'JOGAR DE NOVO: O MALOTE' : 'COMEÇAR: CAPÍTULO 1'; }, on: () => !est && !ocupado, act: () => H.comeca(), icon: ['#ffd27a', '★', a[0], a[1]], name: 'História' });
-      const play = $('play'); if (play && !$('hist')) { const b = document.createElement('button'); b.id = 'hist'; b.className = play.className; b.textContent = 'HISTÓRIA'; b.disabled = play.disabled; play.insertAdjacentElement('afterend', b); const ob2 = new MutationObserver(() => (b.disabled = play.disabled)); ob2.observe(play, { attributes: true }); b.addEventListener('click', () => { if (b.disabled) return; b.disabled = true; $('fade').style.opacity = 1; play.click(); let n = 0; const w = setInterval(() => { if (document.body.classList.contains('playing')) { clearInterval(w); H.comeca(); } else if (++n > 200) { clearInterval(w); $('fade').style.opacity = 0; } }, 50); }); }
+      const play = $('play'); if (play && !$('hist')) {
+        const b = document.createElement('button'), entra = (f) => { $('fade').style.opacity = 1; play.click(); let n = 0; const w = setInterval(() => { if (document.body.classList.contains('playing')) { clearInterval(w); f(); } else if (++n > 200) { clearInterval(w); $('fade').style.opacity = 0; } }, 50); };
+        // new: HISTÓRIA · in the middle of the mission: the main button goes back to it · done: the main button goes on, playing it again asks first
+        const p = parou(), nome = p ? 'RECOMEÇAR A MISSÃO' : sv.feito.m1 ? 'REPETIR O MALOTE' : 'HISTÓRIA'; let certeza = !p && !sv.feito.m1, t0 = 0; b.id = 'hist'; b.className = play.className; b.textContent = nome; b.disabled = play.disabled; if (p || sv.feito.m1) b.classList.add('seg');
+        if (p) { play.textContent = 'CONTINUAR A MISSÃO'; play.addEventListener('click', (e) => { if (!e.isTrusted || play.disabled) return; e.stopImmediatePropagation(); entra(H.retoma); }, true); }
+        play.insertAdjacentElement('afterend', b); new MutationObserver(() => (b.disabled = play.disabled)).observe(play, { attributes: true });
+        if (p || sv.feito.m1) { const e = document.createElement('div'); e.id = 'hEst'; e.textContent = p ? 'Missão 1, O Malote: ' + (p === 2 ? 'você está com o malote' : 'começada') : 'Missão 1, O Malote: concluída ✓'; play.parentNode.appendChild(e); }
+        b.addEventListener('click', () => { if (b.disabled) return; if (!certeza) { certeza = true; b.textContent = 'DO COMEÇO MESMO?'; clearTimeout(t0); t0 = setTimeout(() => { certeza = false; b.textContent = nome; }, 4000); return; } clearTimeout(t0); b.disabled = true; entra(() => H.comeca()); });
+      }
     },
     update(dt) {
       if (!G.carjack || !G.carjack.api) return; const P = P_(), Te = H.theo; if (cam && !G.camOverride) G.camOverride = over; if (Te) Te.passo(dt); movePorta(dt);

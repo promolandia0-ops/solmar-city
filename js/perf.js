@@ -78,8 +78,8 @@
     }
     g.setIndex(new T.BufferAttribute(g.attributes.position.count < 65536 ? Uint16Array.from(ix) : ix, 1)); return g;
   };
-  // smallest triangle worth drawing at d metres: about 3/4 of a pixel
-  const corte = (g, d) => { const N = g.userData.lodN; if (!N) return; const m = d / (560 * (G.lodK || 1)); let q = 0; while (q < SZ.length && SZ[q] > m) q++; const c = N[Math.min(q + 1, N.length - 1)]; if (g.drawRange.count !== c) g.setDrawRange(0, c); }; G.corte = corte;
+  // smallest triangle worth drawing at d metres: about half a pixel. What is already drawn only goes away well past the limit, so nothing blinks on the border
+  const corte = (g, d) => { const N = g.userData.lodN; if (!N) return; const m = d / (780 * (G.lodK || 1)), n = (x) => { let q = 0; while (q < SZ.length && SZ[q] > x) q++; return q; }; let q = n(m); const a = g.userData.cq; if (a !== undefined && q < a) q = Math.min(a, n(m / 1.3)); g.userData.cq = q; const c = N[Math.min(q + 1, N.length - 1)]; if (g.drawRange.count !== c) g.setDrawRange(0, c); }; G.corte = corte;
   // hoses and nozzles of the petrol stations: small things, only drawn when some station is close
   let miudos = null; const vePerto = (p) => { miudos = miudos && miudos.length ? miudos : G.scene.children.filter((o) => o.isInstancedMesh && /^(mangueiras|bicos)$/.test(o.name)); for (const m of miudos) { const M = m.instanceMatrix.array; let on = false; for (let i = 0; i < m.count && !on; i++) on = Math.abs(M[i * 16 + 12] - p.x) + Math.abs(M[i * 16 + 14] - p.z) < 190; m.visible = on; } };
 
@@ -94,7 +94,7 @@
     const ver = m.instanceMatrix.version; const V = m.userData.vis || (m.userData.vis = { o: new Uint8Array(m.instanceMatrix.count), v: 0, ver: -1, n: 0 }); const novo = V.ver !== ver || V.n !== n;
     for (let i = 0; i < n; i++) {
       const o = i * 16, was = !novo && i < V.v, s = Math.max(Math.hypot(M[o], M[o + 1], M[o + 2]), Math.hypot(M[o + 4], M[o + 5], M[o + 6])), c = bs.center; sph.center.set(M[o] * c.x + M[o + 4] * c.y + M[o + 8] * c.z + M[o + 12], M[o + 1] * c.x + M[o + 5] * c.y + M[o + 9] * c.z + M[o + 13], M[o + 2] * c.x + M[o + 6] * c.y + M[o + 10] * c.z + M[o + 14]); sph.radius = r * s + (G.Flora?.meshes?.has(m) ? 6 : was ? 5 : 1.5);
-      const on = (V.o[i] = fr.intersectsSphere(sph) ? 1 : 0); if (on) { v++; near = Math.min(near, Math.hypot(sph.center.x - cp.x, sph.center.y - cp.y, sph.center.z - cp.z) - r * s); }
+      if (V.o[i] = fr.intersectsSphere(sph) ? 1 : 0) v++; near = Math.min(near, Math.hypot(sph.center.x - cp.x, sph.center.y - cp.y, sph.center.z - cp.z) - r * s); // nearest of all, not of the visible ones: turning the camera must not change the detail of the houses that stay in view
     }
     let i = 0, j = n - 1; const L = m.userData.vl || (m.userData.vl = [m.instanceMatrix, m.instanceColor, ...Object.values(g.attributes).filter((a) => a.isInstancedBufferAttribute)].filter(Boolean));
     while (true) { while (i < j && V.o[i]) i++; while (i < j && !V.o[j]) j--; if (i >= j) break; for (const A of L) { const z = A.itemSize, D = A.array; for (let q = 0; q < z; q++) { const t = D[i * z + q]; D[i * z + q] = D[j * z + q]; D[j * z + q] = t; } } V.o[i] = 1; V.o[j] = 0; moved = true; }
