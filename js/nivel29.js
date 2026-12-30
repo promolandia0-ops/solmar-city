@@ -16,6 +16,7 @@
   const s0 = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
   const NV = (G.Nivel = { n: Math.max(1, s0.n | 0), xp: +s0.xp || 0, z: s0.z || [], REGRAS, sobe: [], lojas: [], precisa: REGRAS.precisa, pode: (n) => NV.n >= n }); let sujo = 0;
   const grava = () => { sujo = 0; try { localStorage.setItem(KEY, JSON.stringify({ n: NV.n, xp: Math.round(NV.xp), z: NV.z })); } catch (e) {} };
+  NV.salva = grava;
   NV.ganha = (q) => { if (!(q > 0) || NV.n >= REGRAS.max) return; NV.xp += q; sujo = 1; let up = 0; while (NV.n < REGRAS.max && NV.xp >= REGRAS.precisa(NV.n)) { NV.xp -= REGRAS.precisa(NV.n); NV.n++; up = 1; } if (up) { grava(); const ab = abre(); G.toast('NÍVEL ' + NV.n + '!' + (NV.n === REGRAS.pesca ? ' Pesca liberada no lago' : ab ? ' ' + ab + (ab > 1 ? ' lojas abriram' : ' loja abriu') : ''), 4); if (G.sfx) G.sfx.play('cash'); for (const f of NV.sobe) f(NV.n); } barra(); };
 
   // ---------------------------------------------------------------- steel shutters

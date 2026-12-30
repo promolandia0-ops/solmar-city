@@ -27,12 +27,12 @@
   // ================================================================ the front door: teal leaf that opens outwards when somebody comes near (same door as in the film)
   let porta = null; const montaPorta = () => { const h = casa(), K = h.K, F0 = G.Places.F0, a = K.P(-3.515, 5), b = K.P(-2.5, 5), d = K.P(-3.515, 4), g = new T.Group(), M = (c, r, m) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); const f = new T.Mesh(new T.BoxGeometry(1.03, 2.125, 0.04).translate(0.515, 1.0625, 0), M('#2f7f83', 0.5, 0)), inox = M('#b8b2a8', 0.3, 0.8); f.castShadow = f.receiveShadow = true; g.add(f); for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(0.13, 0.022, 0.022).translate(0.9, 1.055, s * 0.055), inox); g.add(m); }
     g.position.set(a[0], K.Y + F0, a[1]); const h0 = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); g.rotation.y = h0; const dx = d[0] - a[0], dz = d[1] - a[1], s = Math.sign(Math.cos(h0 + 0.5) * dx - Math.sin(h0 + 0.5) * dz) || 1; G.scene.add(g); porta = { g, h0, s, k: 0, x: K.P(-3, 5)[0], z: K.P(-3, 5)[1] }; };
-  const movePorta = (dt) => { if (!porta) return; const P = P_(), Te = H.theo, q = porta, perto = (o) => Math.hypot(o.x - q.x, o.z - q.z) < 2.3 && Math.abs(o.y - q.g.position.y) < 2.5, ab = (!P.vehicle && perto(P)) || (Te && Te.st !== 'some' && Te.st !== 'sentado' && perto(Te)) ? 1 : 0; if (Math.hypot(P.x - q.x, P.z - q.z) > 140) { q.g.visible = false; return; } q.g.visible = true; if (ab !== q.ab) { if (q.ab !== undefined) G.sfx.play('casa', ab ? 0.7 : 0.5); q.ab = ab; } q.k += cl(ab - q.k, -dt * 1.8, dt * 3); const e = q.k * q.k * (3 - 2 * q.k); q.g.rotation.y = q.h0 + q.s * e * 1.75; };
+  const movePorta = (dt) => { if (!porta) return; const P = P_(), Te = H.theo, q = porta, perto = (o) => Math.hypot(o.x - q.x, o.z - q.z) < 2.3 && Math.abs(o.y - q.g.position.y) < 2.5, ab = (!P.vehicle && perto(P)) || (Te && Te.st !== 'some' && Te.st !== 'sentado' && perto(Te) && (!Te.caminho || Te.caminho.length < 5 || (Te.caminho.length === 5 && Te.abreCasa > .18))) ? 1 : 0; if (Math.hypot(P.x - q.x, P.z - q.z) > 140) { q.g.visible = false; return; } q.g.visible = true; if (ab !== q.ab) { if (q.ab !== undefined) G.sfx.play('casa', ab ? 0.7 : 0.5); q.ab = ab; } q.k += cl(ab - q.k, -dt * 1.8, dt * 3); const e = q.k * q.k * (3 - 2 * q.k); q.g.rotation.y = q.h0 + q.s * e * 1.75; };
 
   // ================================================================ the companion: walks with the player, rides beside him
   class Parceiro {
     constructor(c, nome) { this.c = c; this.nome = nome; this.x = this.z = this.y = this.h = 0; this.st = 'some'; this.t = 0; this.v = null; this.pose = {}; this.vel = 0; this.lado = -1; c.root.visible = false; }
-    poe(x, z, h) { this.caminho = null; this.x = x; this.z = z; this.y = G.standY(x, z, G.ground(x, z) + 0.6); this.h = h; this.st = 'pe'; this.t = 0; this.vel = 0; this.larga(); this.c.root.visible = true; }
+    poe(x, z, h) { this.caminho = null; this.abreCasa = 0; this.x = x; this.z = z; this.y = G.standY(x, z, G.ground(x, z) + 0.6); this.h = h; this.st = 'pe'; this.t = 0; this.vel = 0; this.larga(); this.c.root.visible = true; }
     larga() { if (this.porta) { this.porta = 0; G.carjack.api.solta(); } this.v = null; }
     some() { this.larga(); this.st = 'some'; this.c.root.visible = false; }
     get dentro() { return this.st === 'sentado'; }
@@ -56,7 +56,21 @@
         }
         const y = path.length <= 4 ? floor : G.standY(this.x,this.z,this.y+.4);
         this.y += (y-this.y)*Math.min(1,dt*12);
-        this.desenha(dt,step/Math.max(.001,dt),{reach:path.length===5 ? seg(2-d,0,1)*.82 : 0});
+        this.desenha(dt,step/Math.max(.001,dt));
+        if (path.length === 5 && d < .1) {
+          // Hold on the doorstep while the handle and the door travel together.
+          this.abreCasa = (this.abreCasa || 0) + dt;
+          const k = seg(this.abreCasa, 0, .16) * (1 - seg(this.abreCasa,.39,.61));
+          if (porta && k > 0) {
+            this.atorPorta ||= new G.Ato.Ator(this.c, this.nome);
+            const alvo = porta.g.localToWorld(new T.Vector3(.9,1.055,.055));
+            const lado = new T.Vector3(Math.cos(this.h),0,-Math.sin(this.h));
+            const frente = new T.Vector3(Math.sin(this.h),0,Math.cos(this.h));
+            this.atorPorta.ik('R', alvo, lado.clone().negate().add(new T.Vector3(0,-1,0)), k, frente, lado);
+            this.atorPorta.dedos('R', k*.55);
+          }
+          if (this.abreCasa < .61) return;
+        }
         if (d <= step+.001) { path.shift(); this.t=0; }
         return;
       }
@@ -66,7 +80,7 @@
       const start = K.P(-6.21,7.6);
       this.x = lerp(start[0],x,sit);
       this.z = lerp(start[1],z,sit);
-      this.y = floor + (.58-G.carjack.api.hipH(this.c))*sit;
+      this.y = floor + (.535-G.carjack.api.hipH(this.c))*sit;
       this.desenha(dt,0,{sit,duck:Math.sin(sit*PI)*.28});
       if (this.st !== 'tv' && sit === 1) {
         const interior = G.Int.casas.l.find(c=>c.h.id===casa().id);
@@ -143,7 +157,7 @@
   function acaba(tx) { const meio = H.M && H.M.fase === 2; est = null; obj(''); luz(null); if (H.M) H.M.para(); if (G.GPS && G.GPS.clear) G.GPS.clear(); if (tx) cartao('NÃO DEU', tx, [['TENTAR DE NOVO', () => { H.theo && H.theo.some(); if (meio) H.M.refaz(); else H.comeca(true); }], ['SAIR DA MISSÃO', () => { H.theo && H.theo.some(); if (H.M) H.M.limpa(); }, 1]]); }
 
   // what the mission (malote.js) borrows from here
-  H._ = { vaga, obj, luz, cartao, seg, lerp, ang, espera, casa, elenco, sv, grava, get farol() { return farol; }, get est() { return est; }, set est(v) { est = v; }, set ocupado(v) { ocupado = v; }, acaba: (t) => acaba(t), poeP: (x, z, h) => poeP(x, z, h) };
+  H._ = { vaga, obj, luz, cartao, seg, lerp, ang, espera, casa, elenco, sv, grava, get farol() { return farol; }, get est() { return est; }, set est(v) { est = v; }, get ocupado() { return ocupado; }, set ocupado(v) { ocupado = v; }, acaba: (t) => acaba(t), poeP: (x, z, h) => poeP(x, z, h) };
   // from the front of the house down to the usual place behind Ravi
   const over = (dt) => { if (!cam) return false; cam.t += dt; const P = P_(), k = seg(cam.t, 0.5, 2.6), c = G.camera; if (cam.t > 2.6 || P.vehicle) { cam = null; if (G.camOverride === over) G.camOverride = null; G.cam.init = 0; return false; } const y = G.ground(cam.a[0], cam.a[1]) + 1.7, D = 4.3, tx = P.x - Math.sin(G.cam.yaw) * D, tz = P.z - Math.cos(G.cam.yaw) * D; c.position.set(lerp(cam.a[0], tx, k), lerp(y, P.y + 2.2, k), lerp(cam.a[1], tz, k)); c.lookAt(P.x, P.y + lerp(1.25, 1.55, k), P.z); if (Math.abs(c.fov - 58) > 0.1) { c.fov = 58; c.updateProjectionMatrix(); } return true; };
 
@@ -156,6 +170,7 @@
     update(dt) {
       if (!G.carjack || !G.carjack.api) return; const P = P_(), Te = H.theo; if (cam && !G.camOverride) G.camOverride = over; if (Te) Te.passo(dt); movePorta(dt);
       if (!est) { if (H.solto && Te && Te.st !== 'some' && Math.hypot(P.x - Te.x, P.z - Te.z) > 70) Te.some(); return; }
+      if (H.M?.fase && !document.hidden) H.M.segundos = (H.M.segundos || 0) + dt;
       if (est === 'cena') return; const v = H.carro; if (G.Health && G.Health.dead) return acaba('O Ravi apagou no meio do caminho.'); if (!v || v.burnt || v.hidden) return acaba('O carro do Ravi já era. Sem carro, sem entrega.');
       const no = P.vehicle === v; if (farol && farol.visible) farol.material.opacity = 0.6 + 0.2 * Math.sin(G.clock * 3);
       if (Te.st === 'pe' || Te.st === 'vai') { const p = P.vehicle && !P.vehicle.cj ? P.vehicle : P, d = Math.hypot(p.x - Te.x, p.z - Te.z); if (d > 160) return acaba('Você deixou o Theo pra trás.'); if (d > 45 && (avisoT -= dt) < 0) { avisoT = 6; G.toast('O Theo ficou pra trás. Volte!', 3); } }
