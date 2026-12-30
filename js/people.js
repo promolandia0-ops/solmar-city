@@ -272,7 +272,7 @@
     const s = Math.hypot(vx, vz) || 1, k = Math.min(9, 2 + s * 0.35);
     o.fall = { t: 0, vx: (vx / s) * k, vz: (vz / s) * k, vy: Math.min(6, 1.5 + s * 0.12), ang: 0, lie: 1.7 + Math.random() * 1.5 };
     if (!G.Fis) o.h = Math.atan2(-vx, -vz); // face the car, fall backwards away from it
-    G.sfx.play('thud');
+    { const f = G.focus || G.Player, d = o === G.Player ? 0 : Math.hypot(o.x - f.x, o.z - f.z); if (d < 60) setTimeout(() => G.sfx.play('corpo', 1 / (1 + Math.pow(d / 11, 1.4))), 330); }
   }
   function updateFall(o, c, dt) {
     if (G.Fis && !o.fall.noRag) { const q = G.Fis.fall(o, c, dt); if (q !== undefined) return q; }
@@ -663,7 +663,7 @@
           v.vf = 15; v.vx = Math.sin(v.h) * 15; v.vz = Math.cos(v.h) * 15; G.testCar = v; G.testPed = p;
           if (QS.get('hittest') === 'up') { p.hit(v.vx, v.vz); v.vx = v.vz = v.vf = 0; p.fall.t = p.fall.lie - 0.25; p.fall.ang = -Math.PI / 2; } } }
       // shared with other modules (beachlife.js: vendors, customers, chat groups, surfers)
-      G.People = { makeChar, CLIPS, locomote, playPose, visualHead, startFall, updateFall, carPush, decimate, boneMap, keyOf, WALK_L,
+      G.People = { makeChar, peds, CLIPS, locomote, playPose, visualHead, startFall, updateFall, carPush, decimate, boneMap, keyOf, WALK_L,
         manBase, womanBase, dress: RB.dress }; if (G.Passo && G.Passo.on) G.Passo.measure(manBase, CLIPS);
       if (QS.get('nopeople')) { NPED = 0; P.c.root.visible = false; G.noPeopleTest = true; }
       G.crowdInfo = () => ({ near: peds.filter((p) => p.mode !== 'off').length, groups: peds.filter((p) => p.lead).length, dogs: dogs.filter((d) => d.own).length });

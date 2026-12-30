@@ -16,7 +16,7 @@ Dono: Jaime. Fala português do Brasil, usa o celular (S24 Ultra). Respostas cur
 - Ravi: irmão mais velho, sério, responsável, "casca grossa". Corpo `moreno`, camiseta clara. Tem carro próprio (sedã vinho, tipo 11, `#7a1a22`), o mesmo em todas as missões, na garagem de casa.
 - Theo: irmão mais novo, impulsivo, engraçado. Corpo `branco`, camiseta azul-marinho. Não tem carro.
 - Moram na casa da Rua das Palmeiras. Dênis (corpo `m08`) espera no posto.
-- Capítulo 1 pronto até a chegada ao posto. A próxima missão começa na conversa com Dênis: o texto vem do Jaime.
+- Capítulo 1 jogável até a entrega do malote no cassino. A próxima missão vem do texto do Jaime.
 - Ele escreve o texto e as falas; quem programa não inventa a história.
 
 ## Vozes fixas (ElevenLabs, modelo eleven_v4): nunca trocar
@@ -36,6 +36,13 @@ Dono: Jaime. Fala português do Brasil, usa o celular (S24 Ultra). Respostas cur
 - Antes de começar: `git pull`. Não mexer no mesmo arquivo ao mesmo tempo.
 - Quem fecha a versão atualiza este arquivo e o `README.md`.
 
-## Andamento (29/12)
-- No GitHub: versão 3.0. Saindo como 3.1, com o Claude que fez as cenas: rosto e voz do Ravi refeitos na cena do capítulo 1, chave e papel nas mãos, sons novos de armas, carros, drift, portas, queda e explosão. Mexe em `js/som.js`, `game.js`, `people.js`, `carjack.js`, `historia.js`, `flora.js`, `audio/` e `video/cap1.mp4`: não editar esses arquivos até a 3.1 subir.
-- Próxima: Missão 1, "O Malote" (roteiro do Jaime, com falas no carro, cena no posto, cena no Cassino Dourado, recompensa de $600 e correção do GPS).
+## Cenas ao vivo e missões
+- `js/ato.js` é o motor das cenas dentro do jogo: `Ator` (anda, olha, fala, gesto, pega com IK), `Cena` (roteiro com await, câmeras `close`, `ombro`, `linha`, pular com dois toques), porta-malas, malote.
+- `js/malote.js` é a missão 1. Use como modelo para as próximas.
+- Fala nova: gravar no ElevenLabs com texto falado ("cê", "né", "ó"), nunca texto certinho; ele reclamou de voz de robô. Cada fala fica num arquivo e em `js/falas1.js` (quem, legenda, segundos, boca, pedaços da legenda).
+- Dênis: "Skyo", `V9QLLznpf4rtWyni7MKo`, corpo `m08` com camisa verde. Valter: "Gabriel Vianna", `uqmvbbpyQT8iFXucYYTT`, corpo `terno1`.
+- No APK, `build.sh` precisa copiar `audio/voz` e `models/rostos.js`.
+
+## Andamento (29/12, noite)
+- No GitHub: versão 3.1, com a missão "O Malote", GPS e sons novos.
+- Próxima: refazer a cena filmada do capítulo 1 (`video/cap1.mp4`). Ele reprovou: rosto deformando, braços duros, sem gesto, voz antiga do Ravi. Vale considerar fazer com `js/ato.js`, que não custa render.

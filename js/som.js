@@ -25,8 +25,8 @@
     glock: { d: 0.34, ck: 0.75, T: 0.0011, bl: 1.1, bd: [0.8, 0.042, 9000, 900], bk: [0.8, 1250, 0.016], th: [0.55, 260, 110, 0.032], me: [[0.045, 3100, 0.1], [0.07, 2200, 0.08]], dr: 2.4, tl: 0.42, tr: 1.25, v: 0.8, R: 22 },
     pesada: { d: 0.42, ck: 0.4, T: 0.0019, bl: 1.3, bd: [0.95, 0.06, 5600, 560], bk: [0.8, 720, 0.024], th: [1, 190, 72, 0.055], me: [[0.055, 2500, 0.11], [0.085, 1800, 0.09]], dr: 2.7, tl: 0.5, tr: 1.05, v: 0.9, R: 26 },
     taurus: { d: 0.55, ck: 1, T: 0.0016, bl: 1.5, bd: [1, 0.075, 8200, 480], bk: [0.9, 900, 0.028], th: [1, 215, 64, 0.07], me: [], dr: 3.1, tl: 0.62, tr: 1, v: 0.98, R: 32 },
-    uzi: { d: 0.2, ck: 0.55, T: 0.0009, bl: 0.9, bd: [0.7, 0.026, 10500, 1500], bk: [0.8, 1550, 0.011], th: [0.55, 300, 150, 0.022], me: [[0.026, 3700, 0.2], [0.043, 2700, 0.16]], dr: 2.2, tl: 0.26, tr: 1.45, v: 0.68, R: 18 },
-    smg: { d: 0.26, ck: 0.42, T: 0.0015, bl: 0.9, bd: [0.75, 0.036, 5200, 800], bk: [1.3, 640, 0.02], th: [0.55, 210, 125, 0.03], me: [[0.032, 2900, 0.14], [0.052, 2000, 0.1]], dr: 2.4, tl: 0.32, tr: 1.3, v: 0.74, R: 21 },
+    uzi: { d: 0.2, ck: 0.55, T: 0.0009, bl: 0.9, bd: [0.7, 0.026, 10500, 1500], bk: [0.8, 1550, 0.011], th: [0.55, 300, 150, 0.022], me: [[0.026, 3700, 0.2], [0.043, 2700, 0.16]], dr: 2.2, tl: 0.26, tr: 1.45, v: 1.0, R: 18 },
+    smg: { d: 0.26, ck: 0.42, T: 0.0015, bl: 0.9, bd: [0.75, 0.036, 5200, 800], bk: [1.3, 640, 0.02], th: [0.55, 210, 125, 0.03], me: [[0.032, 2900, 0.14], [0.052, 2000, 0.1]], dr: 2.4, tl: 0.32, tr: 1.3, v: 1.0, R: 21 },
     boito: { d: 0.85, ck: 0.35, T: 0.0036, bl: 1.6, bd: [1.25, 0.13, 4600, 260], bk: [0.7, 430, 0.05], th: [1.3, 135, 42, 0.12], me: [], dr: 3.6, tl: 0.85, tr: 0.78, v: 1.12, R: 38 },
     auto12: { d: 0.55, ck: 0.42, T: 0.0029, bl: 1.5, bd: [1.1, 0.085, 5400, 360], bk: [0.75, 540, 0.035], th: [1.15, 155, 52, 0.08], me: [[0.07, 1700, 0.15], [0.12, 1250, 0.13]], dr: 3.3, tl: 0.6, tr: 0.88, v: 1.02, R: 34 },
     ak47: { d: 0.5, ck: 1.25, T: 0.002, bl: 1.4, bd: [1, 0.062, 8800, 520], bk: [0.95, 680, 0.026], th: [1.05, 180, 62, 0.055], me: [[0.05, 1900, 0.15], [0.078, 1350, 0.13]], dr: 3.2, tl: 0.55, tr: 0.98, v: 0.97, R: 42 },
@@ -169,8 +169,8 @@
   // sp = [gain, pan, delay, distance] of the listener
   function gun(id, sp, mine, vol = 1) {
     if (!G.AC) return; const p = GUN[id] || GUN.lanca, d = mine ? 0 : sp[3], k = 1 / (1 + Math.pow(d / p.R, 1.25)), t0 = now() + (mine ? 0 : Math.min(1.6, d / 340)), pan = mine ? 0 : sp[1], rate = 0.965 + Math.random() * 0.07, pl = place(), T = PLACE[pl];
-    const lp = d < 12 ? 0 : cl(16000 * Math.exp(-d / 85), 420, 13000), v = p.v * k * vol * (mine ? 0.92 : 0.62);
-    voice(`g:${GUN[id] ? id : 'lanca'}:${(alt = 1 - alt)}`, v, rate, pan, t0, gunBus(), lp);
+    const rr = rate * (GR[id] || 1); const lp = d < 12 ? 0 : cl(16000 * Math.exp(-d / 85), 420, 13000), v = p.v * k * vol * (mine ? 0.92 : 0.62);
+    voice(`g:${GUN[id] ? id : 'lanca'}:${(alt = 1 - alt)}`, v * (GR[id] ? 1.15 : 1), rr, pan, t0, gunBus(), lp);
     if (mine && myTail) { try { myTail.g.gain.setTargetAtTime(0, t0, 0.05); myTail.s.stop(t0 + 0.3); } catch (e) {} myTail = null; }
     if (!mine && (live > 20 || v < 0.05)) return; const tv = voice('t:' + pl, v * p.tl * T.g * (1 + Math.min(1.2, d / 70)), p.tr * (0.97 + Math.random() * 0.06), pan * 0.5, t0 + 0.004, gunBus(), lp && lp * 0.8); if (mine) myTail = tv;
   }
@@ -180,12 +180,26 @@
   function hit(kind, sp, v = 1) {
     if (kind === 'rocket') { gun('lanca', sp, false, v * 1.4); return true; } const m = MAP[kind]; if (!m) return false; if (!G.AC) return true;
     const t = now(); if (last[kind] && t - last[kind] < 0.028 && t >= last[kind]) return true; last[kind] = t; // nine pellets on one wall are one sound
-    const d = sp[3], big = kind === 'boom', g = big ? 1 / (1 + Math.pow(d / 60, 1.2)) : sp[0]; voice('o:' + m[0], m[1] * v * g, 0.93 + Math.random() * 0.14, kind === 'whiz' ? Math.random() * 1.4 - 0.7 : sp[1], t + Math.min(1.6, sp[2]), big ? gunBus() : G.sfxOut, d > 15 ? cl(16000 * Math.exp(-d / (big ? 130 : 60)), 380, 13000) : 0);
+    const d = sp[3], big = kind === 'boom', g = big ? 1 / (1 + Math.pow(d / 60, 1.2)) : sp[0]; voice(big && bank['x:explode2'] && Math.random() < 0.5 ? 'x:explode2' : 'o:' + m[0], m[1] * v * g, 0.93 + Math.random() * 0.14, kind === 'whiz' ? Math.random() * 1.4 - 0.7 : sp[1], t + Math.min(1.6, sp[2]), big ? gunBus() : G.sfxOut, d > 15 ? cl(16000 * Math.exp(-d / (big ? 130 : 60)), 380, 13000) : 0);
     if (big) { const pl = place(); voice('t:' + pl, 0.8 * v * g * PLACE[pl].g * 1.3, 0.55, sp[1] * 0.5, t + Math.min(1.6, sp[2]) + 0.03, gunBus(), 5000 * Math.exp(-d / 200)); } return true;
   }
   // recordings (audio/*.ogg, see LICENCAS.txt): four car impacts and a tyre skid. Until they are decoded, the synthesised ones play
-  const REC = []; (function () { if (typeof fetch !== 'function' || typeof OfflineAudioContext === 'undefined') return; const le = (n, f) => fetch('audio/' + n + '.ogg').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(f).catch(() => {}); for (let i = 1; i < 5; i++) le('batida' + i, (b) => { bank['r:' + i] = b; REC.push('r:' + i); }); le('pneu', (b) => { bank['l:canta'] = b; Som29.pneu = true; const c = E.n && E.n.ca; if (c) try { const s = G.AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(c.s.alvo || c.g); s.start(); c.s.stop(); c.s = s; } catch (e) {} }); })();
+  const REC = []; (function () { if (typeof fetch !== 'function' || typeof OfflineAudioContext === 'undefined') return; const le = (n, f) => fetch('audio/' + n + '.ogg').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(f).catch(() => {}); for (let i = 1; i < 5; i++) le('batida' + i, (b) => { bank['r:' + i] = b; REC.push('r:' + i); }); le('pneu', (b) => { if (Som29.novo) return; bank['l:canta'] = b; Som29.pneu = true; const c = E.n && E.n.ca; if (c) try { const s = G.AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(c.s.alvo || c.g); s.start(); c.s.stop(); c.s = s; } catch (e) {} }); })();
   const Som29 = { pneu: false };
+  // recordings of 3.1 (audio/*.ogg). They take the place of the synthesised sound with the same key; a missing file keeps the old one.
+  // family of each gun: [recording, pitch]; of each engine: [recording, pitch] (the loops were made for the same RLO/RHI)
+  const TIRO = { glock: ['pistola', 1], pesada: ['magnum', 1.16], taurus: ['magnum', 1], uzi: ['sub', 1.08], smg: ['sub', 0.94], boito: ['doze', 0.95], auto12: ['doze', 1.08], ak47: ['fuzil', 1], carabina: ['fuzil', 1.13], parafal: ['fuzil', 0.88], sniper: ['sniper', 1.08], sniper2: ['sniper', 0.9], m60: ['metra', 1], canhao: ['canhao', 1] };
+  const MOTOR = { sedan: ['m4', 1], taxi: ['m4', 0.94], velho: ['m4', 0.9], SUV: ['m4', 0.85], hatch: ['m4', 1.12], super: ['s', 1], gt: ['s', 0.88], muscle: ['v8', 1], lowrider: ['v8', 0.82], jeep: ['v8', 0.92], pickup: ['di', 1.15], van: ['di', 1.22], onibus: ['di', 0.88], caminhao: ['di', 0.8], trator: ['di', 0.95], tanque: ['di', 0.68], motoS: ['mt', 1], moto: ['mt', 0.66] }, KP = {};
+  const REC31 = { ok: 0, falta: [] };
+  (function () { if (typeof fetch !== 'function' || typeof OfflineAudioContext === 'undefined') return;
+    const le = (n, f) => fetch('audio/' + n + '.ogg').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => new OfflineAudioContext(1, 1, 32000).decodeAudioData(b)).then((b) => { f(b); REC31.ok++; }).catch(() => REC31.falta.push(n));
+    const F = {}; for (const id in TIRO) (F[TIRO[id][0]] = F[TIRO[id][0]] || []).push(id); for (const f in F) for (let i = 0; i < 2; i++) { if (f === 'canhao' && i) continue; le('t_' + f + (i + 1), (b) => { for (const id of F[f]) { bank[`g:${id}:${i}`] = b; if (f === 'canhao') bank[`g:${id}:1`] = b; GR[id] = TIRO[id][1]; } }); }
+    const M = {}; for (const id in MOTOR) (M[MOTOR[id][0]] = M[MOTOR[id][0]] || []).push(id); for (const f in M) { const q = {}; const pronto = () => { if (!q.b || !q.a) return; for (const id of M[f]) { bank[`e:${id}:l`] = q.b; bank[`e:${id}:h`] = q.a; KP[id] = MOTOR[id][1]; if (E.ty === id) E.ty = ''; } }; le(f + 'b', (b) => { q.b = b; pronto(); }); le(f + 'a', (b) => { q.a = b; pronto(); }); }
+    le('pneu1', (b) => { bank['l:canta'] = b; Som29.pneu = Som29.novo = true; trocaPneu(b); }); le('x_explode1', (b) => { bank['o:explode'] = b; }); le('x_explode2', (b) => { bank['x:explode2'] = b; });
+    for (const n of ['porta_bate1', 'porta_bate2', 'porta_abre1', 'porta_abre2', 'porta_casa', 'corpo1', 'corpo2']) le(n, (b) => { bank['x:' + n] = b; }); })();
+  const GR = {}; function trocaPneu(b) { const c = E.n && E.n.ca; if (c) try { const s = G.AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(c.s.alvo || c.g); s.start(); c.s.stop(); c.s = s; } catch (e) {} }
+  // short recorded sounds; false = not loaded, the caller plays its old one
+  let ult = 0; function curto(n, v = 1) { const N = { bate: ['porta_bate1', 'porta_bate2'], abre: ['porta_abre1', 'porta_abre2'], casa: ['porta_casa'], corpo: ['corpo1', 'corpo2'] }[n]; if (!N || !G.AC) return false; ult = (ult + 1) % N.length; const k = 'x:' + N[ult]; if (!bank[k]) return false; voice(k, v, 0.95 + Math.random() * 0.1, 0, now(), G.sfxOut); return true; }
   // v 0..1: a knock at walking pace → a head-on crash. A light touch is one dull thump; a strong one folds metal and breaks glass
   let crT = -9, crV = 0, crK = ''; function crash(v = 1) {
     if (!G.AC) return; const t = now(); v = cl(v, 0.05, 1); if (t >= crT && t - crT < (v > crV * 1.5 ? 0.1 : 0.28)) return; crT = t; crV = v; const j = 0.94 + Math.random() * 0.12; voice('o:baque', (0.2 + 0.5 * v), j, 0, t, gunBus());
@@ -216,7 +230,7 @@
     if (E.pops > 0 && (E.popT -= dt) <= 0) { E.popT = 0.05 + Math.random() * 0.12; E.pops--; if (load < 0.2) pop(0.7); else E.pops = 0; }
     E.bst += ((e.tb ? L * cl((r - 0.25) * 2.2, 0, 1) : 0) - E.bst) * Math.min(1, dt * (L > 0.4 ? 2.6 : 6));
     const m = cl((r - RLO) / (RHI - RLO), 0, 1), lim = r > 0.985 ? (Math.sin(t * 95) > 0 ? 0.55 : 1) : 1;
-    A(n.s1.playbackRate, r / RLO, 0.02); A(n.s2.playbackRate, r / RHI, 0.02); A(n.g1.gain, Math.cos(m * Math.PI / 2)); A(n.g2.gain, Math.sin(m * Math.PI / 2));
+    const kp = KP[ty] || 1; A(n.s1.playbackRate, r / RLO * kp, 0.02); A(n.s2.playbackRate, r / RHI * kp, 0.02); A(n.g1.gain, Math.cos(m * Math.PI / 2)); A(n.g2.gain, Math.sin(m * Math.PI / 2));
     A(n.lp.frequency, 650 + r * e.hi * 0.5 + L * (0.35 + r) * e.hi); A(n.out.gain, e.v * (0.15 + 0.1 * r + 0.23 * L) * lim); A(n.ad.g.gain, L * r * 0.32); A(n.ad.fl.frequency, 420 + r * 1500); A(n.tb.s.playbackRate, 0.5 + E.bst * 1.6, 0.08); A(n.tb.g.gain, E.bst * E.bst * 0.055 * (e.tb || 0), 0.06);
   }
   const pop = (v) => voice('o:estouro', (0.3 + Math.random() * 0.35) * v * (0.6 + E.rpm * 0.6), 0.8 + Math.random() * 0.5, 0, now(), G.buses.engine);
@@ -226,7 +240,7 @@
   function tyres() {
     const n = E.n; if (!n) return; const v = G.Player && G.Player.vehicle, s = v && v.drv, sp = v ? Math.hypot(v.vx || 0, v.vz || 0) : 0; let a = 0, dirt = 0, wet = 0, f = 1, rl = 0;
     if (v && v.mode === 'player' && !v.aer && v.kind !== 'jet') { const air = v.air > 0.08; dirt = s ? s.surf[2] : 0; wet = G.WK ? G.WK.wet || 0 : 0;
-      if (s && !air) { const R = Math.max(s.hb * 0.9, s.spinW * 0.75, s.lock * 0.85, cl((s.slipR - 0.13) * 3.4, 0, 1)), F = Math.max(s.lock * 0.8, cl((s.slipF - 0.16) * 3.2, 0, 0.85)); a = Math.max(R, F) * cl(sp / 7, s.spinW ? 0.6 : 0, 1); f = 0.7 + Math.min(0.2, sp * 0.0045) + a * 0.1 + (F > R ? 0.07 : 0) + 0.03 * Math.sin(now() * 5.3) + 0.02 * Math.sin(now() * 11.7); } rl = air ? 0 : cl(sp / 45, 0, 1); }
+      if (s && !air) { const R = Math.max(s.hb * 0.9, s.spinW * 0.75, s.lock * 0.85, cl((s.slipR - 0.13) * 3.4, 0, 1)), F = Math.max(s.lock * 0.8, cl((s.slipF - 0.16) * 3.2, 0, 0.85)); a = Math.max(R, F) * cl(sp / 7, s.spinW ? 0.6 : 0, 1); f = (Som29.novo ? 0.86 : 0.7) + Math.min(0.16, sp * 0.004) + a * 0.08 + (F > R ? 0.07 : 0) + 0.03 * Math.sin(now() * 5.3) + 0.02 * Math.sin(now() * 11.7); } rl = air ? 0 : cl(sp / 45, 0, 1); }
     A(n.ca.g.gain, dirt ? 0 : cl((a - 0.12) * 1.15, 0, 1) ** 1.4 * 0.5 * (1 - wet * 0.75), a > Z.a ? 0.05 : 0.12); Z.a = a; A(n.ca.s.playbackRate, f, 0.06); A(n.so.g.gain, dirt ? cl(rl * 0.5 + a * 0.55, 0, 0.7) : rl * 0.07 + a * 0.2, 0.07); A(n.so.s.playbackRate, 0.6 + rl * 0.9, 0.1); A(n.mo.g.gain, wet * (rl * 0.22 + a * 0.3) * (dirt ? 0.3 : 1), 0.08);
     const w = v && v.kind !== 'jet' && !v.aer ? cl((sp - 14) / 55, 0, 1) : 0; A(n.vt.g.gain, w * w * 0.5 + w * 0.1, 0.15); A(n.vt.fl.frequency, 350 + sp * 16, 0.15);
   }
@@ -238,10 +252,10 @@
       for (const [, v] of C) { if (NPC.some((q) => q.v === v)) continue; let q = NPC.find((x) => !x.v && now() > x.free); if (!q) { if (NPC.length >= 4) continue; const g = G.AC.createGain(), p = G.AC.createStereoPanner(), l = G.AC.createBiquadFilter(); g.gain.value = 0; l.type = 'lowpass'; l.connect(g); g.connect(p); p.connect(G.buses.engine); q = { g, p, l, s: null, free: 0 }; NPC.push(q); }
         if (q.s) try { q.s.stop(); q.s.disconnect(); } catch (e) {} q.ty = typeOf(v); q.s = G.AC.createBufferSource(); q.s.buffer = get(`e:${q.ty}:l`); q.s.loop = true; q.s.connect(q.l); q.s.start(0, Math.random() * 0.5); q.v = v; q.pd = 0; } }
     const e = G.camera.matrixWorld.elements; for (const q of NPC) { const v = q.v; if (!v) continue; const dx = v.x - c.x, dz = v.z - c.z, d = Math.hypot(dx, dz) || 1, sp = Math.abs(v.vf || 0), b = boxed(q.ty, sp, 0.4) || boxed('pickup', sp, 0.4), rv = ((v.vx || 0) * dx + (v.vz || 0) * dz) / d; q.pd = d;
-      A(q.s.playbackRate, b[0] * 0.75 / RLO * (340 / (340 + cl(rv, -60, 60))), 0.1); A(q.l.frequency, cl((900 + b[0] * 2600) * Math.exp(-d / 40), 200, 6000), 0.1); A(q.g.gain, ENG[q.ty].v * (sp > 0.4 ? 0.34 : 0.17) / (1 + Math.pow(d / 9, 1.5)), 0.12); A(q.p.pan, cl((dx * e[0] + dz * e[2]) / d, -1, 1) * Math.min(1, d / 6) * 0.8, 0.1); }
+      A(q.s.playbackRate, b[0] * 0.75 / RLO * (KP[q.ty] || 1) * (340 / (340 + cl(rv, -60, 60))), 0.1); A(q.l.frequency, cl((900 + b[0] * 2600) * Math.exp(-d / 40) * (G.Som.cabine ? 0.38 : 1), 160, 6000), 0.1); A(q.g.gain, ENG[q.ty].v * (sp > 0.4 ? 0.34 : 0.17) / (1 + Math.pow(d / 9, 1.5)), 0.12); A(q.p.pan, cl((dx * e[0] + dz * e[2]) / d, -1, 1) * Math.min(1, d / 6) * 0.8, 0.1); }
   }
   function update(dt) { if (!G.AC || G.AC.state !== 'running') return; if ((Z.t -= dt) > 0) return; Z.t = 0.05; tyres(); traffic(0.05); }
 
-  G.Som = { REC, Som29, gun, hit, crash, engine, update, place, bank, get, ENG, GUN, PLACE, ONE, JOBS, RLO, RHI, SR, renderGun, renderTail, renderOne, renderEngine, renderLoop, typeOf, E, NPC, live: () => live, ms: 0 };
+  G.Som = { REC, REC31, TIRO, MOTOR, KP, GR, curto, Som29, gun, hit, crash, engine, update, place, bank, get, ENG, GUN, PLACE, ONE, JOBS, RLO, RHI, SR, renderGun, renderTail, renderOne, renderEngine, renderLoop, typeOf, E, NPC, live: () => live, ms: 0 };
   G.register({ name: 'som', label: 'Afinando motores e armas…', async init(pr) { const t = performance.now(); let t1 = t; for (let i = 0; i < JOBS.length; i++) { try { get(JOBS[i]); } catch (e) { console.error('som', JOBS[i], e); } if (performance.now() - t1 > 40) { pr && pr(i / JOBS.length); await new Promise((r) => setTimeout(r, 0)); t1 = performance.now(); } } G.Som.ms = performance.now() - t; }, update });
 })();

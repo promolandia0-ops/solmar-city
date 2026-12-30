@@ -431,7 +431,7 @@
       } else if (s.ph === 'open') {
         const t = s.t;
         pose.reach = seg(t, 0, 0.16) * (1 - seg(t, 0.4, 0.6)) * 0.85; pose.duck = pose.reach * 0.2;
-        if (t >= 0.16 && t - dt < 0.16) G.sfx.play('door', 0.9);
+        if (t >= 0.16 && t - dt < 0.16) G.sfx.play('abre', 0.8);
         RIG.ang = OPEN * seg(t, 0.14, 0.58);
         if (t > 0.3) goTo(HX + 0.66, -0.75, Math.min(1, dt * 6));
         faceL(Math.atan2(-1, 0.25), Math.min(1, dt * 8));
@@ -500,7 +500,7 @@
         if (s.t > 0.8) next('open');
       } else if (s.ph === 'open') {
         const t = s.t; seatP(); pose.sit = 1; pose.wheel = 1 - seg(t, 0, 0.15); pose.armOut = seg(t, 0, 0.18) * (1 - seg(t, 0.35, 0.5));
-        if (t >= 0.1 && t - dt < 0.1) G.sfx.play('door', 0.9);
+        if (t >= 0.1 && t - dt < 0.1) G.sfx.play('abre', 0.8);
         RIG.ang = OPEN * seg(t, 0.1, 0.5);
         if (t > 0.5) next('out');
       } else if (s.ph === 'out') {
@@ -548,13 +548,13 @@
         const u = clamp(s.t / 0.55, 0, 1), [ix, iz] = L2W(v, TY.door[0] * 0.55, TY.door[1]);
         p.h = angLerp(p.h, v.h - Math.sign(TY.door[0]) * Math.PI / 2, Math.min(1, dt * 12));
         p.x = lerp(dx0, ix, u); p.z = lerp(dz0, iz, u); p.y = G.ground(dx0, dz0) + (TY.up || 0.8) * ease(u); loco = 1.2;
-        if (s.t >= 0.12 && s.t - dt < 0.12) G.sfx.play('door', 0.8);
+        if (s.t >= 0.12 && s.t - dt < 0.12) G.sfx.play('abre', 0.8);
         if (s.t > 0.6) { finish(); return; }
       }
     } else if (s.type === 'cabout') {
       const u = clamp(s.t / 0.5, 0, 1), TY = typeOf(v), [x0, z0] = L2W(v, TY.door[0], TY.door[1]), [x1, z1] = L2W(v, TY.door[0] + Math.sign(TY.door[0]) * 0.9, TY.door[1]);
       p.x = lerp(x0, x1, u); p.z = lerp(z0, z1, u); p.y = lerp(v.y + (TY.up || 0.8), G.ground(x1, z1), ease(u)); loco = u < 0.9 ? 1.2 : -1;
-      if (s.t >= 0.05 && s.t - dt < 0.05) G.sfx.play('door', 0.8);
+      if (s.t >= 0.05 && s.t - dt < 0.05) G.sfx.play('abre', 0.8);
       if (s.t > 0.55) { finish(); return; }
     }
     if (sd < 0 && pose.armOut) { pose.armOutR = pose.armOut; pose.armOut = 0; }
@@ -672,7 +672,7 @@
       const prev = G.onAct;
       G.onAct = () => (prev && prev()) || onAct();
       for (let i = 0; i < 2; i++) makeDriver(i ? 'woman' : 'man'); // [Veículos] extra drivers for thrown motoboys / bus drivers
-      G.carjack = { seq: () => S, api: { L2W, W2L, applyPose, hipH, useCar, place, seatY, carona, solta, porta: (a) => { RIG.a2 = a; }, OPEN, seat: () => SEAT, HX: () => HX, sd: () => RIG.sd, tipo: (v) => typeOf(v).style, bloqueada: doorBlocked }, busy: () => !!S, proxy, abort, drivers, rigV: () => RIG.v,
+      G.carjack = { seq: () => S, api: { L2W, W2L, applyPose, hipH, useCar, place, seatY, carona, solta, porta: (a) => { RIG.a2 = a; }, OPEN, seat: () => SEAT, HX: () => HX, sd: () => RIG.sd, tipo: (v) => typeOf(v).style, bloqueada: doorBlocked }, busy: () => !!S, sairJa: () => { const v = G.Player.vehicle; if (v && !S) startExit(v); }, proxy, abort, drivers, rigV: () => RIG.v,
         // [Veículos] spawn a skinned civilian thrown on the ground (crashed motoboy, carjacked bus driver…)
         throwDriver(x, y, z, vx, vz, v, lie) { const d = getDriver(); d.v = v || null; d.x = x; d.y = y; d.z = z; d.h = 0; d.st = 'fall'; d.t = 0; d.c.root.visible = true; d.pose = null; G.People.startFall(d, vx, vz); d.fall.lie = lie || 1.6 + Math.random(); return d; } };
       ok = true;

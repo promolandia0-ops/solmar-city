@@ -44,4 +44,7 @@ Cena do capítulo 1 (versão 3.0): video/cap1.mp4
 - Imagem: feita para o Solmar City (praia e rua filmadas no próprio jogo, conversa montada no Blender).
 - Movimentos do corpo: Universal Animation Library 1 e 2, Quaternius (CC0).
 - Vozes, música e sons de cena: gerados no ElevenLabs, na conta do dono do projeto (plano pago Creator).
+  Também de lá (versão 3.1): tiros, motores, pneus, portas, queda e explosão (audio/*.ogg) e as falas da missão "O Malote" (audio/voz).
+- Expressões de rosto (models/rostos.js): formas do "Reom" (Hope, CharMorph, CC-BY) para Ravi e Theo;
+  Microsoft Rocketbox (MIT) para Dênis e Valter.
 - Letras: Barlow Condensed e Anton (SIL Open Font License 1.1).

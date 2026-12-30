@@ -64,3 +64,11 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 - Não remova `video/abertura.mp4`, `video/cap1.mp4`, a pasta `audio/`, `Filme.java` nem a permissão de `video/` em `LocalGameClient.java`: sem isso a abertura some.
 - Modo história: entregue primeiro o texto. Para cada missão: onde começa, quem aparece, falas em ordem, objetivos, como falha, recompensa, nível mínimo e o ângulo da câmera em palavras.
 - Nada de nomes, marcas, músicas ou arquivos de outros jogos.
+
+## Versão 3.1 — Missão 1, "O Malote"
+
+- Missão jogável do capítulo 1 (`js/malote.js`): casa → Posto Leste → Cassino Dourado, com conversa no carro ao longo do caminho, ponto de volta no posto, recompensa de $600 e 80 XP uma única vez.
+- Duas cenas ao vivo, dentro do jogo (`js/ato.js`): rosto que fala, olhar, gestos, mãos que alcançam, porta-malas que abre, malote com lacre, envelopes. Dois toques pulam a cena.
+- Rostos: `models/rostos.js` (11 formas por personagem). Falas e legendas: `js/falas1.js` e `audio/voz/`.
+- GPS refeito (`js/gps.js`): segue as ruas, recalcula ao errar, mostra a próxima curva.
+- Sons novos de armas, carros, pneus, portas, queda e explosão (`js/som.js`).

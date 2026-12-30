@@ -1,7 +1,7 @@
 // ============================================================================
 // SOLMAR CITY — historia.js
 // Story mode. Chapter 1, "A primeira oportunidade": the filmed scene (video/cap1.mp4), then
-//   1. get into Ravi's car with Theo   2. drive to the gas station where Dênis waits.
+//   1. get into Ravi's car with Theo   2. mission "O Malote" (malote.js).
 // Also: Ravi's own car (always in the garage of the house), the companion that follows on foot and
 // rides in the passenger seat through his own door (carjack.js: api.carona), objective line, retry.
 // API: G.Historia = { comeca(cap), estado(), carro, theo, cena(file) }
@@ -27,7 +27,7 @@
   // ================================================================ the front door: teal leaf that opens outwards when somebody comes near (same door as in the film)
   let porta = null; const montaPorta = () => { const h = casa(), K = h.K, F0 = G.Places.F0, a = K.P(-3.515, 5), b = K.P(-2.5, 5), d = K.P(-3.515, 4), g = new T.Group(), M = (c, r, m) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); const f = new T.Mesh(new T.BoxGeometry(1.03, 2.125, 0.04).translate(0.515, 1.0625, 0), M('#2f7f83', 0.5, 0)), inox = M('#b8b2a8', 0.3, 0.8); f.castShadow = f.receiveShadow = true; g.add(f); for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(0.13, 0.022, 0.022).translate(0.9, 1.055, s * 0.055), inox); g.add(m); }
     g.position.set(a[0], K.Y + F0, a[1]); const h0 = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); g.rotation.y = h0; const dx = d[0] - a[0], dz = d[1] - a[1], s = Math.sign(Math.cos(h0 + 0.5) * dx - Math.sin(h0 + 0.5) * dz) || 1; G.scene.add(g); porta = { g, h0, s, k: 0, x: K.P(-3, 5)[0], z: K.P(-3, 5)[1] }; };
-  const movePorta = (dt) => { if (!porta) return; const P = P_(), Te = H.theo, q = porta, perto = (o) => Math.hypot(o.x - q.x, o.z - q.z) < 2.3 && Math.abs(o.y - q.g.position.y) < 2.5, ab = (!P.vehicle && perto(P)) || (Te && Te.st !== 'some' && Te.st !== 'sentado' && perto(Te)) ? 1 : 0; if (Math.hypot(P.x - q.x, P.z - q.z) > 140) { q.g.visible = false; return; } q.g.visible = true; if (ab !== q.ab) { if (q.ab !== undefined) G.sfx.play('door', ab ? 0.7 : 0.55); q.ab = ab; } q.k += cl(ab - q.k, -dt * 1.8, dt * 3); const e = q.k * q.k * (3 - 2 * q.k); q.g.rotation.y = q.h0 + q.s * e * 1.75; };
+  const movePorta = (dt) => { if (!porta) return; const P = P_(), Te = H.theo, q = porta, perto = (o) => Math.hypot(o.x - q.x, o.z - q.z) < 2.3 && Math.abs(o.y - q.g.position.y) < 2.5, ab = (!P.vehicle && perto(P)) || (Te && Te.st !== 'some' && Te.st !== 'sentado' && perto(Te)) ? 1 : 0; if (Math.hypot(P.x - q.x, P.z - q.z) > 140) { q.g.visible = false; return; } q.g.visible = true; if (ab !== q.ab) { if (q.ab !== undefined) G.sfx.play('casa', ab ? 0.7 : 0.5); q.ab = ab; } q.k += cl(ab - q.k, -dt * 1.8, dt * 3); const e = q.k * q.k * (3 - 2 * q.k); q.g.rotation.y = q.h0 + q.s * e * 1.75; };
 
   // ================================================================ the companion: walks with the player, rides beside him
   class Parceiro {
@@ -60,7 +60,7 @@
         if (!ult || d > 0.7) { const o = { x: this.x, z: this.z }; if (G.Veh.pushOut) G.Veh.pushOut(o, 0.3); this.x = o.x; this.z = o.z; } this.y += (chao(this.x, this.z) - this.y) * Math.min(1, dt * 12);
         if (d < (ult ? 0.1 : 0.55) || (this.t > 6 && ult)) { this.wp.shift(); if (!this.wp.length) muda('vira'); } if (this.t > 11) { [this.x, this.z] = at(HX + 0.6, -0.55); muda('vira'); }
       } else if (this.st === 'vira') { this.h = ang(this.h, v.h - Math.atan2(-1, 0.4), Math.min(1, dt * 11)); if (this.t > 0.3) { if (A.carona(v)) { this.porta = 1; muda('abre'); } else if (this.t > 4) { muda('sentado'); c.root.visible = false; senta(); return; } } }
-      else if (this.st === 'abre') { const t = this.t; pose = { reach: seg(t, 0, 0.16) * (1 - seg(t, 0.4, 0.6)) * 0.85 }; if (t >= 0.16 && t - dt < 0.16) G.sfx.play('door', 0.8); A.porta(A.OPEN * seg(t, 0.14, 0.58)); if (t > 0.3) { const [x, z] = at(HX + 0.68, -0.72), k = Math.min(1, dt * 6); this.x = lerp(this.x, x, k); this.z = lerp(this.z, z, k); } if (t > 0.62) muda('entra'); }
+      else if (this.st === 'abre') { const t = this.t; pose = { reach: seg(t, 0, 0.16) * (1 - seg(t, 0.4, 0.6)) * 0.85 }; if (t >= 0.16 && t - dt < 0.16) G.sfx.play('abre', 0.8); A.porta(A.OPEN * seg(t, 0.14, 0.58)); if (t > 0.3) { const [x, z] = at(HX + 0.68, -0.72), k = Math.min(1, dt * 6); this.x = lerp(this.x, x, k); this.z = lerp(this.z, z, k); } if (t > 0.62) muda('entra'); }
       else if (this.st === 'entra') { const t = this.t, f = this.de; A.porta(A.OPEN); pose = {}; if (t < 0.45) { const u = seg(t, 0, 0.45), [x, z] = at(HX + 0.3, -0.24); this.x = lerp(f[0], x, u); this.z = lerp(f[2], z, u); this.y = chao(this.x, this.z); this.h = ang(f[3], v.h - 0.15, u); pose.duck = 0.45 * u; pose.sit = 0.3 * u; loco = t < 0.3 ? 1.2 : 0; } else { const u = seg(t, 0.45, 1.05), [x0, z0] = at(HX + 0.3, -0.24), [x, z] = at(S.x, S.z); this.x = lerp(x0, x, u); this.z = lerp(z0, z, u); this.y = lerp(chao(x0, z0), A.seatY(v) - A.hipH(c), seg(t, 0.45, 0.9)); this.h = ang(v.h - 0.15, v.h, u); pose.duck = 0.45 * (1 - u) - 0.1 * u; pose.sit = lerp(0.3, 1, seg(t, 0.45, 0.85)); } if (t > 1.05) muda('fecha'); }
       else if (this.st === 'fecha') { const t = this.t, k = cl((t - 0.12) / 0.3, 0, 1); senta(); pose = { sit: 1, duck: -0.1, armOutR: seg(t, 0, 0.18) * (1 - seg(t, 0.22, 0.5)) }; A.porta(A.OPEN * (1 - k * k)); if (k >= 1 && !this.bate) { this.bate = 1; G.sfx.play('door', 1.05); } if (t > 0.55) { this.bate = 0; muda('sentado'); this.porta = 0; A.solta(); c.root.visible = false; return; } }
       else if (this.st === 'sentado') { senta(); c.root.visible = false; if (P.vehicle !== v && !(seq && seq.v === v && seq.type === 'enter') && parado) { if (!(seq && seq.v === v && seq.sd < 0)) muda('sai'); } return; }
@@ -89,16 +89,12 @@
   let farol = null; const luz = (x, z) => { if (!farol) { const c = G.cv(4, 64), g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, 'rgba(255,210,122,0)'); q.addColorStop(1, 'rgba(255,200,96,.42)'); g.fillStyle = q; g.fillRect(0, 0, 4, 64); farol = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); farol.userData.nosol = 1; farol.renderOrder = 5; G.scene.add(farol); G.noReflect && G.noReflect.push(farol); } if (x == null) { farol.visible = false; return; } farol.visible = true; farol.position.set(x, G.ground(x, z) - 0.05, z); };
 
   // ================================================================ chapter 1
-  let est = null, ocupado = false, cam = null, avisoT = 0, pt = null, espT = 0; H.estado = () => est;
-  const posto = () => { // the pumps closest to the beach road, on the way from the house
-    const L = (G.Gas && G.Gas.bombas) || [], h = casa(); let b = null, bd = 1e9; for (const q of L) { const d = Math.abs(Math.hypot(q.x - h.x, q.z - h.z) - 900); if (d < bd) { bd = d; b = q; } } if (!b) return null; const G2 = L.filter((q) => Math.hypot(q.x - b.x, q.z - b.z) < 40); let x = 0, z = 0; for (const q of G2) { x += q.x; z += q.z; } return { x: x / G2.length, z: z / G2.length, b, G2 }; };
-  async function denis(p) { // waits standing by the pumps
-    if (H.denis) return; const k = 'm08'; try { await G.Bodies.load(k).p; const c = G.People.makeChar('man', 0, { body: k }); H.denis = { c, x: 0, z: 0, h: 0 }; } catch (e) { console.warn('[denis]', e); return; } const b = p.b, a = Math.atan2(b.nx || 1, b.nz || 0), o = { x: b.x + Math.cos(a) * 2.6, z: b.z - Math.sin(a) * 2.6 }; G.pushOut(o, 0.5, G.ground(o.x, o.z) + 0.4); H.denis.x = o.x; H.denis.z = o.z;
-  }
-  const poeRavi = (u, v, virado) => { const P = P_(), K = casa().K, a = K.P(u, v), b = K.P(u, v - 1); if (P.vehicle) { const q = P.vehicle; if (G.carjack.busy()) G.carjack.abort(); else { if (!q.fake) try { G.Veh.exit(q); } catch (e) {} P.exitVehicle({ x: a[0], z: a[1], h: 0 }); } } P.fall = null; P.climb = null; P.swim = false; P.sentado = null; P.x = a[0]; P.z = a[1]; if (G.Sol && G.Sol.foco) G.Sol.foco(P.x, P.z, true); P.y = G.standY(P.x, P.z, G.ground(P.x, P.z) + 0.8); P.vx = P.vy = P.vz = 0; P.ground = true; P.h = Math.atan2(b[0] - a[0], b[1] - a[1]) + (virado || 0); P._px = undefined; G.focus.set(P.x, P.y, P.z); G.cam.yaw = P.h; G.cam.init = 0; };
+  let est = null, ocupado = false, cam = null, avisoT = 0, espT = 0; H.estado = () => est;
+  const poeP = (x, z, h) => { const P = P_(); if (P.vehicle) { const q = P.vehicle; if (G.carjack.busy()) G.carjack.abort(); else { if (!q.fake) try { G.Veh.exit(q); } catch (e) {} P.exitVehicle({ x, z, h: 0 }); } } P.fall = null; P.climb = null; P.swim = false; P.sentado = null; P.x = x; P.z = z; if (G.Sol && G.Sol.foco) G.Sol.foco(P.x, P.z, true); P.y = G.standY(P.x, P.z, G.ground(P.x, P.z) + 0.8); P.vx = P.vy = P.vz = 0; P.ground = true; P.h = h; P._px = undefined; G.focus.set(P.x, P.y, P.z); G.cam.yaw = P.h; G.cam.init = 0; };
+  const poeRavi = (u, v, virado) => { const K = casa().K, a = K.P(u, v), b = K.P(u, v - 1); poeP(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1]) + (virado || 0)); };
   async function prepara() {
     const P = P_(); if (G.setHour) G.setHour(7 + 10 / 60); if (G.Weather) G.Weather.set(0, true); if (G.clearWanted) G.clearWanted(); if (G.Combat && G.Combat.select) try { G.Combat.select('punho'); } catch (e) {} if (G.Health && G.Health.heal) G.Health.heal(100);
-    if (G.Bodies.hero !== 'moreno') await G.setHero('moreno'); poeRavi(-3, 2.2); if (!H.theo) H.theo = await elenco('branco', 'Theo'); H.solto = false; carroRavi(true); pt = posto(); for (let i = 0; i < 40 && G.World && G.World.prefetch && !G.World.prefetch(P.x, P.z); i++) await espera(60);
+    if (G.Bodies.hero !== 'moreno') await G.setHero('moreno'); poeRavi(-3, 2.2); if (!H.theo) H.theo = await elenco('branco', 'Theo'); H.solto = false; carroRavi(true); if (H.M) H.M.limpa(); for (let i = 0; i < 40 && G.World && G.World.prefetch && !G.World.prefetch(P.x, P.z); i++) await espera(60);
   }
   H.comeca = async (semFilme) => {
     if (ocupado || est) return false; if (G.Intro && G.Intro.busy && G.Intro.busy()) return false; ocupado = true; const f = $('fade'), P = P_(); let viu = true;
@@ -106,36 +102,33 @@
       f.style.opacity = 1; document.body.classList.add('cena'); await espera(420); G.paused = false; await prepara(); G.paused = true;
       if (!semFilme) { if (window.MUS && MUS.fade) try { MUS.fade(0.3); } catch (e) {} const AC = G.AC; if (AC && AC.suspend) AC.suspend().catch(() => {}); viu = await H.cena('cap1.mp4'); if (AC && AC.resume) AC.resume().catch(() => {}); }
       // the brothers have just come out: Ravi in front, Theo one step behind
-      G.paused = false; poeRavi(-3, -1.5); const K = casa().K, a = K.P(-3.7, 0.1); H.theo.poe(a[0], a[1], P.h); est = 'carro'; avisoT = 0; espT = 0; cam = { t: 0, a: K.P(-5.8, -5.6), b: K.P(-2.6, 4.4) }; const carro = H.carro; if (carro && G.GPS) G.GPS.clear && G.GPS.clear(); denis(pt); await espera(60);
+      G.paused = false; poeRavi(-3, -1.5); const K = casa().K, a = K.P(-3.7, 0.1); H.theo.poe(a[0], a[1], P.h); est = 'carro'; avisoT = 0; espT = 0; cam = { t: 0, a: K.P(-5.8, -5.6), b: K.P(-2.6, 4.4) }; const carro = H.carro; if (carro && G.GPS) G.GPS.clear && G.GPS.clear(); if (H.M) H.M.comeca(); await espera(60);
     } catch (e) { console.error('[historia]', e); est = null; if (H.theo) H.theo.some(); G.paused = false; G.toast('Não deu pra começar a missão. Tenta de novo.', 3); }
     document.body.classList.remove('cena'); f.style.opacity = 0; ocupado = false; return viu;
   };
-  function acaba(tx) { est = null; obj(''); luz(null); if (G.GPS && G.GPS.clear) G.GPS.clear(); if (tx) cartao('NÃO DEU', tx, [['TENTAR DE NOVO', () => { H.theo && H.theo.some(); H.comeca(true); }], ['SAIR DA MISSÃO', () => { H.theo && H.theo.some(); }, 1]]); }
-  function cumpriu() { est = null; H.solto = true; obj(''); luz(null); sv.feito.c1 = Date.now(); grava(); if (G.GPS && G.GPS.clear) G.GPS.clear(); G.sfx.play('coin'); if (G.saveGame) G.saveGame(); cartao('DÊNIS ESTÁ ESPERANDO', 'Vocês chegaram ao posto. O capítulo 1 continua na próxima missão.', [['CONTINUAR JOGANDO', null]]); }
+  function acaba(tx) { const meio = H.M && H.M.fase === 2; est = null; obj(''); luz(null); if (H.M) H.M.para(); if (G.GPS && G.GPS.clear) G.GPS.clear(); if (tx) cartao('NÃO DEU', tx, [['TENTAR DE NOVO', () => { H.theo && H.theo.some(); if (meio) H.M.refaz(); else H.comeca(true); }], ['SAIR DA MISSÃO', () => { H.theo && H.theo.some(); if (H.M) H.M.limpa(); }, 1]]); }
 
+  // what the mission (malote.js) borrows from here
+  H._ = { obj, luz, cartao, seg, lerp, ang, espera, casa, elenco, sv, grava, get farol() { return farol; }, get est() { return est; }, set est(v) { est = v; }, set ocupado(v) { ocupado = v; }, acaba: (t) => acaba(t), poeP: (x, z, h) => poeP(x, z, h) };
   // from the front of the house down to the usual place behind Ravi
   const over = (dt) => { if (!cam) return false; cam.t += dt; const P = P_(), k = seg(cam.t, 0.5, 2.6), c = G.camera; if (cam.t > 2.6 || P.vehicle) { cam = null; if (G.camOverride === over) G.camOverride = null; G.cam.init = 0; return false; } const y = G.ground(cam.a[0], cam.a[1]) + 1.7, D = 4.3, tx = P.x - Math.sin(G.cam.yaw) * D, tz = P.z - Math.cos(G.cam.yaw) * D; c.position.set(lerp(cam.a[0], tx, k), lerp(y, P.y + 2.2, k), lerp(cam.a[1], tz, k)); c.lookAt(P.x, P.y + lerp(1.25, 1.55, k), P.z); if (Math.abs(c.fov - 58) > 0.1) { c.fov = 58; c.updateProjectionMatrix(); } return true; };
 
   G.register({ name: 'historia', label: 'Contando a história…',
     init() {
       if (!casa() || !casa().K || !G.Veh) return; try { carroRavi(true); montaPorta(); } catch (e) { console.error('[carro do Ravi]', e); }
-      const a = casa().K.P(-3, 0.4); G.Places.spots.unshift({ x: a[0], z: a[1], r: 1.5, label: 'COMEÇAR: CAPÍTULO 1', on: () => !est && !ocupado, act: () => H.comeca(), icon: ['#ffd27a', '★', a[0], a[1]], name: 'História' });
+      const a = casa().K.P(-3, 0.4); G.Places.spots.unshift({ x: a[0], z: a[1], r: 1.5, get label() { return sv.feito.m1 ? 'JOGAR DE NOVO: O MALOTE' : 'COMEÇAR: CAPÍTULO 1'; }, on: () => !est && !ocupado, act: () => H.comeca(), icon: ['#ffd27a', '★', a[0], a[1]], name: 'História' });
       const play = $('play'); if (play && !$('hist')) { const b = document.createElement('button'); b.id = 'hist'; b.className = play.className; b.textContent = 'HISTÓRIA'; b.disabled = play.disabled; play.insertAdjacentElement('afterend', b); const ob2 = new MutationObserver(() => (b.disabled = play.disabled)); ob2.observe(play, { attributes: true }); b.addEventListener('click', () => { if (b.disabled) return; b.disabled = true; $('fade').style.opacity = 1; play.click(); let n = 0; const w = setInterval(() => { if (document.body.classList.contains('playing')) { clearInterval(w); H.comeca(); } else if (++n > 200) { clearInterval(w); $('fade').style.opacity = 0; } }, 50); }); }
     },
     update(dt) {
       if (!G.carjack || !G.carjack.api) return; const P = P_(), Te = H.theo; if (cam && !G.camOverride) G.camOverride = over; if (Te) Te.passo(dt); movePorta(dt);
-      const D = H.denis; if (D) { const p = P.vehicle || P, d = Math.hypot(p.x - D.x, p.z - D.z); if (d < 90) { D.y = G.standY(D.x, D.z, G.ground(D.x, D.z) + 0.6); D.h = ang(D.h, Math.atan2(p.x - D.x, p.z - D.z), Math.min(1, dt * 2)); D.c.root.visible = true; D.c.root.position.set(D.x, D.y, D.z); D.c.root.rotation.set(0, D.h, 0); G.People.playPose(D.c, 'idle', dt * 2); D.c.mix.update(dt); } else D.c.root.visible = false; }
       if (!est) { if (H.solto && Te && Te.st !== 'some' && Math.hypot(P.x - Te.x, P.z - Te.z) > 70) Te.some(); return; }
-      const v = H.carro; if (G.Health && G.Health.dead) return acaba('O Ravi apagou no meio do caminho.'); if (!v || v.burnt || v.hidden) return acaba('O carro do Ravi já era. Sem carro, sem entrega.');
+      if (est === 'cena') return; const v = H.carro; if (G.Health && G.Health.dead) return acaba('O Ravi apagou no meio do caminho.'); if (!v || v.burnt || v.hidden) return acaba('O carro do Ravi já era. Sem carro, sem entrega.');
       const no = P.vehicle === v; if (farol && farol.visible) farol.material.opacity = 0.6 + 0.2 * Math.sin(G.clock * 3);
       if (Te.st === 'pe' || Te.st === 'vai') { const p = P.vehicle && !P.vehicle.cj ? P.vehicle : P, d = Math.hypot(p.x - Te.x, p.z - Te.z); if (d > 160) return acaba('Você deixou o Theo pra trás.'); if (d > 45 && (avisoT -= dt) < 0) { avisoT = 6; G.toast('O Theo ficou pra trás. Volte!', 3); } }
       if (est === 'carro') {
-        luz(v.x, v.z); farol.scale.set(2.6, 0.75, 2.6); if (P.vehicle && !no && !P.vehicle.cj) obj('Use o carro do Ravi, na garagem de casa'); else if (no && !Te.dentro) { obj('Espere o Theo entrar'); v.vx = v.vz = v.vf = 0; espT += dt; if (espT > 14) { Te.larga(); Te.v = v; Te.st = 'sentado'; } } else obj('Entre no carro com Theo (na garagem ao lado)');
-        if (no && Te.dentro) { est = 'posto'; luz(pt.x, pt.z); farol.scale.set(6.5, 1.5, 6.5); if (G.GPS) G.GPS.set(pt.x, pt.z, true); G.toast('Vá ao posto. O Dênis está esperando.', 3.2); }
-      } else if (est === 'posto') {
-        if (!no) { obj(P.vehicle && !P.vehicle.cj ? 'Volte para o carro do Ravi' : 'Volte para o carro com Theo'); return; } if (!Te.dentro) { obj('Espere o Theo entrar'); v.vx = v.vz = v.vf = 0; return; }
-        const d = Math.hypot(v.x - pt.x, v.z - pt.z); obj(d < 30 ? 'Pare ao lado das bombas' : 'Vá ao posto encontrar Dênis'); if (d < 13 && Math.abs(v.vf || 0) < 1.4) cumpriu();
-      }
+        luz(v.x, v.z); farol.scale.set(2.6, 0.75, 2.6); if (P.vehicle && !no && !P.vehicle.cj) obj(H.M && H.M.fase === 2 ? 'Use o carro do Ravi' : 'Use o carro do Ravi, na garagem de casa'); else if (no && !Te.dentro) { obj('Espere o Theo entrar'); v.vx = v.vz = v.vf = 0; espT += dt; if (espT > 14) { Te.larga(); Te.v = v; Te.st = 'sentado'; } } else obj(H.M && H.M.fase === 2 ? 'Entre no carro com Theo' : 'Entre no carro com Theo (na garagem ao lado)');
+        if (no && Te.dentro) { luz(null); espT = 0; H.M.parte(); }
+      } else H.M.passo(dt, no, v, Te);
     },
   });
 })();

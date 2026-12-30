@@ -223,7 +223,7 @@
     set(comp, -18, 12, 6, 0.006, 0.18); set(lim, -4, 3, 16, 0.002, 0.09); { const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); } clip.curve = c; }
     comp.connect(lim); lim.connect(clip); clip.connect(master);
     // volume groups used by the settings menu
-    const bus = (n) => { const g = AC.createGain(); g.connect(comp); return g; }, B = (G.buses = { master, fx: bus(), engine: bus(), amb: bus(), voice: bus() }); B.gun = AC.createGain(); B.gun.connect(lim);
+    const bus = (n) => { const g = AC.createGain(); g.connect(comp); return g; }, B = (G.buses = { master, comp, fx: bus(), engine: bus(), amb: bus(), voice: bus() }); B.gun = AC.createGain(); B.gun.connect(lim);
     G.AC = AC; G.sfxOut = B.fx; G.ambOut = B.amb; G.voiceOut = B.voice;
     G.applyVol = () => { const S = G.CFG || { vol: 1, vEng: 1, vFx: 1, vVoice: 1, vAmb: 1 }, t = AC.currentTime, s = (g, x) => g.gain.setTargetAtTime(x, t, 0.03); s(master, 0.9 * S.vol); s(B.fx, S.vFx); s(B.gun, S.vFx * 1.35); s(B.engine, S.vEng); s(B.amb, S.vAmb); s(B.voice, S.vVoice * 1.1); }; G.applyVol();
     const noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -250,10 +250,14 @@
       if (!AC) return;
       if (n === 'coin') { tone(988, 0, 0.12, 0.25 * v, 'square'); tone(1319, 0.08, 0.3, 0.22 * v, 'square'); }
       else if (n === 'crash') G.Som.crash(v);
+      else if (n === 'corpo') { if (!G.Som.curto('corpo', v)) burst(0.18, 300, 0.7 * v); }
+      else if (n === 'casa') { if (!G.Som.curto('casa', v)) burst(0.08, 500, 0.5 * v); }
+      else if (n === 'abre' && G.Som.curto('abre', v)) return;
+      else if (n === 'door' && G.Som.curto('bate', Math.min(1.1, v))) return;
       else if (n === 'thud') burst(0.18, 300, 0.7 * v);
       else if (n === 'splash') agua(v);
       else if (n === 'land') burst(0.25, 200, 0.8 * v);
-      else if (n === 'door') { burst(0.08, 500, 0.5 * v); tone(140, 0.02, 0.1, 0.3 * v, 'triangle'); }
+      else if (n === 'door' || n === 'abre') { burst(0.08, 500, 0.5 * v); tone(140, 0.02, 0.1, 0.3 * v, 'triangle'); }
       else if (n === 'step') burst(0.05, 900, 0.07 * v, 'bandpass');
       else if (n === 'nitro') burst(0.6, 3000, 0.4 * v, 'highpass');
       else if (n === 'stunt') { tone(523, 0, 0.15, 0.2, 'square'); tone(659, 0.12, 0.15, 0.2, 'square'); tone(784, 0.24, 0.35, 0.22, 'square'); }
