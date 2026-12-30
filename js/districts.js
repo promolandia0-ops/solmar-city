@@ -434,7 +434,7 @@
   DS.mesh = (parent, geos, mat, o = {}) => {
     if (!geos.length) return null; const g = G.merge(geos); if (!g) { console.error('districts: merge failed', geos.length); return null; }
     if (o.uvWorld) { const p = g.attributes.position, uv = g.attributes.uv, nn = g.attributes.normal; for (let i = 0; i < p.count; i++) { const ny = Math.abs(nn.getY(i)); uv.setXY(i, ny > 0.5 ? p.getX(i) / o.uvWorld : (p.getX(i) + p.getZ(i)) / o.uvWorld, ny > 0.5 ? p.getZ(i) / o.uvWorld : p.getY(i) / o.uvWorld); } }
-    if (!o.uvWorld && !mat.transparent) G.desempata(g, o.passo, o.passo && o.passo * 0.6);
+    if (!o.uvWorld && !mat.transparent) { const p0 = g.attributes.position.array.slice(); if (G.desempata(g, o.passo, o.passo && o.passo * 0.6) && o.junta) g.userData.p0 = p0; }
     g.computeBoundingSphere(); const sl = []; for (const q of geos) if (q.userData.sol) sl.push(...q.userData.sol);
     const m = new T.Mesh(g, mat); if (sl.length && !o.nosol) G.Sol.mesh(m, sl); m.castShadow = !!o.shadow; m.receiveShadow = o.receive !== false; parent.add(m); if (o.noReflect) G.noReflect.push(m); return m;
   };
@@ -551,16 +551,16 @@
     DS.mesh(P, d.street, mats.street, {});
     DS.mesh(P, d.walk, mats.walk, { uvWorld: 4 });
     DS.mesh(P, d.plain, mats.plain, { uvWorld: 16 });
-    DS.mesh(P, d.vc, mats.vc, { shadow: true });
-    DS.mesh(F, d.vcFar, mats.vc, { shadow: true });
-    DS.mesh(P, d.metal, mats.metal, { shadow: true });
-    DS.mesh(F, d.metalFar, mats.metal, { shadow: true });
-    DS.mesh(P, d.glass, mats.glass, {});
-    DS.mesh(P, d.neon, mats.neon, { noReflect: false });
-    DS.mesh(P, d.fence, mats.fence, { noReflect: true });
+    DS.mesh(P, d.vc, mats.vc, { shadow: true, junta: 1 });
+    DS.mesh(F, d.vcFar, mats.vc, { shadow: true, junta: 1 });
+    DS.mesh(P, d.metal, mats.metal, { shadow: true, junta: 1 });
+    DS.mesh(F, d.metalFar, mats.metal, { shadow: true, junta: 1 });
+    DS.mesh(P, d.glass, mats.glass, { junta: 1 });
+    DS.mesh(P, d.neon, mats.neon, { noReflect: false, junta: 1 });
+    DS.mesh(P, d.fence, mats.fence, { noReflect: true, junta: 1 });
     DS.mesh(P, d.field, mats.field, {});
     DS.mesh(P, d.water, mats.water, {});
-    if (d.signs.length) DS.mesh(P, d.signs, mats.sign, { noReflect: true });
+    if (d.signs.length) DS.mesh(P, d.signs, mats.sign, { noReflect: true, junta: 1 }).userData.cima = 1;
     { const J = P.children.concat(F && F !== P ? F.children : []).filter((m) => m.isMesh && !m.isInstancedMesh && m.material && !m.material.transparent && !m.material.polygonOffset && (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) < 180000); G.desempataJuntos(J); }
   }
 

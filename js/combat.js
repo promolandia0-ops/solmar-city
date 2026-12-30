@@ -1101,7 +1101,7 @@
     if (QS.get('shot') && !QS.get('aimcam')) return;
     const cam = G.camera, k = G.smooth(0, 1, AIMC.k), yaw = G.cam.yaw;
     if (S.readyK > 0.01 && k < 1) { // gun in hand: the player stands a bit to the left, so the crosshair is free
-      const o = 0.5 * G.smooth(0, 1, S.readyK) * (1 - k), c = cam.position, rx = -Math.cos(yaw), rz = Math.sin(yaw), t = G.rayCols(c.x, c.y, c.z, c.x + rx * (o + 0.3), c.y, c.z + rz * (o + 0.3)); if (t >= 1) { c.x += rx * o; c.z += rz * o; }
+      const o = 0.5 * G.smooth(0, 1, S.readyK) * (1 - k), c = cam.position, rx = -Math.cos(yaw), rz = Math.sin(yaw), g = G.cam.tgt, t = G.rayCols(c.x, c.y, c.z, c.x + rx * (o + 0.3), c.y, c.z + rz * (o + 0.3)), ve = t >= 1 && G.rayCols(g.x, g.y, g.z, c.x + rx * (o + 0.12), c.y, c.z + rz * (o + 0.12)) >= 1; /* through a door the shoulder view would put the wall between the camera and the hero */ AIMC.om = (AIMC.om == null ? 1 : AIMC.om) + ((ve ? 1 : 0) - (AIMC.om == null ? 1 : AIMC.om)) * (ve ? 0.08 : 0.3); if (t >= 1) { c.x += rx * o * AIMC.om; c.z += rz * o * AIMC.om; }
     }
     if (k > 0.002) {
       const a = aimCamPose(P); _ct.copy(cam.position).add(_cl.set(0, 0, -1).applyQuaternion(cam.quaternion).multiplyScalar(5));

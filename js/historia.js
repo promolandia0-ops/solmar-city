@@ -24,10 +24,11 @@
   }
   H.carroRavi = carroRavi;
 
-  // ================================================================ the front door: teal leaf that opens outwards when somebody comes near (same door as in the film)
-  let porta = null; const montaPorta = () => { const h = casa(), K = h.K, F0 = G.Places.F0, a = K.P(-3.515, 5), b = K.P(-2.5, 5), d = K.P(-3.515, 4), g = new T.Group(), M = (c, r, m) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); const f = new T.Mesh(new T.BoxGeometry(1.03, 2.125, 0.04).translate(0.515, 1.0625, 0), M('#2f7f83', 0.5, 0)), inox = M('#b8b2a8', 0.3, 0.8); f.castShadow = f.receiveShadow = true; g.add(f); for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(0.13, 0.022, 0.022).translate(0.9, 1.055, s * 0.055), inox); g.add(m); }
-    g.position.set(a[0], K.Y + F0, a[1]); const h0 = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); g.rotation.y = h0; const dx = d[0] - a[0], dz = d[1] - a[1], s = Math.sign(Math.cos(h0 + 0.5) * dx - Math.sin(h0 + 0.5) * dz) || 1; G.scene.add(g); porta = { g, h0, s, k: 0, x: K.P(-3, 5)[0], z: K.P(-3, 5)[1] }; };
-  const movePorta = (dt) => { if (!porta) return; const P = P_(), Te = H.theo, q = porta, perto = (o) => Math.hypot(o.x - q.x, o.z - q.z) < 2.3 && Math.abs(o.y - q.g.position.y) < 2.5, ab = (!P.vehicle && perto(P)) || (Te && Te.st !== 'some' && Te.st !== 'sentado' && perto(Te) && (!Te.caminho || Te.caminho.length < 5 || (Te.caminho.length === 5 && Te.abreCasa > .18))) ? 1 : 0; if (Math.hypot(P.x - q.x, P.z - q.z) > 140) { q.g.visible = false; return; } q.g.visible = true; if (ab !== q.ab) { if (q.ab !== undefined) G.sfx.play('casa', ab ? 0.7 : 0.5); q.ab = ab; } q.k += cl(ab - q.k, -dt * 1.8, dt * 3); const e = q.k * q.k * (3 - 2 * q.k); q.g.rotation.y = q.h0 + q.s * e * 1.75; };
+  // ================================================================ the front door: the only leaf in the frame is the one of G.Portas (it swings and it blocks). For the
+  // people of the house it opens by itself, away from whoever comes, and closes behind them. porta.g follows the leaf: the hand of Theo looks for the handle in it
+  let porta = null; const montaPorta = () => { const d = (casa().portas || []).find((q) => q.auto); if (d) porta = { d, g: new T.Object3D() }; };
+  const movePorta = () => { if (!porta) return; const P = P_(), Te = H.theo, d = porta.d, R = d.alvo ? 2.9 : 2.6, perto = (o) => Math.hypot(o.x - d.x, o.z - d.z) < R && Math.abs(o.y - d.y) < 1.8, quem = !P.vehicle && perto(P) ? P : Te && Te.st !== 'some' && Te.st !== 'sentado' && perto(Te) && (!Te.caminho || Te.caminho.length < 5 || (Te.caminho.length === 5 && Te.abreCasa > 0.18)) ? Te : null;
+    if (quem && !d.alvo) G.Portas.abre(d, quem.x, quem.z); else if (!quem && d.alvo) G.Portas.fecha(d); porta.g.position.set(d.hx, d.y, d.hz); porta.g.rotation.y = G.Portas.angulo(d); porta.g.updateMatrixWorld(true); };
 
   // ================================================================ the companion: walks with the player, rides beside him
   class Parceiro {
@@ -63,7 +64,7 @@
           const k = seg(this.abreCasa, 0, .16) * (1 - seg(this.abreCasa,.39,.61));
           if (porta && k > 0) {
             this.atorPorta ||= new G.Ato.Ator(this.c, this.nome);
-            const alvo = porta.g.localToWorld(new T.Vector3(.9,1.055,.055));
+            const alvo = porta.g.localToWorld(new T.Vector3(.83,1.05,.07));
             const lado = new T.Vector3(Math.cos(this.h),0,-Math.sin(this.h));
             const frente = new T.Vector3(Math.sin(this.h),0,Math.cos(this.h));
             this.atorPorta.ik('R', alvo, lado.clone().negate().add(new T.Vector3(0,-1,0)), k, frente, lado);
@@ -179,7 +180,7 @@
       }
     },
     update(dt) {
-      if (!G.carjack || !G.carjack.api) return; const P = P_(), Te = H.theo; if (cam && !G.camOverride) G.camOverride = over; if (Te) Te.passo(dt); movePorta(dt);
+      if (!G.carjack || !G.carjack.api) return; const P = P_(), Te = H.theo; if (cam && !G.camOverride) G.camOverride = over; if (Te) Te.passo(dt); movePorta();
       if (!est) { if (H.solto && Te && Te.st !== 'some' && Math.hypot(P.x - Te.x, P.z - Te.z) > 70) Te.some(); return; }
       if (H.M?.fase && !document.hidden) H.M.segundos = (H.M.segundos || 0) + dt;
       if (est === 'cena') return; const v = H.carro; if (G.Health && G.Health.dead) return acaba('O Ravi apagou no meio do caminho.'); if (!v || v.burnt || v.hidden) return acaba('O carro do Ravi já era. Sem carro, sem entrega.');

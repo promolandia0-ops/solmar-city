@@ -291,7 +291,7 @@
       const [px,pz] = L2W(v, -(v.hw || 1) - .68, -.5);
       const lane = K.P(5,8), other = K.P(8.2,8);
       const first = Math.hypot(px-lane[0],pz-lane[1]) < Math.hypot(px-other[0],pz-other[1]) ? lane : other;
-      Te.caminho = [first, ...[[6,3.8],[1,2.2],[-3,2.2],[-2.38,4.48],[-3,5.88],[-5.95,5.92],[-6.21,6.37],[-6.21,7.6]].map(a => K.P(...a))];
+      Te.caminho = [first, ...[[6,3.8],[1,2.2],[-3,2.2],[-2.66,4.5],[-3,5.88],[-5.95,5.92],[-6.21,6.37],[-6.21,7.6]].map(a => K.P(...a))];
       Te.st = 'sai'; Te.t = 0;
       await until(() => Te.st === 'tv' && Te.t > 1.2, 32);
       await transicao.troca({ origem: Te, personagem: v, destino: transicao.gameplayView() });

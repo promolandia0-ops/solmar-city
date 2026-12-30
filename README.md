@@ -86,6 +86,15 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 - Interiores das casas não são montados enquanto o jogador passa de carro; efeitos das cenas são preparados com a tela preta.
 - Da versão enviada pelo Jaime em 30/12: carros e árvores não somem à vista, socorrista com as mãos no lugar certo, volta para casa com o Theo no fim da missão 1. O carro anda depois dessa volta.
 
+### 3.1.5 — casa do Ravi e do Theo
+
+- **Fachada e quintal** em arquivo próprio, `js/casairmaos.js`: pintura gasta e descascando, umidade, rachaduras pequenas, grades, muro inacabado, quintal de terra, lixeira tombada, pneus e varal. As paredes e o chão são pintados em canvas; o resto é um kit só de `obra.js`. Saíram as floreiras, as flores e a decoração.
+- **Interior** (`pobre` em `js/lugares.js`, `I.casa` em `js/interiores.js`): reboco manchado, cimento queimado, sofá remendado, eletrodomésticos simples. Sofá, TV, cama, cofre e pontos das missões ficaram no mesmo lugar.
+- **Uma porta só**: a segunda folha (`js/historia.js`) saiu. A folha de `G.Portas` abre para o lado de quem chega, fecha sozinha e bloqueia quando fechada; o Theo usa a maçaneta dela.
+- **Letreiros**: na 3.1.4 a correção das piscadas empurrava o painel escuro para a frente do texto (lojas e postos). `G.desempata` agora respeita sempre a ordem original em profundidade (`p0`), e `G.desempataJuntos` dá a vez ao letreiro em caso de empate. Conferidos cerca de 10 mil pedaços de textura da cidade contra a 3.1.3.
+- **Colisão do quintal**: os sólidos da casa ficavam na origem do mapa; agora acompanham a casa (muro, postes, cadeiras, tambor).
+- **Câmera**: com arma na mão, o deslocamento lateral some enquanto a parede ficaria entre a câmera e o personagem (`applyAimCam` em `js/combat.js`).
+
 ### 3.1.4 — salvamento, piscadas e acessos de carro
 
 - **Salvamento**: o menu sabe em que ponto da história o jogador parou (`parou`/`retoma` em `js/historia.js`). O progresso inteiro também é guardado pelo Android em arquivo (`guarda`/`guardado` em `Filme.java`, `G.espelha` em `js/save.js`) e volta na abertura (primeiro script de `index.html`).
