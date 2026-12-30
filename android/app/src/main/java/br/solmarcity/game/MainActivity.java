@@ -57,10 +57,24 @@ public final class MainActivity extends Activity {
     private long lifecycleEpoch;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    /** The game draws 60 frames a second: a 120 Hz panel would only burn battery and heat the phone. */
+    private void tela60() {
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.preferredRefreshRate = 60f;
+        try {
+            android.view.Display d = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode m = d.getMode();
+            for (android.view.Display.Mode q : d.getSupportedModes())
+                if (q.getPhysicalWidth() == m.getPhysicalWidth() && q.getPhysicalHeight() == m.getPhysicalHeight() && Math.abs(q.getRefreshRate() - 60f) < 1.5f) { lp.preferredDisplayModeId = q.getModeId(); break; }
+        } catch (Exception e) { /* the plain request above still stands */ }
+        getWindow().setAttributes(lp);
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        tela60();
         if (Build.VERSION.SDK_INT >= 28) {
             // The gameplay viewport stays outside the S24 camera cutout.
             WindowManager.LayoutParams p = getWindow().getAttributes();

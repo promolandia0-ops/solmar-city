@@ -218,6 +218,17 @@ public class Filme implements SurfaceHolder.Callback {
     // ------------------------------------------------------------------ called by the page (another thread)
     /** true while the film is on: the page must not play its own copy. */
     @JavascriptInterface public boolean filme() { return !acabou; }
+
+    /** How hot the phone is: "status,headroom" (status 0 cool .. 6; headroom 1.0 = about to throttle; -1 = unknown). */
+    @JavascriptInterface public String calor() {
+        int st = -1; float h = -1f;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) tela.getSystemService(android.content.Context.POWER_SERVICE);
+            if (android.os.Build.VERSION.SDK_INT >= 29) st = pm.getCurrentThermalStatus();
+            if (android.os.Build.VERSION.SDK_INT >= 30) { h = pm.getThermalHeadroom(10); if (Float.isNaN(h)) h = -1f; }
+        } catch (Exception e) { /* unknown */ }
+        return st + "," + h;
+    }
     /** The game finished loading: from now on one tap goes to the menu. */
     @JavascriptInterface public void pronto() {
         pronto = true;

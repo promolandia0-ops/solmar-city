@@ -13,13 +13,19 @@
   G.perfOwned = true;
   G.perfLevel = 0;
   let slowT = 0, fastT = 0, cool = 0, avg = 16.7, best = 16.7, age = 0, hold = 0, heat = 0, wait = 4, lastUp = 1e3;
-  const KEY = 'solmar_perf2', LOD = [1, 0.88, 0.76, 0.64, 0.54], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const KEY = 'solmar_perf3', LOD = [1, 0.88, 0.76, 0.64, 0.54], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // 1: no MSAA, water mirror less often · 2: shorter grass/trees, bloom every 3rd frame, 1024 shadow · 3: shadows every 4th frame, mirror frozen · 4: no bloom
   // every level also pulls the draw distance in a little (G.lodK)
   function level(n) { G.perfLevel = n; G.lodK = LOD[n]; const q = G.curQ || {}; G.reflectEvery = Math.max(q.refl || 1, [1, 4, 8, 60, 1e9][n]); const sh = n >= 2 ? Math.min(1024, q.sh || 1024) : q.sh; if (sh && G.sun.shadow.mapSize.x !== sh) { G.sun.shadow.mapSize.set(sh, sh); if (G.sun.shadow.map) { G.sun.shadow.map.dispose(); G.sun.shadow.map = null; } } store(); }
   const store = () => { try { if (G.CFG && G.CFG.auto && !G.benching) localStorage.setItem(KEY, JSON.stringify([G.perfLevel, +G.dynScale.toFixed(2)])); } catch (e) {} };
   const scale = (x) => { G.dynScale = x; G.setPR(); };
   let started = false, trial = null, noRes = 0; G.perfSet = level; G.lodK = 1; setInterval(() => { if (started) store(); }, 15000);
+  // ---------------------------------------------------------------- heat
+  // the phone itself says how hot it is (Android thermal service, SolmarApp.calor): quality only goes up while it is cool, and comes down before it chokes
+  let calor = 0, frio = 0, sensor = false; const TETO = [[0, 0.9], [1, 0.8], [2, 0.7], [3, 0.6]], teto = () => (sensor ? TETO[calor] : calor ? TETO[calor] : [1, 0.85]);
+  G.lerCalor = () => { let st = -1, h = NaN; try { const A = window.SolmarApp; if (A && A.calor) [st, h] = String(A.calor()).split(',').map(Number); } catch (e) {} if (!(st >= 0) && !(h > 0)) return; sensor = true; const n = st >= 3 || h >= 0.97 ? 3 : st >= 2 || h >= 0.88 ? 2 : st >= 1 || h >= 0.76 ? 1 : 0;
+    if (n >= calor) { frio = 0; calor = n; } else if ((frio += 5) >= 40) { frio = 0; calor--; } G.calor = calor; G.calorTx = st + ' ' + (h > 0 ? h.toFixed(2) : '-'); const c = calor >= 3 && !!(G.CFG && G.CFG.auto); if (c !== !!G.cap30) { G.cap30 = c; if (c && G.toast) G.toast('Celular muito quente: deixei o jogo mais leve', 3.5); } };
+  setInterval(() => { if (!document.hidden) G.lerCalor(); }, 5000);
   // the level that held 60 last time is used from the first frame; a phone seen for the first time starts in the middle and climbs if there is room
   function abre() { if (!G.setPR || !G.CFG || !G.CFG.auto) return; let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} const mob = G.isTouch || /Android|iPhone|iPad/i.test(navigator.userAgent); if (!o && !mob) return; if (!o) o = [1, 0.8]; scale(clamp(+o[1] || 0.8, 0.5, 1)); level(clamp(o[0] | 0, 0, 4)); }
   G.register({
@@ -28,11 +34,12 @@
     update(dt) {
       if (QS.get('shot') || !G.setPR || !G.frameMs || G.benching) return; if (!started) { started = true; cool = 2.5; }
       cool -= dt; noRes = Math.max(0, noRes - dt);
-      const ms = G.frameMs, k = G.CFG && G.CFG.fps30 ? 2.02 : 1; if (G.CFG && !G.CFG.auto) { if (G.dynScale !== 1) scale(1); if (G.perfLevel) level(0); return; }
+      const ms = G.frameMs, k = (G.CFG && G.CFG.fps30) || G.cap30 ? 2.02 : 1; if (G.CFG && !G.CFG.auto) { if (G.dynScale !== 1) scale(1); if (G.perfLevel) level(0); return; }
       if (ms > 19.5 * k) { slowT += dt; fastT = 0; } else if (ms < 17.4 * k) { fastT += dt; slowT = Math.max(0, slowT - dt); } else { slowT = Math.max(0, slowT - dt * 0.5); fastT = 0; }
       // heat: the 12 s average creeping up over minutes means the phone is throttling → give up a little resolution
       // before it starts to stutter, and wait longer before asking for it back
       avg += (ms - avg) * Math.min(1, dt / 12); age += dt; best += (avg - best) * (avg < best ? 1 : Math.min(1, dt / 400)); hold = Math.max(0, hold - dt); lastUp += dt;
+      const tt = teto(); if (G.perfLevel < tt[0]) { level(tt[0]); cool = Math.max(cool, 1.5); } if (G.dynScale > tt[1] + 1e-3) { scale(tt[1]); cool = Math.max(cool, 1.5); }
       if (cool > 0) return;
       const lv = G.perfLevel, min = lv < 3 ? 0.6 : G.minScale || 0.5;
       // did the last resolution cut pay off? if not, the frame is held up by geometry or the CPU: give the pixels back and cut objects instead
@@ -45,7 +52,7 @@
         else if (lv < 4) level(ms > 30 * k ? Math.min(4, lv + 2) : lv + 1); else if (G.dynScale > 0.5 + 1e-3) scale(Math.max(0.5, G.dynScale - 0.1));
       } else if (fastT > 4 && hold <= 0) {
         fastT = 0; cool = 2.5; lastUp = 0;
-        if (G.dynScale < (lv ? 0.85 : 1)) scale(Math.min(1, G.dynScale + 0.05)); else if (lv > 0) level(lv - 1); else { lastUp = 1e3; wait = Math.max(4, wait * 0.8); heat = Math.max(0, heat - 0.02); }
+        if (G.dynScale < Math.min(tt[1], lv ? 0.85 : 1) - 1e-3) scale(Math.min(tt[1], G.dynScale + 0.05)); else if (lv > tt[0]) level(lv - 1); else { lastUp = 1e3; wait = Math.max(4, wait * 0.8); heat = Math.max(0, heat - 0.02); }
       }
     },
   });
@@ -72,7 +79,9 @@
     g.setIndex(new T.BufferAttribute(g.attributes.position.count < 65536 ? Uint16Array.from(ix) : ix, 1)); return g;
   };
   // smallest triangle worth drawing at d metres: about 3/4 of a pixel
-  const corte = (g, d) => { const N = g.userData.lodN; if (!N) return; const m = d / (560 * (G.lodK || 1)); let q = 0; while (q < SZ.length && SZ[q] > m) q++; const c = N[Math.min(q + 1, N.length - 1)]; if (g.drawRange.count !== c) g.setDrawRange(0, c); };
+  const corte = (g, d) => { const N = g.userData.lodN; if (!N) return; const m = d / (560 * (G.lodK || 1)); let q = 0; while (q < SZ.length && SZ[q] > m) q++; const c = N[Math.min(q + 1, N.length - 1)]; if (g.drawRange.count !== c) g.setDrawRange(0, c); }; G.corte = corte;
+  // hoses and nozzles of the petrol stations: small things, only drawn when some station is close
+  let miudos = null; const vePerto = (p) => { miudos = miudos && miudos.length ? miudos : G.scene.children.filter((o) => o.isInstancedMesh && /^(mangueiras|bicos)$/.test(o.name)); for (const m of miudos) { const M = m.instanceMatrix.array; let on = false; for (let i = 0; i < m.count && !on; i++) on = Math.abs(M[i * 16 + 12] - p.x) + Math.abs(M[i * 16 + 14] - p.z) < 190; m.visible = on; } };
 
   // ================================================================ what is behind the camera is not sent to the GPU
   // cone for the big instanced sets of game.js (flat test, wide margin); giro = how far the view turned since the last pass
@@ -84,7 +93,7 @@
     const n = (m.userData.full = m.count); if (!n || !m.visible) return; const g = m.geometry, M = m.instanceMatrix.array; if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere, cp = G.camera.position, r = bs.radius; let v = 0, moved = false, near = 1e9;
     const ver = m.instanceMatrix.version; const V = m.userData.vis || (m.userData.vis = { o: new Uint8Array(m.instanceMatrix.count), v: 0, ver: -1, n: 0 }); const novo = V.ver !== ver || V.n !== n;
     for (let i = 0; i < n; i++) {
-      const o = i * 16, was = !novo && i < V.v, s = Math.max(Math.hypot(M[o], M[o + 1], M[o + 2]), Math.hypot(M[o + 4], M[o + 5], M[o + 6])), c = bs.center; sph.center.set(M[o] * c.x + M[o + 4] * c.y + M[o + 8] * c.z + M[o + 12], M[o + 1] * c.x + M[o + 5] * c.y + M[o + 9] * c.z + M[o + 13], M[o + 2] * c.x + M[o + 6] * c.y + M[o + 10] * c.z + M[o + 14]); sph.radius = r * s + (was ? 5 : 1.5);
+      const o = i * 16, was = !novo && i < V.v, s = Math.max(Math.hypot(M[o], M[o + 1], M[o + 2]), Math.hypot(M[o + 4], M[o + 5], M[o + 6])), c = bs.center; sph.center.set(M[o] * c.x + M[o + 4] * c.y + M[o + 8] * c.z + M[o + 12], M[o + 1] * c.x + M[o + 5] * c.y + M[o + 9] * c.z + M[o + 13], M[o + 2] * c.x + M[o + 6] * c.y + M[o + 10] * c.z + M[o + 14]); sph.radius = r * s + (G.Flora?.meshes?.has(m) ? 6 : was ? 5 : 1.5);
       const on = (V.o[i] = fr.intersectsSphere(sph) ? 1 : 0); if (on) { v++; near = Math.min(near, Math.hypot(sph.center.x - cp.x, sph.center.y - cp.y, sph.center.z - cp.z) - r * s); }
     }
     let i = 0, j = n - 1; const L = m.userData.vl || (m.userData.vl = [m.instanceMatrix, m.instanceColor, ...Object.values(g.attributes).filter((a) => a.isInstancedBufferAttribute)].filter(Boolean));
@@ -102,6 +111,7 @@
         if (tick++ % 40 === 0) { cone.length = 0; for (const o of S.children) if (o.isInstancedMesh && /^(obra_|planta)/.test(o.name)) cone.push(o); }
         if (tick % 12 === 1) { const p = c.position, d = G.landSD ? G.landSD(p.x, p.z) : 0; G.reflectFar = d > 220 && p.y < 60 ? 30 : d > 120 && p.y < 60 ? 6 : 1; } // far inland the sea is a sliver on the horizon
         if (tick % 12 === 1) for (const m of pesados) { if (!m.visible) continue; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); corte(m.geometry, bx.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).distanceToPoint(c.position)); }
+        if (tick % 24 === 5) vePerto(c.position);
         for (const m of cone) { m.userData.full = m.count; m.userData.nv = m.count; parte(m); }
         return rr.call(R, s, c);
       } finally { for (const m of cone) m.count = m.userData.full; dentro = false; }

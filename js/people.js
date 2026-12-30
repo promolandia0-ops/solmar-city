@@ -307,6 +307,7 @@
   });
   let wasSwim = false, jumpHeld = false, airT = 0;
   function updatePlayer(dt) {
+    if (G.Samu && G.Samu.controlsPatient()) return;
     const c = P.c;
     if (P.vehicle) { const v = P.vehicle; P.x = v.x; P.y = v.y; P.z = v.z; P.h = v.h; c.root.visible = false; return; }
     c.root.visible = !G.noPeopleTest;
@@ -638,7 +639,7 @@
       P.c.onStep = (spd) => G.sfx.play('step', Math.min(1.6, 0.6 + spd * 0.2));
       if (G.spawnAt && G.spawnAt.x != null) { P.x = G.spawnAt.x; P.z = G.spawnAt.z; }
       if (QS.get('px')) { P.x = +QS.get('px'); P.z = +QS.get('pz'); } // test hooks
-      if (QS.get('ph')) P.h = +QS.get('ph');
+      if (QS.get('ph') && Number.isFinite(+QS.get('ph'))) P.h = +QS.get('ph');
       if (QS.get('pushcar') && G.Veh) { const v = G.Veh.list.find((v) => v.kind === 'car' && v.mode === 'parked') || G.Veh.list[0]; if (v) { P.x = v.x - 2.3; P.z = v.z; P.h = Math.PI / 2; G.testCar = v; } }
       P.y = G.ground(P.x, P.z);
       P.c.root.position.set(P.x, P.y, P.z); P.c.root.rotation.y = P.h; P.c.mix.update(0.01);

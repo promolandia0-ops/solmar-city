@@ -330,6 +330,24 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     return c.hipH;
   }
   // pose = { h, tilt, pivot:Vector3 (hips world), spine, thigh, knee, neck, arms:Vector3|null (both hands aim) }
+  // Solve the elbow on the intersection of the two arm-length spheres.
+  function reachChest(B, side, target, weight) {
+    const arm = B[side+'Arm'], fore = B[side+'ForeArm'], hand = B[side+'Hand'];
+    if (!arm || !fore || !hand) return;
+    const shoulder = arm.getWorldPosition(new T.Vector3());
+    const elbow = fore.getWorldPosition(new T.Vector3());
+    const wrist = hand.getWorldPosition(new T.Vector3());
+    const a = shoulder.distanceTo(elbow), b = elbow.distanceTo(wrist);
+    const axis = target.clone().sub(shoulder);
+    const d = clamp(axis.length(), Math.abs(a-b)+.0001, a+b-.0001);
+    axis.normalize();
+    const mid = (a*a - b*b + d*d)/(2*d);
+    const pole = new T.Vector3(-Math.sin(M.h),.3,-Math.cos(M.h));
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    const bend = shoulder.addScaledVector(axis,mid).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-mid*mid)));
+    aimBone(arm,fore,bend,weight);
+    aimBone(fore,hand,target,weight);
+  }
   function applyPose(c, p) {
     const r = c.root, B = bonesOf(c), hh = hipHeight(c) * (r.scale.y || 1);
     r.rotation.order = 'YXZ'; r.rotation.set(p.tilt || 0, p.h, 0);
@@ -343,10 +361,26 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     if (p.foot) { rotBone(B.LeftFoot, ax, p.foot); rotBone(B.RightFoot, ax, p.foot); }
     if (p.headTurn) { r.getWorldQuaternion(_q1); _v2.set(0, 1, 0).applyQuaternion(_q1); rotBone(B.Head, _v2, p.headTurn); }
     if (p.arms) {
+      // Lean from the hips until the wrists can reach the sternum.
+      if (c === medic && S.mode === 'scene') {
+        const shoulder = new T.Vector3(), fore = new T.Vector3(), wrist = new T.Vector3();
+        B.LeftArm.getWorldPosition(shoulder);
+        B.LeftForeArm.getWorldPosition(fore);
+        B.LeftHand.getWorldPosition(wrist);
+        const reach = shoulder.distanceTo(fore) + fore.distanceTo(wrist);
+        for (let step = 0; step < 10; step++) {
+          B.LeftArm.getWorldPosition(shoulder);
+          B.RightArm.getWorldPosition(fore);
+          const gap = Math.max(shoulder.distanceTo(p.arms),fore.distanceTo(p.arms)) - reach;
+          if (gap <= .005) break;
+          rotBone(B.Spine, ax, Math.min(.085, gap*1.65) * p.armK);
+        }
+      }
       const k = p.armK ?? 1, lat = _v3.set(1, 0, 0).applyQuaternion(r.quaternion).multiplyScalar(0.045);
       const tl = p.arms.clone().add(lat), tr = p.arms.clone().sub(lat);
-      aimBone(B.LeftArm, B.LeftForeArm, tl, k); aimBone(B.LeftForeArm, B.LeftHand, tl, k);
-      aimBone(B.RightArm, B.RightForeArm, tr, k); aimBone(B.RightForeArm, B.RightHand, tr, k);
+      tl.y += .025;
+      reachChest(B,'Left',tl,k);
+      reachChest(B,'Right',tr,k);
     }
   }
   function buildMedic() {
@@ -382,8 +416,8 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     else { G.People.locomote(c, M.spd || 0, dt, false); c.mix.update(dt); }
     const k = ease(M.kneel), hh = hipHeight(c);
     const pulse = M.cpr ? Math.max(0, Math.sin(M.cprT * TAU * 1.85)) : 0;
-    const pose = { h: M.h, tilt: 0, pivot: new T.Vector3(M.x, g + lerp(hh, 0.52, k) - pulse * 0.035 * k, M.z), spine: k * (0.5 + pulse * 0.12), thigh: k * -0.12, knee: k * 1.55, foot: k * 0.5, neck: k * 0.18 };
-    if (extra && extra.arms && k > 0.3) { pose.arms = extra.arms; pose.armK = clamp((k - 0.3) / 0.5, 0, 1); }
+    const pose = { h: M.h, tilt: 0, pivot: new T.Vector3(M.x, g + lerp(hh, 0.455, k) - pulse * 0.035 * k, M.z), spine: k * (0.96 + pulse * 0.10), thigh: k * -0.12, knee: k * 1.55, foot: k * 0.5, neck: k * 0.18 };
+    if (extra && extra.arms && k > 0.3 && !(S.mode === 'scene' && S.rise > .05)) { pose.arms = extra.arms; pose.armK = clamp((k - 0.3) / 0.5, 0, 1); }
     applyPose(c, pose);
     // bag in the right hand while walking, on the ground while kneeling
     const B = bonesOf(c);
@@ -414,7 +448,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       const [fx, fz] = fwdOf(h), [lx, lz] = leftOf(h);
       for (const off of [3.3, 4.6, 6.2, 8.5]) {
         const Fx = px - lx * off, Fz = pz - lz * off;
-        if (!clearBox(Fx, Fz, h)) continue;
+        if (!clearBox(Fx, Fz, h) || ambHits(Fx, Fz, h, G.ground(Fx, Fz))) continue;
         let L = 0, y = G.ground(Fx, Fz); const LM = far ? 90 : 70;
         for (let s = 2; s <= LM; s += 2) { const yy = clearAt(Fx - fx * s, Fz - fz * s, y); if (yy == null) break; y = yy; L = s; }
         let Lf = 0; y = G.ground(Fx, Fz);
@@ -427,7 +461,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       }
     }
     if (!best) { // nothing drivable: appear at the nearest free spot
-      for (let r = 4; r < 40 && !best; r += 2) for (let a = 0; a < 16; a++) { const x = px + Math.cos(a / 16 * TAU) * r, z = pz + Math.sin(a / 16 * TAU) * r, h = Math.atan2(px - x, pz - z) + Math.PI / 2; if (clearBox(x, z, h)) { best = { F: [x, z], h, L: 0, Lf: 0 }; break; } }
+      for (let r = 4; r < 40 && !best; r += 2) for (let a = 0; a < 16; a++) { const x = px + Math.cos(a / 16 * TAU) * r, z = pz + Math.sin(a / 16 * TAU) * r, h = Math.atan2(px - x, pz - z) + Math.PI / 2; if (clearBox(x, z, h) && !ambHits(x, z, h, G.ground(x, z))) { best = { F: [x, z], h, L: 0, Lf: 0 }; break; } }
       if (!best) best = { F: [px + 5, pz], h: 0, L: 0, Lf: 0 };
     }
     const [fx, fz] = fwdOf(best.h);
@@ -454,7 +488,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     const mv = AMB.on && (AMB.state === 'in' || AMB.state === 'out'), [a, b] = fwdOf(AMB.h), s = mv ? AMB.v * (AMB.state === 'out' ? AMB.dir : 1) : 0;
     BODY.hidden = !AMB.on; BODY.x = AMB.x; BODY.z = AMB.z; BODY.y = AMB.y; BODY.h = AMB.h; BODY.vf = s; BODY.vx = a * s; BODY.vz = b * s; BODY.spin = 0; BODY.emg = mv && !!AMB.siren;
   }
-  function ambHits(x, z, h) { const H = G.Traffic && G.Traffic.boxHit; if (!H) return null; for (const v of G.Veh.list) { if (v === BODY || v.hidden || !(v.kind === 'car' || v.solid) || Math.abs(v.x - x) > 14 || Math.abs(v.z - z) > 14 || Math.abs((v.y || 0) - AMB.y) > 2.6) continue; if (H(x, z, h, 3.05, 1.08, v)) return v; } return null; }
+  function ambHits(x, z, h, height = AMB.y) { const H = G.Traffic && G.Traffic.boxHit; if (!H) return null; for (const v of G.Veh.list) { if (v === BODY || v.hidden || !(v.kind === 'car' || v.solid) || Math.abs(v.x - x) > 14 || Math.abs(v.z - z) > 14 || Math.abs((v.y || 0) - height) > 2.6) continue; if (H(x, z, h, 3.05, 1.08, v)) return v; } return null; }
   // free metres in front of the bumper if it drove `side` metres to the left of where it is now
   function ambFree(fx, fz, side, max) {
     let best = max; const lx = fz, lz = -fx;
@@ -523,15 +557,41 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
   let prevRender = null;
   function shot(px, py, pz, lx, ly, lz, fov = 50, snap = false) {
     // keep the camera out of buildings / under ground
+    const origin = new T.Vector3(lx, ly, lz);
+    const endpoint = new T.Vector3(px, py, pz);
+    avoidCars(origin, endpoint);
+    ({x:px,y:py,z:pz} = endpoint);
     const t = G.rayCols(lx, ly, lz, px, py, pz);
     if (t < 1) { const k = Math.max(0.15, t - 0.05); px = lx + (px - lx) * k; py = ly + (py - ly) * k; pz = lz + (pz - lz) * k; }
     py = Math.max(py, Math.max(G.ground(px, pz), G.WL) + 0.35);
     cine.tp.set(px, py, pz); cine.tl.set(lx, ly, lz); cine.tf = fov;
     if (snap || cine.snap) { cine.pos.copy(cine.tp); cine.look.copy(cine.tl); cine.fov = fov; cine.snap = false; }
   }
+  function avoidCars(target, eye) {
+    const delta = eye.clone().sub(target);
+    const distance = delta.length();
+    if (!distance) return;
+    const ray = new T.Ray(), box = new T.Box3(), hit = new T.Vector3();
+    let limit = distance;
+    for (const car of G.Veh.list) {
+      if (car.hidden || Math.abs(car.x-target.x)>distance+12 || Math.abs(car.z-target.z)>distance+12) continue;
+      const yaw = -(car.h || 0), up = new T.Vector3(0,1,0);
+      ray.origin.copy(target).sub(new T.Vector3(car.x,car.y || 0,car.z)).applyAxisAngle(up,yaw);
+      ray.direction.copy(delta).normalize().applyAxisAngle(up,yaw);
+      const w = (car.hw || 1)+.22, l = (car.hl || 2.5)+.22;
+      box.min.set(-w,-.25,-l);
+      box.max.set(w,car === BODY ? 3.25 : car.kind === 'car' ? 2.15 : 3.8,l);
+      if (!box.containsPoint(ray.origin) && ray.intersectBox(box,hit)) limit = Math.min(limit,ray.origin.distanceTo(hit)-.15);
+    }
+    if (limit < distance) {
+      if (limit < 1.25) eye.copy(target).add(new T.Vector3(.01,3.6,.01));
+      else eye.copy(target).addScaledVector(delta,limit/distance);
+    }
+  }
   function cineUpdate(dt) {
     const k = Math.min(1, dt * 2.6);
     cine.pos.lerp(cine.tp, k); cine.look.lerp(cine.tl, Math.min(1, dt * 4)); cine.fov += (cine.tf - cine.fov) * k;
+    if (S.mode === "scene") avoidCars(cine.look, cine.pos);
     cine.w += clamp(cine.wt - cine.w, -dt / (cine.outDur || 1), dt / (cine.inDur || 1.0));
   }
   function myRender() {
@@ -944,7 +1004,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     if (S.water || G.ground(hp.x, hp.z) < G.WL + 0.1) { const [sx, sz] = nearestShore(hp.x, hp.z); hp = new T.Vector3(sx, G.ground(sx, sz), sz); p.swim = false; }
     if (!isFinite(p.h)) p.h = 0;
     S.body = { x: hp.x, z: hp.z, h: p.h };
-    if (TEST) console.error('[samu] body', hp.x, hp.z, p.h, p.x, p.z);
+    if (TEST) console.debug('[samu] body', hp.x, hp.z, p.h, p.x, p.z);
     S.plan = plan(hp.x, hp.z, false);
     const route = mapRoute(hp.x, hp.z);
     S.mode = 'toon'; cine.wt = 0; cine.w = 0; setCinema(true); lb.classList.remove('on');
@@ -966,20 +1026,24 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     const pv = new T.Vector3(b.x, G.ground(b.x, b.z) + 0.1, b.z);
     const chest = new T.Vector3(b.x + dH[0] * 0.42, pv.y + 0.12, b.z + dH[1] * 0.42);
     let side = [dH[1], -dH[0]];
-    const A = AMB.plan ? AMB.plan.F : [b.x + 5, b.z];
+    const A = S.plan ? S.plan.F : [b.x + 5, b.z];
     if (side[0] * (A[0] - b.x) + side[1] * (A[1] - b.z) < 0) side = [-side[0], -side[1]];
     // kneel spot must be free; otherwise use the other side
     const kx = chest.x + side[0] * 0.62, kz = chest.z + side[1] * 0.62;
-    if (G.pushOut({ x: kx, z: kz }, 0.3, pv.y + 0.2)) side = [-side[0], -side[1]];
+    if (G.pushOut({ x: kx, z: kz }, 0.3, pv.y + 0.2) || G.Veh.pushOut({x:kx,z:kz}, .36)) side = [-side[0], -side[1]];
     return { pv, chest, dH, side, K: [chest.x + side[0] * 0.62, chest.z + side[1] * 0.62] };
   }
   function startScene() {
     S.mode = 'scene'; S.t = 0; setPhase('arrive');
     const p = P(); const b = S.body;
     p.x = b.x; p.z = b.z; p.y = G.ground(b.x, b.z); p.vx = p.vz = p.vy = 0; p.swim = false;
-    if (!p.fall) p.fall = { t: 0, vx: 0, vz: 0, vy: 0, ang: -Math.PI / 2, lie: 1e9 };
-    p.fall.vx = p.fall.vz = 0; p.fall.lie = 1e9;
-    S.bg = bodyGeom(); S.rise = 0;
+    p.fall = null; // Release the fall physics before capturing the resting pose.
+    S.bg = bodyGeom(); S.rise = 0; S.handed = false;
+    p.c.root.visible = true;
+    G.People.playPose(p.c, 'idle', 1);
+    p.c.mix.update(0.35);
+    S.rest = Object.values(bonesOf(p.c)).filter(b => b && b.isBone)
+      .map(b => [b, b.position.clone(), b.quaternion.clone()]);
     ambStart(S.plan); AMB.siren = true; AMB.sirenVol = 1;
     M.on = false; M.kneel = 0; M.cpr = false; M.clip = null; M.bag = true;
     setCinema(true); cine.wt = 1; cine.inDur = 0.01; cine.w = 1; cine.snap = true;
@@ -1012,6 +1076,9 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     } else if (S.ph === 'kneel') {
       M.spd = 0; M.h += G.angD(M.h, Math.atan2(bg.chest.x - M.x, bg.chest.z - M.z)) * Math.min(1, dt * 8);
       M.kneel = Math.min(1, M.kneel + dt / 0.55);
+      const align = Math.min(1,dt*10);
+      M.x = lerp(M.x,bg.chest.x + bg.side[0]*.51,align);
+      M.z = lerp(M.z,bg.chest.z + bg.side[1]*.51,align);
       closeShot(cut, 0);
       if (M.kneel >= 1) { M.cpr = true; M.cprT = 0; setPhase('cpr1'); S.dur = say('med1') + 0.7; }
     } else if (S.ph === 'cpr1') {
@@ -1050,7 +1117,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
       leaveShot(false);
       if (S.pt > 2.2) setPhase('end');
     } else if (S.ph === 'end') {
-      if (S.pt < dt * 1.5) handBack();
+      if (!S.handed) handBack();
       leaveShot(false);
       if (cine.w <= 0.001) finishScene();
     }
@@ -1084,17 +1151,40 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     if (u < 0.35) { const k = ease(u / 0.35); tilt = -Math.PI / 2; spine = k * 1.25; thigh = 0; knee = 0; py = g + 0.1 + k * 0.05; }
     else if (u < 0.72) { const k = ease((u - 0.35) / 0.37); tilt = lerp(-Math.PI / 2, 0, k); spine = lerp(1.25, 0.55, k); thigh = lerp(0, -1.75, k); knee = lerp(0, 2.2, k); py = lerp(g + 0.15, g + 0.5, k); push = k * 0.25; }
     else { const k = ease((u - 0.72) / 0.28); tilt = 0; spine = lerp(0.55, 0, k); thigh = lerp(-1.75, 0, k); knee = lerp(2.2, 0, k); py = lerp(g + 0.5, g + hh, k); push = 0.25; }
-    if (u > 0.5) c.mix.update(dt); // breathe again once he's up
+    for (const [bone, position, rotation] of S.rest) {
+      bone.position.copy(position);
+      bone.quaternion.copy(rotation);
+    }
     const pv = new T.Vector3(bg.pv.x - bg.dH[0] * push * 0, py, bg.pv.z - bg.dH[1] * push * 0);
     // while lying the feet point away from the head; the body heading stays the fall heading
     let hd = S.body.h; if (u > 0.72 && S.faceH != null) hd = S.body.h + G.angD(S.body.h, S.faceH) * ease((u - 0.72) / 0.28); S.finalH = hd;
-    const pose = { h: hd, tilt, pivot: pv, spine: spine - pulse * 0.05, thigh, knee, neck: u < 0.2 ? -0.1 : 0, headTurn: u < 0.3 ? (S.ph === 'cpr2' && S.pt > 0.8 ? Math.sin(S.t * 3) * 0.15 : 0.35) : 0 };
+    const pose = { h: hd, tilt, pivot: pv, spine: spine - pulse * 0.05, thigh, knee, neck: u < 0.2 ? -0.1 : 0, headTurn: 0 };
     applyPose(c, pose);
+    const bones = bonesOf(c);
+    const hips = bones.Hips.getWorldPosition(new T.Vector3());
+    c.root.position.add(pv.clone().sub(hips));
+    c.root.updateMatrixWorld(true);
+    if (u < 1) {
+      let lift = 0;
+      for (const [name, radius] of [['Head', .105], ['Spine2', .115], ['Hips', .12], ['LeftFoot', .05], ['RightFoot', .05]]) {
+        if (!bones[name]) continue;
+        const point = bones[name].getWorldPosition(_v1);
+        lift = Math.max(lift, G.ground(point.x, point.z) + radius - point.y);
+      }
+      c.root.position.y += lift * (1 - ease(Math.max(0, (u - .8) / .2)));
+      c.root.updateMatrixWorld(true);
+    }
+    if (!u) {
+      bones.Spine2.getWorldPosition(bg.chest);
+      if (S.ph === 'arrive' || S.ph === 'door') {
+        bg.K = [bg.chest.x + bg.side[0]*.51, bg.chest.z + bg.side[1]*.51];
+      }
+    }
     p.h = hd;
   }
   function handBack() {
     // give control back: player standing where he got up, gameplay camera behind him
-    const p = P(), h = H(), ph = playerStand(); S.handed = true;
+    const p = P(), h = H(), ph = playerStand(); S.handed = true; S.rest = null;
     standUpNow(); p.x = ph.x; p.z = ph.z; p.y = ph.y; if (S.finalH != null) p.h = S.finalH;
     if (p.c) { p.c.root.position.set(p.x, p.y, p.z); p.c.root.rotation.set(0, p.h, 0); }
     h.hp = 0; h.heal(100); h.dead = false; h.lastHit = -99;
@@ -1217,7 +1307,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
           hpBar(); if (h.hp <= 0 && !h.dead) die(src);
         };
       }
-      G.Samu = { call, die, busy: () => S.mode !== 'idle', state: () => ({ mode: S.mode, ph: S.ph, call: C.ph }), cancel: abortCall, _S: S, _AMB: AMB, _M: M };
+      G.Samu = { controlsPatient: () => S.mode === 'scene' && !S.handed, call, die, busy: () => S.mode !== 'idle', state: () => ({ mode: S.mode, ph: S.ph, call: C.ph }), cancel: abortCall, _S: S, _AMB: AMB, _M: M };
     },
     update(dt, t) {
       dt *= FF;
@@ -1242,7 +1332,7 @@ body.samuCine #hud,body.samuCine #hpBox{opacity:0!important;pointer-events:none!
     },
   };
   function chestTarget() {
-    if (S.mode === 'scene' && S.bg) { const c = S.bg.chest; return new T.Vector3(c.x, c.y + 0.02, c.z); }
+    if (S.mode === 'scene' && S.bg) { const c = S.bg.chest; return new T.Vector3(c.x, c.y + 0.16 - 0.045 * Math.max(0, Math.sin(M.cprT * TAU * 1.85) || 0), c.z); }
     if (C.cur) { const [cx, cz] = pedChest(C.cur); return new T.Vector3(cx, G.ground(cx, cz) + 0.2, cz); }
     return null;
   }

@@ -585,6 +585,7 @@
   G.noPost = /[?&]nopost/.test(location.search);
   G.postEnabled = () => (G.CFG ? G.CFG.fx : G.qi >= 1) && !G.noPost; // (turning the target off mid-game would recompile every shader: level 4 only drops the bloom)
   renderer.info.autoReset = false;
+  G.alvoTela = () => { if (G.postEnabled()) { ensureRT(); renderer.setRenderTarget(post.rt); } else renderer.setRenderTarget(null); };
   G.warmTarget = () => { if (G.Bodies) for (const k in G.Bodies.cache) { const e = G.Bodies.cache[k]; if (e.ready && e.mat.map) renderer.initTexture(e.mat.map); } if (G.postEnabled()) { ensureRT(); renderer.setRenderTarget(post.rt); } };
   G.render = () => {
     renderer.info.reset();

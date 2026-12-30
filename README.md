@@ -77,3 +77,11 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 
 - Cena do capítulo 1 com a voz nova do Ravi e a abertura sem as árvores piscando.
 - Guarda do som (`G.somGuarda`, em `js/game.js`): se o celular cortar o áudio, o jogo religa sozinho.
+
+### 3.1.2 — mais leve
+
+- Trava de 60 quadros por segundo (tela em 60 Hz no Android e `loop` em `js/game.js`): antes, numa tela de 120 Hz, o jogo trabalhava o dobro.
+- Calor: `SolmarApp.calor()` lê o sensor do Android e `js/perf.js` baixa a qualidade antes de o celular engasgar; muito quente, passa a 30 quadros.
+- Lanchas com corte por distância (`arruma` em `js/frota.js`): eram 609 mil triângulos por quadro, mesmo longe do mar.
+- Interiores das casas não são montados enquanto o jogador passa de carro; efeitos das cenas são preparados com a tela preta.
+- Da versão enviada pelo Jaime em 30/12: carros e árvores não somem à vista, socorrista com as mãos no lugar certo, volta para casa com o Theo no fim da missão 1. O carro anda depois dessa volta.

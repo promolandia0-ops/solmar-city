@@ -44,6 +44,8 @@ Dono: Jaime. Fala português do Brasil, usa o celular (S24 Ultra). Respostas cur
 - No APK, `build.sh` precisa copiar `audio/voz` e `models/rostos.js`.
 
 ## Andamento (29/12, noite)
-- No GitHub: versão 3.1.1, com a missão "O Malote", GPS, sons novos e a voz nova do Ravi também no filme do capítulo 1.
+- No GitHub: versão 3.1.2 (mais leve; ver README), com a missão "O Malote", GPS, sons novos e a voz nova do Ravi também no filme do capítulo 1.
 - Ele relatou o jogo todo sem som uma vez na 3.1; voltou ao reabrir. Causa não encontrada aqui; a 3.1.1 tem uma guarda que religa o áudio.
+- 30/12: ele reclamou de travar e esquentar no S24 Ultra. A 3.1.2 corta a carga, mas nunca foi medida num celular. Se ainda esquentar: pedir o print de Configurações > Teste de desempenho.
+- Antes de pôr coisa nova no mapa: `InstancedMesh` com `frustumCulled = false` é desenhado inteiro sempre. Dar corte por distância.
 - Próxima: refazer a imagem do filme do capítulo 1 (`video/cap1.mp4`). Ele reprovou: rosto deformando, braços duros, sem gesto. Vale considerar fazer com `js/ato.js`, que não custa render.

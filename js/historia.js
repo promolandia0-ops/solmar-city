@@ -32,7 +32,7 @@
   // ================================================================ the companion: walks with the player, rides beside him
   class Parceiro {
     constructor(c, nome) { this.c = c; this.nome = nome; this.x = this.z = this.y = this.h = 0; this.st = 'some'; this.t = 0; this.v = null; this.pose = {}; this.vel = 0; this.lado = -1; c.root.visible = false; }
-    poe(x, z, h) { this.x = x; this.z = z; this.y = G.standY(x, z, G.ground(x, z) + 0.6); this.h = h; this.st = 'pe'; this.t = 0; this.vel = 0; this.larga(); this.c.root.visible = true; }
+    poe(x, z, h) { this.caminho = null; this.x = x; this.z = z; this.y = G.standY(x, z, G.ground(x, z) + 0.6); this.h = h; this.st = 'pe'; this.t = 0; this.vel = 0; this.larga(); this.c.root.visible = true; }
     larga() { if (this.porta) { this.porta = 0; G.carjack.api.solta(); } this.v = null; }
     some() { this.larga(); this.st = 'some'; this.c.root.visible = false; }
     get dentro() { return this.st === 'sentado'; }
@@ -43,8 +43,42 @@
     desenha(dt, loco, pose) {
       const c = this.c; c.root.visible = true; if (loco > 0.05) G.People.locomote(c, loco, dt, false); else G.People.playPose(c, 'idle', dt * 2); c.root.position.set(this.x, this.y, this.z); c.root.rotation.set(0, this.h, 0); c.mix.update(dt); if (pose) G.carjack.api.applyPose(c, pose);
     }
+    emCasa(dt) {
+      const K = casa().K, floor = K.Y + G.Places.F0;
+      const path = this.caminho;
+      if (path.length) {
+        const [x,z] = path[0], d = Math.hypot(x-this.x,z-this.z);
+        const step = Math.min(d, dt * (path.length > 4 ? 1.95 : 1.22));
+        if (d > .001) {
+          this.h = ang(this.h, Math.atan2(x-this.x,z-this.z), Math.min(1,dt*12));
+          this.x += (x-this.x)*step/d;
+          this.z += (z-this.z)*step/d;
+        }
+        const y = path.length <= 4 ? floor : G.standY(this.x,this.z,this.y+.4);
+        this.y += (y-this.y)*Math.min(1,dt*12);
+        this.desenha(dt,step/Math.max(.001,dt),{reach:path.length===5 ? seg(2-d,0,1)*.82 : 0});
+        if (d <= step+.001) { path.shift(); this.t=0; }
+        return;
+      }
+      const [x,z] = K.P(-5.52,7.6), tv = K.P(-8.64,7.6);
+      const sit = this.st === 'tv' ? 1 : seg(this.t,.45,1.34);
+      this.h = ang(this.h, Math.atan2(tv[0]-x,tv[1]-z),Math.min(1,dt*9));
+      const start = K.P(-6.21,7.6);
+      this.x = lerp(start[0],x,sit);
+      this.z = lerp(start[1],z,sit);
+      this.y = floor + (.58-G.carjack.api.hipH(this.c))*sit;
+      this.desenha(dt,0,{sit,duck:Math.sin(sit*PI)*.28});
+      if (this.st !== 'tv' && sit === 1) {
+        const interior = G.Int.casas.l.find(c=>c.h.id===casa().id);
+        if (interior) interior.tv = 1;
+        this.st = 'tv';
+        this.t = 0;
+      }
+    }
     passo(dt) {
       if (this.st === 'some') return; const A = G.carjack.api, P = P_(), c = this.c, seq = G.carjack.seq(); this.t += dt; const muda = (s) => { this.st = s; this.t = 0; this.de = [this.x, this.y, this.z, this.h]; };
+      if (this.st === 'pe' && this.caminho) muda('casa');
+      if (this.st === 'casa' || this.st === 'tv') return this.emCasa(dt);
       if (this.st === 'pe') {
         const pv = P.vehicle, alvo = seq && seq.type === 'enter' ? seq.v : pv && !pv.cj && pv.kind === 'car' && pv.mode === 'player' ? pv : null;
         if (alvo && A.tipo(alvo) === 'door' && Math.hypot(alvo.x - this.x, alvo.z - this.z) < 26 && Math.abs(alvo.vf || 0) < 1.5) { this.v = alvo; this.wp = null; muda('vai'); }
@@ -109,7 +143,7 @@
   function acaba(tx) { const meio = H.M && H.M.fase === 2; est = null; obj(''); luz(null); if (H.M) H.M.para(); if (G.GPS && G.GPS.clear) G.GPS.clear(); if (tx) cartao('NÃO DEU', tx, [['TENTAR DE NOVO', () => { H.theo && H.theo.some(); if (meio) H.M.refaz(); else H.comeca(true); }], ['SAIR DA MISSÃO', () => { H.theo && H.theo.some(); if (H.M) H.M.limpa(); }, 1]]); }
 
   // what the mission (malote.js) borrows from here
-  H._ = { obj, luz, cartao, seg, lerp, ang, espera, casa, elenco, sv, grava, get farol() { return farol; }, get est() { return est; }, set est(v) { est = v; }, set ocupado(v) { ocupado = v; }, acaba: (t) => acaba(t), poeP: (x, z, h) => poeP(x, z, h) };
+  H._ = { vaga, obj, luz, cartao, seg, lerp, ang, espera, casa, elenco, sv, grava, get farol() { return farol; }, get est() { return est; }, set est(v) { est = v; }, set ocupado(v) { ocupado = v; }, acaba: (t) => acaba(t), poeP: (x, z, h) => poeP(x, z, h) };
   // from the front of the house down to the usual place behind Ravi
   const over = (dt) => { if (!cam) return false; cam.t += dt; const P = P_(), k = seg(cam.t, 0.5, 2.6), c = G.camera; if (cam.t > 2.6 || P.vehicle) { cam = null; if (G.camOverride === over) G.camOverride = null; G.cam.init = 0; return false; } const y = G.ground(cam.a[0], cam.a[1]) + 1.7, D = 4.3, tx = P.x - Math.sin(G.cam.yaw) * D, tz = P.z - Math.cos(G.cam.yaw) * D; c.position.set(lerp(cam.a[0], tx, k), lerp(y, P.y + 2.2, k), lerp(cam.a[1], tz, k)); c.lookAt(P.x, P.y + lerp(1.25, 1.55, k), P.z); if (Math.abs(c.fov - 58) > 0.1) { c.fov = 58; c.updateProjectionMatrix(); } return true; };
 

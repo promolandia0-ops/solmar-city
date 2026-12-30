@@ -244,6 +244,7 @@
       const d = best.d || 0.01, nx = best.dx / d, nz = best.dz / d, pen = RR - d;
       const wv = (o.mass || 1) / ((v.mass || 1) + (o.mass || 1)), wo = 1 - wv; v.x += nx * pen * wv; v.z += nz * pen * wv; o.x -= nx * pen * wo; o.z -= nz * pen * wo; // the light one gives way
       if (o.mode === 'traffic') { o.vx = Math.sin(o.h) * o.vf; o.vz = Math.cos(o.h) * o.vf; }
+      const approach = -(v.vx * nx + v.vz * nz);
       const vn = (v.vx - o.vx) * nx + (v.vz - o.vz) * nz;
       if (vn < 0) {
         if (G.Veh.onImpact && -vn > 3) { G.Veh.onImpact(v, -vn, best.ax - nx * (v.cr || CR), best.az - nz * (v.cr || CR), o); G.Veh.onImpact(o, -vn, best.ax - nx * (v.cr || CR), best.az - nz * (v.cr || CR), v); }
@@ -255,7 +256,7 @@
         if (o.mode === 'traffic' && -vn > 2.5) { o.loco = Math.min(1.8, 0.5 - vn * 0.07); o.locS = Math.random() < 0.5 ? -1 : 1; }
         if (o.mode === 'traffic' && -vn > 2.5) { o.mode = 'parked'; o.touched = true; o.air = 0; o.pg = G.smoothGround(o.x, o.z); o.y = Math.max(o.y, 0); }
         o.touched = true;
-        if (v.mode === 'player' && -vn > 3) { G.sfx.play('crash', Math.min(1, -vn / 20)); G.shake(Math.min(0.8, -vn / 25)); if (G.crime && !o.corrida && !(G.raceOn && o.mode !== 'police' && !o.cop)) G.crime(o.mode === 'police' || o.cop ? 1 : 0.34, o.mode === 'police' || o.cop ? 'ramcop' : 'crash'); }
+        if (v.mode === 'player' && -vn > 3) { G.sfx.play('crash', Math.min(1, -vn / 20)); G.shake(Math.min(0.8, -vn / 25)); if (-vn >= 9 && approach >= 7 && G.crime && !o.corrida && !(G.raceOn && o.mode !== 'police' && !o.cop)) G.crime(o.mode === 'police' || o.cop ? 1 : 0.34, o.mode === 'police' || o.cop ? 'ramcop' : 'crash'); }
       }
     }
   }
@@ -362,7 +363,7 @@
   function draw(v, dt) {
     if (v.kind === 'jet') { v.g.position.set(v.x, v.y, v.z); v.g.rotation.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); return; }
     const k = v.k; let far = false, off = v.hidden;
-    if (!off && v.mode !== 'player') { const c = G.camera.position, e = G.camera.matrixWorld.elements, dx = v.x - c.x, dz = v.z - c.z, d2 = dx * dx + dz * dz; far = d2 > 2600; off = d2 > 230000 || (d2 > 900 && dx * -e[8] + dz * -e[10] < 0); } // far or behind the camera: nothing to draw
+    if (!off && v.mode !== 'player') { const c = G.camera.position, e = G.camera.matrixWorld.elements, dx = v.x - c.x, dz = v.z - c.z, d2 = dx * dx + dz * dz; far = d2 > 2600; off = (d2 > 230000 || (d2 > 900 && dx * -e[8] + dz * -e[10] < 0)) && !(G.Traffic && G.Traffic.visivel(v.x, v.y || 0, v.z)); } // far or behind the camera: nothing to draw
     if (off) { IB.setMatrixAt(k, ZERO); IG.setMatrixAt(k, ZERO); IL.setMatrixAt(k, ZERO); IH.setMatrixAt(k, ZERO); for (let w = 0; w < 4; w++) IW.setMatrixAt(k * 4 + w, ZERO); return; }
     E.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); Q.setFromEuler(E);
     const by = v.y + (v.susY || 0) + (v.alt || 0); M.compose(V.set(v.x, by, v.z), Q, Sv.set(v.sc[0], v.sc[1], v.sc[2]));
@@ -431,7 +432,7 @@
         } else {
           if (v.loco > 0) { v.loco -= dt; physics(v, dt, v.loco > 0.8 ? 0.25 : v.vf > 1 ? -0.5 : 0, v.locS * Math.sin(v.loco * 5) * 0.9, true, false); } // just been hit: the driver fights the wheel, then brakes
           else if (Math.abs(v.vx) + Math.abs(v.vz) > 0.05 || v.air > 0 || v.spin) physics(v, dt, 0, 0, true, false);
-          if (recycle && v.kind === 'car') {
+          if (recycle && v.kind === 'car' && (v.hidden || !G.Traffic || !G.Traffic.visivel(v.x, v.y || 0, v.z))) {
             const d = Math.hypot(v.x - P.x, v.z - P.z);
             if (v.frota || v.meu || v.codigo) { /* frota.js / garagem.js keep it */ } else if (v.home) { if (d > 360 && (v.touched || v.hidden)) { v.x = v.home[0]; v.z = v.home[1]; v.h = v.home[2]; if (G.Veh.repair && (v.burnt || v.hp < v.hpMax || v.dents)) G.Veh.repair(v); settle(v); } }
             else if (v.hidden || d > 360) {

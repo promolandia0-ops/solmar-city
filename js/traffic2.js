@@ -51,7 +51,7 @@
   const nodeDeg = (i, j) => DIRS.reduce((n, [a, b]) => n + (okNode(i + a, j + b) ? 1 : 0), 0);
   function bez(p0, p1, p2) { let L = 0, px = p0[0], pz = p0[1]; for (let k = 1; k <= 8; k++) { const t = k / 8, u = 1 - t, x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], z = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]; L += Math.hypot(x - px, z - pz); px = x; pz = z; } return L; }
   const P = () => G.Player || { x: 416, z: 40 };
-  const frustum = new T.Frustum(), pmat = new T.Matrix4(), sph = new T.Sphere(new T.Vector3(), 3);
+  const frustum = new T.Frustum(), pmat = new T.Matrix4(), sph = new T.Sphere(new T.Vector3(), 5);
   const visible = (x, y, z) => { sph.center.set(x, y + 1, z); return frustum.intersectsSphere(sph); };
 
   // ======================================================================= road network (island)
@@ -294,7 +294,7 @@
       const [x, z, h] = segPos(v, v.seg), dx = x - p.x, dz = z - p.z, dist = Math.hypot(dx, dz);
       if (near ? dist > 260 : (dist < 110 || dist > 330)) continue;
       if (!near && dist < 230 && (dx * fx + dz * fz) / dist > 0.3) continue; // in front of the camera: spawn farther
-      if (!near && visible(x, 0, z) && dist < 200) continue;
+      if (!near && visible(x, 0, z)) continue;
       if (!freeSpot(v, x, z, 14)) continue;
       resetCar(v); v.x = x; v.z = z; v.h = h; v.y = 0; v.vf = 8 + Math.random() * 4; v.wroad = false; v.serra = false;
       return true;
@@ -310,7 +310,7 @@
       const dir = Math.random() < 0.5 ? 1 : -1, s0 = dir > 0 ? q.s : q.r.len - q.s, lane = q.r.type === 'hwy' && Math.random() < 0.3 ? 1 : 0;
       worldSeg(v, q.r, dir, s0 + (Math.random() - 0.5) * 30, lane); v.lat = 0;
       const [x, z, h, y] = segPos(v, v.seg), d = Math.hypot(x - p.x, z - p.z);
-      if (!near && d < 190 && visible(x, y, z)) continue;
+      if (!near && visible(x, y, z)) continue;
       if (!freeSpot(v, x, z, 18)) continue;
       if (q.r.nodes.some((e) => Math.abs(e.s - q.s) < 24 + (e.s > q.s ? e.Lm : e.Lp))) continue; // never appear inside / at the mouth of a junction
       resetCar(v); v.x = x; v.z = z; v.h = h; v.y = y; v.vf = q.r.type === 'hwy' ? (q.r.rank === 4 ? 14 : 10) : q.r.type === 'dirt' ? 8 : 13;
@@ -550,8 +550,8 @@
   function recycleCheck(v, d) {
     const nv = G.World.nova, far = nv ? 235 : v.wroad ? 430 : 360;
     // stuck for good (a knot nobody can undo): leaves the street while nobody looks
-    if (v._mx === undefined || Math.abs(v.x - v._mx) + Math.abs(v.z - v._mz) > 1.2) { v._mx = v.x; v._mz = v.z; v._mt = tNow; } else if (tNow - v._mt > 34 && d > 26 && v.mode === 'traffic' && (!visible(v.x, v.y || 0, v.z) || (d > 90 && tNow - v._mt > 60))) { v._mx = undefined; v.knot = 0; TR.place(v, false); v.jx = v.jz = 0; return; }
-    if (d > far && (d > (nv ? 330 : 650) || !visible(v.x, v.y || 0, v.z))) { TR.place(v, false); v.jx = v.jz = 0; }
+    if (v._mx === undefined || Math.abs(v.x - v._mx) + Math.abs(v.z - v._mz) > 1.2) { v._mx = v.x; v._mz = v.z; v._mt = tNow; } else if (tNow - v._mt > 34 && d > 26 && v.mode === 'traffic' && !visible(v.x, v.y || 0, v.z)) { v._mx = undefined; v.knot = 0; TR.place(v, false); v.jx = v.jz = 0; return; }
+    if (d > far && !visible(v.x, v.y || 0, v.z)) { TR.place(v, false); v.jx = v.jz = 0; }
   }
   // end of a segment → next one
   function advance(v) {

@@ -76,6 +76,9 @@
   const porteiro = (on) => { const OB = G.Obras28; if (!OB || !OB.gente) return; const o = OB.gente.find((q) => q.name === 'Cassino Dourado'); if (!o) return; if (on) { if (o._k) { o.k = o._k; o._k = null; } } else if (o.k) { o._k = o.k; o.k = null; } };
   const solta = (E, v, vis) => { const Te = H.theo, P = P_(); P.c.root.visible = true; for (const q of ['R', 'D', 'V', 'P']) { E[q].on = false; if (!vis || !vis.includes(q)) E[q].c.root.visible = false; } for (const q of ['R', 'T', 'D', 'V']) E[q].semRosto(); E.T.on = false; void Te; };
 
+  // everything the scene will draw gets its shaders while the screen is still black, not in front of the player
+  const aquece = (v, E) => { const L = []; try { A.Mala.monta(v); A.Mala.g.visible = true; for (const q of ['R', 'T', 'D', 'V', 'P']) L.push(E[q].c.root); L.push(A.malote(), E.e1, E.e2); const on = L.map((o) => o.visible); L.forEach((o) => (o.visible = true)); if (G.alvoTela) G.alvoTela(); G.renderer.compile(G.scene, G.camera); G.renderer.setRenderTarget(null); L.forEach((o, i) => (o.visible = on[i])); } catch (e) { console.warn('[aquece]', e.message || e); } A.Mala.desmonta(); };
+
   // ================================================================ scene 1: Posto Leste
   M.cena1 = async () => {
     const v = H.carro, P = P_(), Te = H.theo; _.est = 'cena'; H.solto = true; cabine(false, 9); if (G.GPS) G.GPS.clear(); _.obj(''); _.luz(null); A.fade(1); A.carrega([14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]); await _.espera(400);
@@ -85,7 +88,7 @@
     const c = new A.Cena(), mk = L2W(v, 0, -(v.hl + 0.62)); c.ator(De); let naMala = 0, saiMala = null;
     const pend = (a, l) => a.pega(l, { alvo: () => a.corpo2mundo([(l === 'L' ? 1 : -1) * 0.25, 0.79, 0.05], V()), dedos: V(0, -1, 0.05), palma: () => a.dir2mundo([l === 'L' ? -1 : 1, 0, 0], V()), fecha: 0.95, k: 6 }); pend(De, 'L'); De.mao.L.w = 1;
     c.depois = [() => { if (posse) A.naMao(ml, posse, lado, { pende: 1, yaw: posse.h + PI / 2 * (lado === 'L' ? 1 : -1), n: 0.022, f: 0.0 }); else if (naMala) { const a = A.Mala.ponto(0.02, 0.60, -1.78, V()), q = new T.Quaternion().setFromEuler(new T.Euler(-PI / 2, v.h, 0, 'YXZ')); const k = saiMala ? seg(c.t - saiMala.t, 0, 0.32) : 1; if (saiMala) { ml.position.lerpVectors(saiMala.p, a, k); ml.quaternion.copy(saiMala.q).slerp(q, k); } } }];
-    A.fade(0);
+    aquece(v, E); A.fade(0);
     await c.roda(async (s) => {
       // the car, from the corner, 1.8 m high
       s.linha(A.p(749.3, 1.85, 170.8), A.p(748.3, 1.75, 170.3), V(743.3, v.y + 0.95, 166.6), null, 7, 46); await s.s(0.7);
@@ -131,7 +134,7 @@
     const { R: Ra, T: Th, V: Va, P: Po, e1, e2 } = E, cv = () => Va.cab(V()), cr = () => Ra.cab(V()), ct = () => Th.cab(V()); const pV = w(0, 1.6), pT = w(0.44, 2.6), pR = w(-0.5, 2.68), pP = w(6.6, -0.6); Va.poe(pV[0], pV[1], fora); Va.on = true; Po.poe(pP[0], pP[1], fora - 0.5); Po.on = true; Va.base = 'idle'; let posse = null, lado = 'R', naMala = 1; const env = []; ml.visible = false;
     const c = new A.Cena(), mk = L2W(v, 0, -(v.hl + 0.62)); c.ator(Va); c.ator(Po); const pend = (a, L) => a.pega(L, { alvo: () => a.corpo2mundo([(L === 'L' ? 1 : -1) * 0.25, 0.79, 0.05], V()), dedos: V(0, -1, 0.05), palma: () => a.dir2mundo([L === 'L' ? -1 : 1, 0, 0], V()), fecha: 0.95, k: 6 });
     let exame = 0; c.depois = [() => { if (posse) A.naMao(ml, posse, lado, { pende: 1, yaw: exame ? posse.h : posse.h + PI / 2 * (lado === 'L' ? 1 : -1), rx: exame ? -0.35 : 0, n: 0.022 }); else if (naMala && A.Mala.v) { ml.visible = true; ml.position.copy(A.Mala.ponto(0.02, 0.60, -1.78, V())); ml.quaternion.setFromEuler(new T.Euler(-PI / 2, v.h, 0, 'YXZ')); } for (const q of env) if (q.de) A.naMao(q.g, q.de, q.l, { n: 0.02, f: 0.03, avante: 0.045 }); }];
-    A.fade(0);
+    aquece(v, E); A.fade(0);
     await c.roda(async (s) => {
       // the façade over the parked car, then Theo at the boot, 1.2 m high
       { const a = L2W(v, 3.4, -7.4), b = L2W(v, 2.7, -6.9), q = w(0, -6); s.linha(A.p(a[0], 1.9, a[1]), A.p(b[0], 1.7, b[1]), V(lerp(v.x, q[0], 0.22), v.y + 2.5, lerp(v.z, q[1], 0.22)), null, 6, 54); } await s.s(1.1);
@@ -166,11 +169,81 @@
       Va.exp = {}; Va.olha = () => V((Ra.x + Th.x) / 2, Ra.y + 1.5, (Ra.z + Th.z) / 2); Po.olha = cv; { const a = w(-1.1, 0.1), b = w(-0.95, 0.2), q = w(0.35, 4); s.linha(A.p(a[0], 1.66, a[1]), A.p(b[0], 1.66, b[1]), V(q[0], Va.y + 1.5, q[1]), null, 5, 40); } await s.s(1.7); s.close(Va, { ang: 24, d: 1.25, fov: 32, base }); await s.s(0.35); Va.olha = () => Po.cab(V()); await s.s(1.25); s.close(Po, { ang: -28, d: 1.35, fov: 31, base: Math.atan2(Va.x - Po.x, Va.z - Po.z) }); await s.s(0.7); Po.acena = 0.45; await s.s(1.0); Po.olha = () => w2(w(9, 14), Po.y + 1.6); await s.s(0.4);
       Va.olha = null; Va.anda([w(0.1, 0.2), w(0, -10.4)], dentro, 1.35); { const a = w(1.9, 4.6), b = w(1.5, 4.0), q = w(0, -5); s.linha(A.p(a[0], 1.35, a[1]), A.p(b[0], 1.35, b[1]), V(q[0], Va.y + 1.35, q[1]), null, 6, 40); } await s.s(3.6);
     }, async () => {
-      if (G.carjack.busy()) G.carjack.abort(); dorm(ml); dorm(e1); dorm(e2); A.Mala.desmonta(); solta(E, v); porteiro(true); const [x, z] = L2W(v, 2.0, 0.6), [tx, tz] = L2W(v, -1.9, 0.1); _.poeP(x, z, v.h + PI * 0.75); G.cam.yaw = P_().h; Te.st = 'some'; Te.poe(tx, tz, v.h + 1.2); cumpriu();
+      if (G.carjack.busy()) G.carjack.abort(); dorm(ml); dorm(e1); dorm(e2); A.Mala.desmonta(); solta(E, v); porteiro(true); const [x, z] = L2W(v, 2.0, 0.6), [tx, tz] = L2W(v, -1.9, 0.1); _.poeP(x, z, v.h + PI * 0.75); G.cam.yaw = P_().h; Te.st = 'some'; Te.poe(tx, tz, v.h + 1.2);
     }, { escurece: true, zona: [w(0, 6)[0], w(0, 6)[1], 26], some: () => [G.pkMesh] });
     if (G.pkMesh) G.pkMesh.visible = true;
+    await voltaCasa(v, Te);
   };
   const w2 = (q, y) => V(q[0], y, q[1]);
+
+  async function voltaCasa(v, Te) {
+    const P = P_(), K = _.casa().K;
+    const previous = G.inputHook, camera = G.camOverride;
+    const block = input => {
+      if (previous) previous(input);
+      input.mx = input.my = input.thr = input.steer = 0;
+      input.act = input.horn = input.nitro = false;
+      if (input.b) for (const b in input.b) input.b[b] = 0;
+      freia(v);
+    };
+    const follow = () => {
+      const path = Te.caminho;
+      const eye = !path || path.length>=8 ? [6.5,5.4] : path.length>=5 ? [1,0.1] :
+        path.length>3 ? [-3,8.4] : [-8.05,6.05];
+      const [x,z] = K.P(...eye);
+      G.camera.position.set(x,K.Y+1.75,z);
+      G.camera.lookAt(Te.x,Te.y+(Te.st==='tv'?1.45:1.12),Te.z);
+      return true;
+    };
+    async function until(done) {
+      while (!done()) {
+        if (!G.carjack.busy() && P.vehicle !== v) throw new Error('Entrada cancelada');
+        if (v.burnt || v.hidden || G.Health?.dead || H.theo !== Te || Te.st === 'some') {
+          throw new Error('Retorno interrompido');
+        }
+        await _.espera(40);
+      }
+    }
+    _.ocupado = true;
+    G.inputHook = block;
+    Te.caminho = null;
+    try {
+      G.carjack.entrarRavi(v);
+      if (!G.carjack.busy()) throw new Error('Carro indisponível');
+      await until(()=>P.vehicle===v && !G.carjack.busy() && Te.dentro);
+      cumpriu();
+      await _.espera(6500);
+      A.fade(1);
+      await _.espera(450);
+      const [x,z,h] = _.vaga();
+      limpaVaga(v,x,z,4);
+      estaciona(v,x,z,h); v.mode='player'; // settle marks it as parked, and a parked car ignores the pedals
+      P.x=x; P.z=z; P.y=v.y; P.h=h;
+      G.focus.set(x,v.y,z);
+      if (G.Sol && G.Sol.foco) G.Sol.foco(x,z,true);
+      G.cam.yaw=h;
+      G.camOverride=follow;
+      for(let i=0;i<60 && G.World.prefetch && !G.World.prefetch(x,z);i++) await _.espera(60);
+      await _.espera(400);
+      A.fade(0);
+      await _.espera(700);
+      const lane=K.P(5,8), other=K.P(8.2,8);
+      const first=Math.hypot(Te.x-lane[0],Te.z-lane[1]) < Math.hypot(Te.x-other[0],Te.z-other[1]) ? lane : other;
+      Te.caminho=[first,...[[6,3.8],[1,2.2],[-3,2.2],[-3,4.45],[-3,5.88],[-5.95,5.92],[-6.21,6.37],[-6.21,7.6]].map(a=>K.P(...a))];
+      Te.st='sai'; Te.t=0;
+      await until(()=>Te.st==='tv' && Te.t>.85);
+      if (G.saveGame) G.saveGame();
+    } catch (error) {
+      if (_.est === 'cena') _.acaba('Não foi possível voltar para casa.');
+      console.warn('[malote]', error);
+    } finally {
+      if (G.inputHook===block) G.inputHook=previous;
+      if (G.camOverride===follow) G.camOverride=camera;
+      _.ocupado=false;
+      G.cam.init=0;
+      A.fade(0);
+    }
+  }
 
   function cumpriu() {
     M.fase = 0; _.est = null; H.solto = true; _.obj(''); _.luz(null); const sv = _.sv, nova = !sv.feito.m1; sv.meio = 0; if (nova) sv.feito.m1 = Date.now(); sv.feito.c1 = sv.feito.c1 || Date.now(); _.grava(); // saved before paying: the prize can never come twice

@@ -629,7 +629,8 @@
     requestAnimationFrame(loop); const j0 = performance.now();
     if (G.menuHold && !SHOT && G.menuHold()) { last = now; return; } // start menu covers the screen: nothing to draw
     if (G.paused) { last = now; if (G.pauseDraw > 0) { G.pauseDraw--; G.coreUpdate(0.0001, clock); runCull(); if (G.Veh && G.Veh.compact) G.Veh.compact(); renderer.shadowMap.needsUpdate = true; if (G.render) G.render(); else renderer.render(scene, camera); } return; }
-    if (G.CFG && G.CFG.fps30 && now - last < 30.5) return;
+    // 120 and 144 Hz screens call this twice per frame that matters: never more than 60 (30 by choice or when the phone is very hot)
+    if (now - last < ((G.CFG && G.CFG.fps30) || G.cap30 ? 30.5 : 13.2)) return;
     let dt = (now - last) / 1000; last = now; if (dt > 0.05) dt = 0.05; if (dt <= 0) dt = 0.001;
     G.rawMs = now - G._pn || 16; G._pn = now; G.frameMs = G.frameMs ? G.frameMs * 0.95 + (dt * 1000) * 0.05 : 16;
     if (SHOT) dt = 1 / 60;

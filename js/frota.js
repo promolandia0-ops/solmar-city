@@ -250,7 +250,7 @@
 
   // ================================================================ motor boats of the marina: 7.6 m centre console, twin outboards
   // every berth shows the same model as an instance; the berths near the player hold a real one (pool of 5)
-  const BC = ['#2f6fb0', '#c8382e', '#2f8a6a'], BA = { spots: [], pool: [], im: [], mat: null }; FR.barcos = BA;
+  const BC = ['#2f6fb0', '#c8382e', '#2f8a6a'], BA = { spots: [], pool: [], im: [], lg: [], mat: null }; FR.barcos = BA;
   function lanchaGeo(cor) {
     const E = [[-3.7, 1.22, 1.04, -0.42, -0.12, 0.72], [-1.5, 1.28, 1.08, -0.46, -0.1, 0.76], [0.8, 1.27, 1.02, -0.48, -0.04, 0.86], [2.2, 1.06, 0.74, -0.42, 0.1, 0.98], [3.2, 0.66, 0.36, -0.2, 0.32, 1.1], [3.95, 0.1, 0.05, 0.2, 0.6, 1.2]], W0 = '#f6f7f5', DE = '#d9d4c4', P = [], F0 = 0.3, M = (a, b, t) => a + (b - a) * t;
     const inn = (e) => Math.max(0.02, e[1] - 0.17), q = (a, b, c, d, k) => P.push(painel(a, b, c, d, k));
@@ -283,11 +283,18 @@
   function iniciaBarcos() {
     const st = G.Sites; if (!st || !st.boats || !st.marina) return; G.carjackTypes.fr_lancha = { style: 'hop', seat: { x: 0, y: 1.25, z: -0.9 }, spread: 0.12, sit: 0.75 };
     BA.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.08, side: T.DoubleSide }); const L = st.boats().filter((q) => G.isDeepWater(q[0], q[1], 0.9)); BA.spots = L.map((q, i) => ({ x: q[0], z: q[1], h: q[2], k: i % 3, v: null })); if (!L.length) return;
-    BC.forEach((c, k) => { const g = G.Nautica ? G.Nautica.lanchaInteira(c) : lanchaGeo(c), S2 = BA.spots.filter((s) => s.k === k), m = new T.InstancedMesh(g, BA.mat, Math.max(1, S2.length)); m.userData.nosol = true; m.userData.noCull = 1; m.frustumCulled = false; m.name = 'lanchas'; S2.forEach((s, i) => { s.i = i; mostra(m, s, 1); }); m.count = S2.length; BA.im.push(m); G.scene.add(m); });
+    BC.forEach((c, k) => { const g = G.Nautica ? G.Nautica.lanchaInteira(c) : lanchaGeo(c), S2 = BA.spots.filter((s) => s.k === k), m = new T.InstancedMesh(g, BA.mat, Math.max(1, S2.length)); m.userData.nosol = true; m.userData.noCull = 1; m.frustumCulled = false; m.name = 'lanchas'; S2.forEach((s, i) => { s.i = i; mostra(m, s, 1); }); m.count = S2.length; BA.im.push(m); G.scene.add(m);
+      // the ones far away use the same boat without its small pieces (each has 19 thousand triangles)
+      G.enxuga(g, 1); const gl = new T.BufferGeometry(); for (const n in g.attributes) gl.setAttribute(n, g.attributes[n]); gl.setIndex(g.index); gl.userData.lodN = g.userData.lodN; const l = new T.InstancedMesh(gl, BA.mat, Math.max(1, S2.length)); l.userData.nosol = true; l.userData.noCull = 1; l.frustumCulled = false; l.name = 'lanchasLonge'; l.count = 0; BA.lg.push(l); G.scene.add(l); });
   }
-  function mostra(m, s, on) { m.setMatrixAt(s.i, _m.compose(_a.set(s.x, G.WL + 0.06, s.z), _q.setFromEuler(_e.set(0, s.h, 0)), _s.setScalar(on ? 1 : 0))); m.instanceMatrix.needsUpdate = true; }
+  function arruma(perto) {
+    const C = G.camera.position; let ch = ''; const N = BA.im.map(() => [[], [], 1e9]); if (perto) for (const s of BA.spots) if (s.on) { const d = Math.hypot(s.x - C.x, s.z - C.z), q = N[s.k], pt = d < (s.pt ? 62 : 52); s.pt = pt; q[pt ? 0 : 1].push(s); if (!pt) q[2] = Math.min(q[2], d); ch += pt ? 1 : 0; } else ch += '-';
+    BA.im.forEach((m, k) => { const [a, b, d] = N[k], l = BA.lg[k]; m.visible = a.length > 0; l.visible = b.length > 0; if (l.visible) G.corte(l.geometry, d * 0.75); });
+    if (ch === BA.ch) return; BA.ch = ch; BA.im.forEach((m, k) => [m, BA.lg[k]].forEach((im, j) => { const L = N[k][j]; L.forEach((s, i) => im.setMatrixAt(i, _m.compose(_a.set(s.x, G.WL + 0.06, s.z), _q.setFromEuler(_e.set(0, s.h, 0)), _s.setScalar(1)))); im.count = L.length; im.instanceMatrix.needsUpdate = true; }));
+  }
+  function mostra(m, s, on) { s.on = on; if (BA.lg && BA.lg.length) return; m.setMatrixAt(s.i, _m.compose(_a.set(s.x, G.WL + 0.06, s.z), _q.setFromEuler(_e.set(0, s.h, 0)), _s.setScalar(on ? 1 : 0))); m.instanceMatrix.needsUpdate = true; }
   let tB = 0; function barcos(dt) {
-    piloto(); if ((tB -= dt) > 0 || !BA.im.length) return; tB = 0.3; const P = G.player, m0 = G.Sites.marina, perto = Math.hypot(P.x - m0[0], P.z - m0[1] - 80) < 900 && !G.sub; for (const m of BA.im) m.visible = perto;
+    piloto(); if ((tB -= dt) > 0 || !BA.im.length) return; tB = 0.3; const P = G.player, m0 = G.Sites.marina, perto = Math.hypot(P.x - m0[0], P.z - m0[1] - 80) < 900 && !G.sub; arruma(perto);
     for (const v of BA.pool) { if (v.hidden || v.mode === 'player' || (G.Player && G.Player.vehicle === v) || (G.carjack && G.carjack.busy())) continue; const s = v.berco, d = Math.hypot(v.x - P.x, v.z - P.z), fora = v.touched || Math.hypot(v.x - s.x, v.z - s.z) > 1.5; if (d > (fora ? 260 : 62)) { v.hidden = true; v.g.visible = false; v.vx = v.vz = v.vf = 0; s.v = null; mostra(BA.im[s.k], s, 1); } }
     if (!perto) return; let b = null, bd = 48; for (const s of BA.spots) if (!s.v) { const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < bd) { bd = d; b = s; } } if (!b) return; let v = BA.pool.find((q) => q.hidden); if (!v && BA.pool.length < 5) v = fazLancha();
     if (!v) { let fd = bd + 6; for (const q of BA.pool) { if (q.touched || q.mode === 'player') continue; const d = Math.hypot(q.x - P.x, q.z - P.z); if (d > fd) { fd = d; v = q; } } // If all existing boats have been used or are nearby, a close berth must still be boardable.

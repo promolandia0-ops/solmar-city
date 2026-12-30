@@ -672,7 +672,7 @@
       const prev = G.onAct;
       G.onAct = () => (prev && prev()) || onAct();
       for (let i = 0; i < 2; i++) makeDriver(i ? 'woman' : 'man'); // [Veículos] extra drivers for thrown motoboys / bus drivers
-      G.carjack = { seq: () => S, api: { L2W, W2L, applyPose, hipH, useCar, place, seatY, carona, solta, porta: (a) => { RIG.a2 = a; }, OPEN, seat: () => SEAT, HX: () => HX, sd: () => RIG.sd, tipo: (v) => typeOf(v).style, bloqueada: doorBlocked }, busy: () => !!S, sairJa: () => { const v = G.Player.vehicle; if (v && !S) startExit(v); }, proxy, abort, drivers, rigV: () => RIG.v,
+      G.carjack = { entrarRavi: startEnter, seq: () => S, api: { L2W, W2L, applyPose, hipH, useCar, place, seatY, carona, solta, porta: (a) => { RIG.a2 = a; }, OPEN, seat: () => SEAT, HX: () => HX, sd: () => RIG.sd, tipo: (v) => typeOf(v).style, bloqueada: doorBlocked }, busy: () => !!S, sairJa: () => { const v = G.Player.vehicle; if (v && !S) startExit(v); }, proxy, abort, drivers, rigV: () => RIG.v,
         // [Veículos] spawn a skinned civilian thrown on the ground (crashed motoboy, carjacked bus driver…)
         throwDriver(x, y, z, vx, vz, v, lie) { const d = getDriver(); d.v = v || null; d.x = x; d.y = y; d.z = z; d.h = 0; d.st = 'fall'; d.t = 0; d.c.root.visible = true; d.pose = null; G.People.startFall(d, vx, vz); d.fall.lie = lie || 1.6 + Math.random(); return d; } };
       ok = true;
