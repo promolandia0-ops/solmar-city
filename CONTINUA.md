@@ -44,5 +44,6 @@ Dono: Jaime. Fala português do Brasil, usa o celular (S24 Ultra). Respostas cur
 - No APK, `build.sh` precisa copiar `audio/voz` e `models/rostos.js`.
 
 ## Andamento (29/12, noite)
-- No GitHub: versão 3.1, com a missão "O Malote", GPS e sons novos.
-- Próxima: refazer a cena filmada do capítulo 1 (`video/cap1.mp4`). Ele reprovou: rosto deformando, braços duros, sem gesto, voz antiga do Ravi. Vale considerar fazer com `js/ato.js`, que não custa render.
+- No GitHub: versão 3.1.1, com a missão "O Malote", GPS, sons novos e a voz nova do Ravi também no filme do capítulo 1.
+- Ele relatou o jogo todo sem som uma vez na 3.1; voltou ao reabrir. Causa não encontrada aqui; a 3.1.1 tem uma guarda que religa o áudio.
+- Próxima: refazer a imagem do filme do capítulo 1 (`video/cap1.mp4`). Ele reprovou: rosto deformando, braços duros, sem gesto. Vale considerar fazer com `js/ato.js`, que não custa render.

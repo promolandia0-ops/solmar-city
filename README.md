@@ -72,3 +72,8 @@ Este é um build de testes. Para distribuição comercial, prepare posteriorment
 - Rostos: `models/rostos.js` (11 formas por personagem). Falas e legendas: `js/falas1.js` e `audio/voz/`.
 - GPS refeito (`js/gps.js`): segue as ruas, recalcula ao errar, mostra a próxima curva.
 - Sons novos de armas, carros, pneus, portas, queda e explosão (`js/som.js`).
+
+### 3.1.1
+
+- Cena do capítulo 1 com a voz nova do Ravi e a abertura sem as árvores piscando.
+- Guarda do som (`G.somGuarda`, em `js/game.js`): se o celular cortar o áudio, o jogo religa sozinho.

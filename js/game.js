@@ -225,6 +225,12 @@
     // volume groups used by the settings menu
     const bus = (n) => { const g = AC.createGain(); g.connect(comp); return g; }, B = (G.buses = { master, comp, fx: bus(), engine: bus(), amb: bus(), voice: bus() }); B.gun = AC.createGain(); B.gun.connect(lim);
     G.AC = AC; G.sfxOut = B.fx; G.ambOut = B.amb; G.voiceOut = B.voice;
+    // sound guard: a phone may stop the audio (call, film, other app) or a bad sample may lock the compressors; the game turns it back on by itself
+    { const olho = AC.createAnalyser(), W_ = new Float32Array(256); let C1 = comp, L1 = lim, tA = -1, par = 0; olho.fftSize = 256; clip.connect(olho);
+      G.somGuarda = () => { if (document.hidden || G.paused || window.CENA_FIM || AC.state === 'closed' || !document.body.classList.contains('playing')) { tA = -1; par = 0; return ''; } if (AC.state !== 'running') { AC.resume().catch(() => {}); return 'religou'; }
+        par = AC.currentTime === tA ? par + 1 : 0; tA = AC.currentTime; if (par >= 2) { par = 0; AC.suspend().then(() => AC.resume()).catch(() => {}); return 'destravou'; }
+        olho.getFloatTimeDomainData(W_); if (W_.every((x) => isFinite(x))) return ''; const c = AC.createDynamicsCompressor(), l = AC.createDynamicsCompressor(); set(c, -18, 12, 6, 0.006, 0.18); set(l, -4, 3, 16, 0.002, 0.09); for (const n of ['fx', 'engine', 'amb', 'voice']) { B[n].disconnect(); B[n].connect(c); } B.gun.disconnect(); B.gun.connect(l); C1.disconnect(); L1.disconnect(); c.connect(l); l.connect(clip); C1 = c; L1 = l; B.comp = c; console.warn('[som] refeito'); return 'refez'; };
+      setInterval(G.somGuarda, 1500); }
     G.applyVol = () => { const S = G.CFG || { vol: 1, vEng: 1, vFx: 1, vVoice: 1, vAmb: 1 }, t = AC.currentTime, s = (g, x) => g.gain.setTargetAtTime(x, t, 0.03); s(master, 0.9 * S.vol); s(B.fx, S.vFx); s(B.gun, S.vFx * 1.35); s(B.engine, S.vEng); s(B.amb, S.vAmb); s(B.voice, S.vVoice * 1.1); }; G.applyVol();
     const noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // ocean
