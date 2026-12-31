@@ -168,7 +168,7 @@
   G.register({ name: 'historia', label: 'Contando a história…',
     init() {
       if (!casa() || !casa().K || !G.Veh) return; try { carroRavi(true); montaPorta(); } catch (e) { console.error('[carro do Ravi]', e); }
-      const a = casa().K.P(-3, 0.4); G.Places.spots.unshift({ x: a[0], z: a[1], r: 1.5, get label() { return sv.feito.m1 ? 'JOGAR DE NOVO: O MALOTE' : 'COMEÇAR: CAPÍTULO 1'; }, on: () => !est && !ocupado, act: () => H.comeca(), icon: ['#ffd27a', '★', a[0], a[1]], name: 'História' });
+      const a = casa().K.P(-3, 0.4); G.Places.spots.unshift({ x: a[0], z: a[1], r: 1.5, get label() { return sv.feito.m1 ? 'JOGAR DE NOVO: O MALOTE' : 'COMEÇAR: CAPÍTULO 1'; }, on: () => !est && !ocupado && !G.Convite?.disponivel() && !G.Convite?.fase, act: () => H.comeca(), icon: ['#ffd27a', '★', a[0], a[1]], name: 'História' });
       const play = $('play'); if (play && !$('hist')) {
         const b = document.createElement('button'), entra = (f) => { $('fade').style.opacity = 1; play.click(); let n = 0; const w = setInterval(() => { if (document.body.classList.contains('playing')) { clearInterval(w); f(); } else if (++n > 200) { clearInterval(w); $('fade').style.opacity = 0; } }, 50); };
         // new: HISTÓRIA · in the middle of the mission: the main button goes back to it · done: the main button goes on, playing it again asks first

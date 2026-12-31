@@ -267,7 +267,7 @@
   }
 
   G.TransicaoHistoria = {
-    shot, view, gameplayView, aerial, clearMotion,
+    shot, view, gameplayView, aerial, clearMotion, clearance,
     async troca({ origem, personagem, destino, mover }) {
       const previous = G.camOverride;
       try {

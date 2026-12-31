@@ -22,6 +22,12 @@ with sync_playwright() as p:
  page.on('console',lambda m: (errors.append('CONSOLE '+m.text),print('CONSOLE',m.text[:600],flush=True)) if m.type=='error' else None)
  page.on('requestfailed',lambda r: (errors.append('FAILED '+r.url+' '+str(r.failure)),print('FAILED',r.url,r.failure,flush=True)) if r.url.startswith('http://127.0.0.1') else None)
  page.route('**/js/core.js',lambda route: route.fulfill(body=stub+(root/'js/core.js').read_text(),content_type='application/javascript')) if NOGL else page.route('**/js/core.js',lambda route: route.fulfill(body=(root/'js/core.js').read_text().replace('stencil: false','stencil: false, preserveDrawingBuffer: true'),content_type='application/javascript'))
+ if len(sys.argv)>1 and pathlib.Path(sys.argv[1]).name=='convite-retoma.js':
+  page.add_init_script("""
+    localStorage.setItem('solmar_hero','moreno');
+    localStorage.setItem('solmar_hist',JSON.stringify({feito:{m1:1},convite:{fase:'pier',lojaCarro:true,compras:['camPreta','calPreta']}}));
+    localStorage.setItem('solmar_visual_moreno',JSON.stringify({camisa:'camPreta',calca:'calPreta'}));
+  """)
  # Prevent external font calls from affecting test; assets remain local.
  page.route('https://**/*',lambda route: route.abort())
  try:

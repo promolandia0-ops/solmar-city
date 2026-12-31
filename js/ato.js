@@ -15,22 +15,22 @@
 
   // ================================================================ recorded lines
   const BUF = new Map(); let atual = null; const F_ = (id) => window.FALAS1 && window.FALAS1[id];
-  A.carrega = (ids) => Promise.all(ids.map((id) => { if (BUF.has(id)) return BUF.get(id); const p = fetch('audio/voz/m1_' + String(id).padStart(2, '0') + '.ogg').then((r) => { if (!r.ok) throw new Error('voz ' + id); return r.arrayBuffer(); }).then((b) => new OfflineAudioContext(1, 1, 32000).decodeAudioData(b)).catch((e) => { console.warn('[fala]', id, e.message || e); return null; }); BUF.set(id, p); p.then((b) => BUF.set(id, b)); return p; }));
+  A.carrega = (ids) => Promise.all(ids.map((id) => { if (BUF.has(id)) return BUF.get(id); const p = fetch('audio/voz/' + (id >= 101 ? 'm2_' + String(id - 100).padStart(2, '0') : 'm1_' + String(id).padStart(2, '0')) + '.ogg').then((r) => { if (!r.ok) throw new Error('voz ' + id); return r.arrayBuffer(); }).then((b) => new OfflineAudioContext(1, 1, 32000).decodeAudioData(b)).catch((e) => { console.warn('[fala]', id, e.message || e); return null; }); BUF.set(id, p); p.then((b) => BUF.set(id, b)); return p; }));
   A.solta = () => BUF.clear();
   // the inside of a car: a few very short reflections, no echo
   let ir = null; const cabine = (ac) => { if (ir) return ir; const n = Math.round(ac.sampleRate * 0.055); ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (const [ms, a] of c ? [[2.9, 0.5], [6.1, -0.34], [9.7, 0.24], [15.2, 0.13], [23, -0.07]] : [[3.7, 0.48], [5.2, 0.32], [10.9, -0.25], [16.8, 0.12], [26, 0.06]]) { const i = Math.round(ms / 1000 * ac.sampleRate); d[i] += a; d[i + 1] += a * 0.6; d[i + 2] += a * 0.3; } for (let i = 0; i < n; i++) d[i] += (Math.random() - 0.5) * 0.05 * Math.exp(-i / n * 6); } return ir; };
   // o: {carro: true, pan: () => -1..1, dist: () => m, fim}
   A.fala = (id, o = {}) => {
     const F = F_(id); if (!F) return null; A.para(); const f = (atual = { id, quem: F[0], tx: F[1], dur: F[2], boca: F[3], ped: F[4], ip: 0, o, off: 0, w0: performance.now(), ac0: 0, src: null, fim: false }), ac = G.AC, b = BUF.get(id);
-    if (ac && b && b.duration) { f.b = b; const g = (f.g = ac.createGain()), p = (f.p = ac.createStereoPanner ? ac.createStereoPanner() : null), hp = ac.createBiquadFilter(), eq = ac.createBiquadFilter(), hs = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85; eq.type = 'peaking'; hs.type = 'highshelf'; hs.frequency.value = 5200;
+    if (ac && b && b.duration) { f.b = b; const g = (f.g = ac.createGain()), p = (f.p = ac.createStereoPanner ? ac.createStereoPanner() : null), hp = ac.createBiquadFilter(), eq = ac.createBiquadFilter(), hs = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = o.telefone ? 320 : 85; eq.type = 'peaking'; hs.type = o.telefone ? 'lowpass' : 'highshelf'; hs.frequency.value = o.telefone ? 3400 : 5200;
       if (o.carro) { eq.frequency.value = 230; eq.Q.value = 0.8; eq.gain.value = 2.2; hs.gain.value = -3.2; } else { eq.frequency.value = 2600; eq.Q.value = 0.7; eq.gain.value = 1.2; hs.gain.value = 0; }
       hp.connect(eq); eq.connect(hs); hs.connect(g); if (o.carro) { const cv = ac.createConvolver(), w = ac.createGain(); cv.normalize = false; cv.buffer = cabine(ac); w.gain.value = 0.42; hs.connect(cv); cv.connect(w); w.connect(g); } if (p) { g.connect(p); p.connect(G.voiceOut || G.sfxOut); } else g.connect(G.voiceOut || G.sfxOut); f.ent = hp; g.gain.value = o.vol || 1.5; toca(f); }
-    A.legenda(F[4] ? F[4][0][1] : F[1], F[0]); return f;
+    A.legenda(F[4] ? F[4][0][1] : F[1], o.telefone ? 'U' : F[0]); return f;
   };
   const toca = (f) => { const ac = G.AC, s = (f.src = ac.createBufferSource()); s.buffer = f.b; s.connect(f.ent); s.start(0, Math.min(f.off, f.b.duration)); f.ac0 = ac.currentTime - f.off; };
   const tempo = (f) => (f.src ? G.AC.currentTime - f.ac0 : f.parado != null ? f.parado : (performance.now() - f.w0) / 1000);
   A.para = (suave) => { const f = atual; atual = null; if (!f) return; if (f.src) { const s = f.src; try { if (suave) { f.g.gain.setTargetAtTime(0, G.AC.currentTime, 0.04); s.stop(G.AC.currentTime + 0.2); } else s.stop(); } catch (e) {} f.src = null; } A.legenda(''); };
-  A.falando = () => { const f = atual; if (!f) return null; f.t = tempo(f); if (f.t >= f.dur) { A.para(); return null; } if (f.ped && f.ip < f.ped.length - 1 && f.t >= f.ped[f.ip + 1][0]) A.legenda(f.ped[++f.ip][1], f.quem); return f; };
+  A.falando = () => { const f = atual; if (!f) return null; f.t = tempo(f); if (f.t >= f.dur) { A.para(); return null; } if (f.ped && f.ip < f.ped.length - 1 && f.t >= f.ped[f.ip + 1][0]) A.legenda(f.ped[++f.ip][1], f.o.telefone ? 'U' : f.quem); return f; };
   // the pause menu also stops who is talking
   setInterval(() => { const f = atual; if (!f || !f.b) return; if (G.paused && f.src) { f.off = tempo(f); try { f.src.stop(); } catch (e) {} f.src = null; f.parado = f.off; } else if (!G.paused && f.parado != null) { f.parado = null; toca(f); } }, 120);
   const boca = (f) => { const u = cl(f.t / 0.04 - 0.5, 0, f.boca.length / 5 - 1.001), i = Math.floor(u), k = u - i, r = []; for (let c = 0; c < 5; c++) r.push(lerp(+f.boca[i * 5 + c] || 0, +f.boca[i * 5 + 5 + c] || 0, k) / 9); return r; };
@@ -41,7 +41,7 @@ body.incar #atoL{bottom:calc(16vh + env(safe-area-inset-bottom))}body.cena #atoL
 body.cena #hOb,body.cena #hpBox,body.cena .cbB,body.cena #cbWeap,body.cena #cbX,body.cena #avH,body.cena #avM,body.cena #phone,body.cena #painel,body.cena #msg{visibility:hidden!important}
 #atoT{position:fixed;inset:0;z-index:62;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;opacity:0;transition:opacity .6s;text-align:center;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.75)}#atoT.on{opacity:1}#atoT i{font:600 clamp(14px,4vh,19px) 'Barlow Condensed',sans-serif;letter-spacing:.2em;font-style:normal;color:#ffd27a}#atoT h2{margin:0;font:400 clamp(40px,14vh,84px)/1 Anton,Impact,sans-serif;letter-spacing:.02em}#atoT p{margin:4px 0 0;font:500 clamp(17px,5vh,24px) 'Barlow Condensed',sans-serif}`; document.head.appendChild(css);
   const el = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h || ''; document.body.appendChild(e); return e; }, leg = el('atoL', '<b></b><span></span>'), bar = el('atoB', '<span>Toque de novo para pular</span>'), tit = el('atoT', '<i></i><h2></h2><p></p>');
-  const NOME = { R: ['Ravi', '#ffce7a'], T: ['Theo', '#8fd0ff'], D: ['Dênis', '#9be08c'], V: ['Valter', '#e6d9f5'] };
+  const NOME = { R: ['Ravi', '#ffce7a'], T: ['Theo', '#8fd0ff'], D: ['Dênis', '#9be08c'], V: ['Valter', '#e6d9f5'], U: ['Voz desconhecida', '#e6d9f5'] };
   A.legenda = (t, q) => { leg.classList.toggle('on', !!t); if (!t) return; const n = NOME[q]; leg.firstChild.textContent = n ? n[0] + ':' : ''; leg.firstChild.style.color = n ? n[1] : '#fff'; leg.lastChild.textContent = t; };
   let titT = 0; A.titulo = (a, b, c, s = 4.6) => { if (G.toast) G.toast('', 0.01); tit.children[0].textContent = a || ''; tit.children[1].textContent = b || ''; tit.children[2].textContent = c || ''; tit.classList.add('on'); clearTimeout(titT); titT = setTimeout(() => tit.classList.remove('on'), s * 1000); };
 
@@ -103,6 +103,15 @@ body.cena #hOb,body.cena #hpBox,body.cena .cbB,body.cena #cbWeap,body.cena #cbX,
       if (c.A.walk) { c.ph = (c.ph + V_ * dt / (G.People.WALK_L || 1.35)) % 1; c.A.walk.timeScale = 0; c.A.walk.time = c.ph * c.A.walk.getClip().duration; }
       for (const n in c.A) { const q = w[n] || 0; c.w[n] = (c.w[n] || 0) + (q - (c.w[n] || 0)) * ex(5.5, dt); c.A[n].setEffectiveWeight(c.w[n] < 0.002 ? 0 : c.w[n]); } if (c.A.talk) c.A.talk.timeScale = 0.86 + 0.1 * Math.sin(t * 0.4 + this.sd); if (c.A[bs]) c.A[bs].timeScale = this.ts || 1;
       c.root.position.set(this.x, this.y, this.z); c.root.rotation.set(0, this.h, 0); c.mix.update(dt); c.root.updateMatrixWorld(true);
+      if (this.agacha > 0) {
+        // Match the sole height before and after bending the knees.
+        const foot = () => wp(B.LeftFoot, V()).lerp(wp(B.RightFoot, V()), .5);
+        const anchor = foot(), k = this.agacha;
+        G.carjack.api.applyPose(c, {sit:.94*k,knee:1.83,duck:1.35*k,spread:.1*k});
+        c.root.updateMatrixWorld(true);
+        c.root.position.add(anchor.sub(foot()));
+        c.root.updateMatrixWorld(true);
+      }
       // ---- spine: leaning, breathing, never a statue
       const R = v5.set(Math.cos(this.h), 0, -Math.sin(this.h)).clone(); this.inclA += (this.incl - this.inclA) * ex(3, dt); const en = f ? boca(f)[0] : 0; this.en = (this.en || 0) + (en - (this.en || 0)) * ex(9, dt); const b_ = this.inclA + ruido(t * 0.7, this.sd) * 0.012 + this.en * 0.03; gira(B.Spine1, R, b_ * 0.5); gira(B.Spine2, R, b_ * 0.5); gira(B.Spine1, UP, ruido(t * 0.45, this.sd + 3) * 0.03);
       if (this.ombro > 0.01) for (const s of ['Left', 'Right']) { const a = v4.set(Math.sin(this.h), 0, Math.cos(this.h)); gira(B[s + 'Shoulder'], a.clone(), (s === 'Left' ? 1 : -1) * 0.2 * this.ombro); }
@@ -177,7 +186,7 @@ body.cena #hOb,body.cena #hpBox,body.cena .cbB,body.cena #cbWeap,body.cena #cbX,
     async roda(roteiro, fim, o = {}) {
       this.o = o; A.cena = this; document.body.classList.add('cena'); bar.classList.add('on'); this.ult = performance.now(); const h0 = G.inputHook; this.hk = G.inputHook = (i) => { if (h0) h0(i); if (A.cena !== this) return; i.mx = i.my = 0; i.thr = i.steer = 0; i.hb = i.nitro = i.horn = false; i.camDX = i.camDY = 0; if (i.b) for (const k in i.b) i.b[k] = 0; i.act = false; }; const ov = (this.ov = (dt) => { if (A.cena !== this) { if (G.camOverride === ov) G.camOverride = null; return false; } this.quadro(); return true; }); G.camOverride = ov; let av = 0;
       const tq = (e) => { e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (t - av < 3000 && t - av > 250) { this.pula(); return; } if (t - av >= 3000) { av = t; bar.firstChild.classList.add('on'); setTimeout(() => bar.firstChild.classList.remove('on'), 2700); } }; bar.addEventListener('pointerdown', tq);
-      let pulou = false; try { await roteiro(this); } catch (e) { if (e !== PULOU) console.error('[cena]', e.stack || e); pulou = true; }
+      let pulou = false; try { await roteiro(this); } catch (e) { if (e !== PULOU) { this.error = e; console.error('[cena]', e.stack || e); } pulou = true; }
       bar.removeEventListener('pointerdown', tq); bar.firstChild.classList.remove('on'); A.para(); if (pulou || o.escurece) { fade(1); await espera(380); } await fim(pulou); A.cena = null; if (G.camOverride === ov) G.camOverride = null; if (G.inputHook === this.hk) G.inputHook = h0; G.cam.init = 0; bar.classList.remove('on'); document.body.classList.remove('cena'); fade(0); return pulou;
     }
     pula() { this.fim_ = true; const L = this.esp; this.esp = []; for (const q of L) q.no(PULOU); }
@@ -185,12 +194,12 @@ body.cena #hOb,body.cena #hpBox,body.cena .cbB,body.cena #cbWeap,body.cena #cbX,
     s(seg_) { const t = this.t + seg_; return this.ate(() => this.t >= t, seg_ + 5); }
     // says a line; resolves when it ends. o: {cedo: s earlier}
     diz(id, o) { const p = this.diz_(id, o); p.catch(() => {}); return p; }
-    async diz_(id, o = {}) { if (this.fim_) throw PULOU; const a = this.at.find((q) => q.nome === (F_(id) || [])[0]); A.fala(id, { vol: 1.55, pan: () => (a ? this.panDe(a) : 0) }); const D = (F_(id) || [0, 0, 1])[2] - (o.cedo || 0), t0 = this.t; await this.ate(() => { const f = atual; return !f || f.id !== id || (f.t || 0) >= D || this.t - t0 > D + 3; }, D + 6); }
+    async diz_(id, o = {}) { if (this.fim_) throw PULOU; const a = this.at.find((q) => q.nome === (F_(id) || [])[0]); A.fala(id, { vol: 1.55, telefone: o.telefone, pan: () => (a ? this.panDe(a) : 0) }); const D = (F_(id) || [0, 0, 1])[2] - (o.cedo || 0), t0 = this.t; await this.ate(() => { const f = atual; return !f || f.id !== id || (f.t || 0) >= D || this.t - t0 > D + 3; }, D + 6); }
     panDe(a) { v1.copy(a.cab(v2)).project(G.camera); return cl(v1.x * 0.35, -0.4, 0.4); }
     quadro() {
       const n = performance.now(); let dt = Math.min(0.2, Math.max(0.001, (n - this.ult) / 1000)); this.ult = n; dt *= A.vel_ || 1; this.t += dt; A.falando(); if (atual && atual.p && atual.o.pan) atual.p.pan.value = atual.o.pan();
       for (const f of this.cada) f(dt, this.t); for (const a of this.at) a.passo(dt); Mala.passo(); for (const f of this.depois || []) f(dt, this.t);
-      const c = G.camera; if (this.pl) { this.tp += dt; this.pl(this.tp, dt); const t = this.t, k = this.tremor * 0.0042; c.position.copy(this.cp); c.position.x += ruido(t * 0.9, 1) * k * 1.6; c.position.y += ruido(t * 0.8, 2) * k * 1.6; v3.copy(this.cl); const d = v3.distanceTo(this.cp); v3.x += ruido(t * 0.75, 3) * k * d; v3.y += ruido(t * 0.85, 4) * k * d; c.lookAt(v3); if (Math.abs(c.fov - this.fov) > 0.02) { c.fov = this.fov; c.updateProjectionMatrix(); } }
+      const c = G.camera; if (this.pl) { this.tp += dt; this.pl(this.tp, dt); this.o.ajustaCamera?.(this.cl,this.cp); const t = this.t, k = this.tremor * 0.0042; c.position.copy(this.cp); c.position.x += ruido(t * 0.9, 1) * k * 1.6; c.position.y += ruido(t * 0.8, 2) * k * 1.6; v3.copy(this.cl); const d = v3.distanceTo(this.cp); v3.x += ruido(t * 0.75, 3) * k * d; v3.y += ruido(t * 0.85, 4) * k * d; c.lookAt(v3); if (Math.abs(c.fov - this.fov) > 0.02) { c.fov = this.fov; c.updateProjectionMatrix(); } }
       const P = G.Player; if (P && P.c && !this.mostraP) P.c.root.visible = false; const z = this.o.zona; if (z && G.People.peds) for (const p of G.People.peds) if (p.c.root.visible && Math.hypot(p.x - z[0], p.z - z[1]) < z[2]) p.c.root.visible = false; if (this.o.some) for (const q of this.o.some()) if (q) q.visible = false;
       for (const q of this.esp.slice()) if (q.f() || this.t > q.t) { const i = this.esp.indexOf(q); if (i >= 0) this.esp.splice(i, 1); q.ok(); }
     }

@@ -243,12 +243,13 @@ window.VIN = (function () {
 #bmRoute,#bmClear{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:#c86bff;color:#fff;font:20px Anton,sans-serif;padding:12px 22px;border-radius:999px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5);min-height:52px}#bmRoute{left:50%;transform:translateX(-50%)}#bmClear{left:max(14px,env(safe-area-inset-left));background:#4a2a5c}
 #bmClose{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;font:22px Anton,sans-serif;background:#fff;color:#111;border-radius:999px;padding:8px 20px;min-height:48px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 #bmHint{position:absolute;left:50%;bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);font-size:17px;opacity:.85;text-shadow:0 1px 4px #000;white-space:nowrap}
+#bmTop{top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:auto;width:190px;display:block;overflow-y:auto;overflow-x:hidden;padding:12px;background:rgba(12,17,24,.94);border:1px solid rgba(239,194,102,.35);border-radius:12px;touch-action:pan-y}
+#bmTop h2{color:#f1ca76;font-size:23px;margin:0 0 8px}#bmCategories{display:grid;gap:3px}.bmCat{width:100%;min-height:34px;text-align:left;border:0;border-radius:6px;background:transparent;color:#eee;font:600 14px sans-serif;padding:7px}.bmCat.active{background:#b48636;color:#111}.bmCat span{float:right;opacity:.75}#bmPlace{display:none;position:absolute;right:16px;bottom:85px;max-width:220px;background:rgba(12,17,24,.94);border-left:3px solid #e8bf66;border-radius:8px;padding:10px 14px;color:white;font:600 15px sans-serif}#bmPlace.on{display:block}#bmPlace small{display:block;color:#ccc;margin-top:5px}@media(max-height:500px){#bmTop{width:155px;padding:7px}.bmCat{font-size:12px;min-height:28px;padding:5px}#bmHint{display:none}}
 #fade{position:fixed;inset:0;background:#000;z-index:45;opacity:0;pointer-events:none;transition:opacity .35s}
 </style>
 <div id="bigmap"><canvas id="bm"></canvas>
-  <div id="bmTop"><h2>MAPA</h2>
-    <button class="chip" data-go="praia">Praia</button><button class="chip" data-go="pier">Píer</button><button class="chip" data-go="centro">Centro</button><button class="chip" data-go="farol">Farol</button><button class="chip" data-go="campinho">Campinho</button><button class="chip" data-go="serra">Serra</button><button class="chip" data-go="loja">Loja de Armas</button><button class="chip" data-go="portobravo">Porto Bravo</button><button class="chip" data-go="santaluz">Santa Luz</button><button class="chip" data-go="aeroporto">Aeroporto</button><button class="chip" data-go="quebrada">Vila Quebrada</button><button class="chip" data-go="vermelha">Vila Vermelha</button><button class="chip" data-go="parque">Parque Central</button><button class="chip" data-go="jardim">Jardim Esmeralda</button><button class="chip" data-go="montanha">Serra Grande</button><button class="chip" data-go="ilhas">Ilhas do Sol</button><button class="chip" data-go="marina">Marina</button>
-    </div>
+  <nav id="bmTop" aria-label="Categorias do mapa"><h2>MAPA</h2><div id="bmCategories"></div></nav>
+  <div id="bmPlace" role="status"></div>
   <button id="bmCfg"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.400 13a7.600 7.600 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.400 7.400 0 0 0-1.700-1L15 3.200h-4l-.4 2.700a7.400 7.400 0 0 0-1.700 1l-2.500-1-2 3.500L6.600 11a7.600 7.600 0 0 0 0 2l-2.200 1.600 2 3.500 2.500-1a7.400 7.400 0 0 0 1.700 1l.4 2.700h4l.4-2.700a7.400 7.400 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg> Configurações</button>
   <button id="bmClose">✕ FECHAR</button>
   <div id="bmHint">Toque no mapa pra escolher o destino · arraste pra mover · pinça pra zoom</div>
@@ -349,10 +350,12 @@ window.VIN = (function () {
 <script src="js/nautica29.js"></script>
 <script src="js/cheats29.js"></script>
 <script src="js/falas1.js"></script>
+<script src="js/falas2.js"></script>
 <script src="js/historia.js"></script>
 <script src="js/ato.js"></script>
 <script src="js/transicao-historia.js"></script>
 <script src="js/malote.js"></script>
+<script src="js/convite.js"></script>
 <script src="js/save.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/game.js"></script>

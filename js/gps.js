@@ -89,8 +89,11 @@
   // op.acesso: [x, z] of the gate or parking place, when the caller knows it; op.raio: how near counts as arrived; op.fica: the caller decides when it is over
   GPS.set = (x, z, silent, op) => {
     const P = G.Player, o = P.vehicle || P; if (op || !silent) GPS.op = op || {}; if (GPS.op && GPS.op.acesso) [x, z] = GPS.op.acesso; const h = P.vehicle ? o.h : undefined, S = naRua(o.x, o.z, h), D = naRua(x, z);
-    const q = S && D ? rota(S, D, P.vehicle && Math.abs(o.vf || 0) > 2 ? h : undefined) : null; let path = q ? q.p : [[o.x, o.z], [x, z]];
-    path = path.filter((e, i) => !i || Math.hypot(e[0] - path[i - 1][0], e[1] - path[i - 1][1]) > 0.4); if (path.length < 2) path.push([x, z]);
+    const q = S && D ? rota(S, D, P.vehicle && Math.abs(o.vf || 0) > 2 ? h : undefined) : null;
+    // Never invent a direct line across the map if the street graph has no path.
+    if (!q) { GPS.clear(); if (!silent && G.toast) G.toast('Não foi possível traçar uma rota pelas ruas', 3); return false; }
+    let path = q.p;
+    path = path.filter((e, i) => !i || Math.hypot(e[0] - path[i - 1][0], e[1] - path[i - 1][1]) > 0.4); if (path.length < 2) path.push(path[0].slice());
     GPS.fimRua = D ? [D.x, D.z] : [x, z]; GPS.liga = !!(D && D.d > 1 && D.d < 45 && livre(D.x, D.z, x, z)); if (GPS.liga) path.push([x, z]); // the last metres off the street are only drawn when nothing stands in the way
     GPS.route = path; GPS.dest = [x, z]; GPS.t = 0; GPS.fora = 0; { const L = GPS.falta(); if (!silent || !GPS.total || L > GPS.total) GPS.total = L; }
     beacon.position.set(x, G.ground(x, z), z); beacon.visible = !(GPS.op && GPS.op.semLuz);
