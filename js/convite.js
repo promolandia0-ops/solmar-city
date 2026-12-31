@@ -272,10 +272,22 @@
     ]
   ];
 
-  function papeisPlano(gr,pos,angulo) {
+  async function imagemDoPlano(arquivo) {
+    const imagem=new Image();
+    imagem.src='img/convite/'+arquivo;
+    try {await imagem.decode();return imagem;}
+    catch {return null;}
+  }
+
+  function papeisPlano(gr,pos,angulo,dossie) {
     const cn=G.cv(1024,420),ctx=cn.getContext('2d');
     function foto(x,y,w,h,grupo){
       ctx.fillStyle='#e9dabc';ctx.fillRect(x,y,w,h);
+      if(dossie){
+        const metade=dossie.width/2;
+        ctx.drawImage(dossie,grupo===1?0:metade,0,metade,dossie.height/2,x+6,y+6,w-12,h-24);
+        return;
+      }
       ctx.fillStyle='#645e68';ctx.fillRect(x+6,y+6,w-12,h-24);
       for(let i=0;i<grupo;i++){
         const px=x+w*(i+1)/(grupo+1);
@@ -332,6 +344,10 @@
         c.fillStyle='#b5b5ae';c.fillRect(29,43,139,53);c.fillRect(167,65,61,31);
         c.fillStyle='#282a30';for(const bx of [55,144,206]){c.beginPath();c.arc(bx,101,12,0,Math.PI*2);c.fill();}
       }
+      if(dossie){
+        const origem=quantidade===3?[dossie.width/2,0]:quantidade===1?[0,0]:[0,dossie.height/2];
+        c.drawImage(dossie,...origem,dossie.width/2,dossie.height/2,7,7,242,124);
+      }
       c.font='14px system-ui';c.fillStyle='#25282c';c.fillText(tag,12,152);
       const m=folha(cv,.35,.22);m.position.copy(pos(x,.897,z));m.rotation.set(-Math.PI/2,angulo,0,'YXZ');
     }
@@ -350,14 +366,16 @@
       const entradas=falasPlano.flat();
       const ids=new Map(entradas.map((linha,index)=>[linha,201+index]));
       const prontas=entradas.map(linha=>ids.get(linha)).filter(id=>window.FALAS1[id]);
-      await A.carrega(prontas);
+      const [dossie,theoFoto]=await Promise.all([
+        imagemDoPlano('dossie.webp'),imagemDoPlano('theo.webp'),A.carrega(prontas)
+      ]);
       E=await preparaElenco();
       const {R,V:Valter,P:Pol}=E;
       const poe=(a,x,z,h)=>{const p=pos(x,0,z);a.poe(p.x,p.z,h,p.y);};
       const rota=(...pontos)=>pontos.map(([x,z])=>{const p=pos(x,0,z);return [p.x,p.z];});
       const volta=(a,h)=>a.anda([[a.x,a.z]],h,1);
       const aponta=()=>pos(1.7,2.12,-53);
-      const objetos=papeisPlano(grupo,pos,angulo);
+      const objetos=papeisPlano(grupo,pos,angulo,dossie);
       envelope=A.envelope();grupo.add(envelope);envelope.visible=false;
       const foto=G.cv(240,160),f=foto.getContext('2d');
       f.fillStyle='#d9ccab';f.fillRect(0,0,240,160);
@@ -366,6 +384,7 @@
       f.fillStyle='#203e69';f.fillRect(94,66,47,59);
       f.fillStyle='#c49071';f.beginPath();f.ellipse(117,58,13,18,0,0,Math.PI*2);f.fill();
       f.fillStyle='#161922';f.fillRect(102,40,29,10);
+      if(theoFoto)f.drawImage(theoFoto,7,7,226,127);
       f.font='13px system-ui';f.fillText('CASSINO DOURADO',10,151);
       imagemTheo=objetos.folha(foto,.143,.096);imagemTheo.visible=false;
       R.poe(P.x,P.z,angulo+Math.PI,P.y);

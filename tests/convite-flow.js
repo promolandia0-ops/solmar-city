@@ -8,7 +8,7 @@ async () => {
  const car=H.carro, shopMark=G.Sites.list.find(s=>s.key==='roupaC');car.x=shopMark.x;car.z=shopMark.z;car.vf=0;P.enterVehicle(car);await wait(()=>S.sv.convite.lojaCarro,5000);P.exitVehicle({x:shopMark.x,z:shopMark.z,h:0});
  S.poeP(...shop.till,0);P.y=shop.y;
  G.Lojas.cart.S=shop;G.Lojas.cart.l=['camPreta','calPreta'].map(id=>shop.items.find(i=>i.id===id));
- G.addMoney(300);const antes=G.money;await sleep(850);G.onAct();await wait(()=>!G.Lojas.cart.l.length,13000);
+ G.addMoney(300);const antes=G.money;await wait(()=>document.getElementById('bAct').textContent.includes('PAGAR $125'));G.onAct();await wait(()=>!G.Lojas.cart.l.length,20000);
  if(antes-G.money!==125||G.Convite.fase!=='roupa')throw Error('Pagamento ou validação de roupa');
  G.Food.use('camPreta');await sleep(650);if(G.Convite.fase!=='roupa')throw Error('Faltou a calça');
  G.Food.use('calPreta');await wait(()=>G.Convite.fase==='pier',5000);
