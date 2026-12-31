@@ -76,6 +76,21 @@
     if (G.Veh) G.Veh.inst = { IB, IG, IL, IW, IH };
   }
   let nCars = 0;
+  const contactCars=[];
+  const contactMatrix=new T.Matrix4(),contactRotation=new T.Quaternion();
+  const contactEuler=new T.Euler(),contactPos=new T.Vector3(),contactScale=new T.Vector3();
+  function contact(inst,v,info){
+    if(!v || v.float || G.isDeepWater(v.x,v.z,.6))return;
+    const ground=G.ground(v.x,v.z);
+    const support=v.mode==='traffic'?Math.min(v.y,ground+.22):
+      Number.isFinite(v.pf)&&Math.abs(v.y-v.pf)<2?Math.max(ground,v.pf):ground;
+    if(v.y-support>2.4)return;
+    contactEuler.set(v.slopeP||0,v.h,v.slopeR||0,'YXZ');
+    contactRotation.setFromEuler(contactEuler);
+    contactMatrix.compose(contactPos.set(v.x,support+.055,v.z),contactRotation,
+      contactScale.set(info.hw*v.sc[0],1,info.hl*v.sc[2]));
+    inst.setMatrixAt(inst.n++,contactMatrix);
+  }
   const RT = new Int8Array(MAXC).fill(-1); // wheels bought at the workshop (another class's wheel, scaled)
   const near = new Uint8Array(MAXC), NEARD = 38 * 38, FARD = 43 * 43;
   function compact() {
@@ -94,7 +109,7 @@
           for (let w = 0; w < 4; w++) if (on(mW, (k * 4 + w) * 16) && nw.n < 240) put(nw, mW, (k * 4 + w) * 16, RT[k] >= 0 ? RT[k] : t); }
         else if ((d2 < 9000) === (pass === 0) && b) { tnt(fb, put(fb, mB, o, ty[k]), k); if (on(mL, o)) put(fl, mL, o, ty[k]); }
         if (night && pass === 0 && on(mH, o)) put(gl, mH, o, 0);
-        if (pass === 0 && d2 < 14400) { const I = INFO[ty[k]], n = ao.n++, D = ao.instanceMatrix.array, q = n * 16; for (let i = 0; i < 16; i++) D[q + i] = s[so + i]; for (let i = 0; i < 3; i++) { D[q + i] *= I.hw; D[q + 8 + i] *= I.hl; D[q + 12 + i] += s[so + 4 + i] * 0.035; } }
+        if (pass === 0 && d2 < 14400) contact(ao,contactCars[k],INFO[ty[k]]);
       }
       if (!pass) fb.userData.ns = fb.n;
     }
@@ -362,7 +377,7 @@
   const M = new T.Matrix4(), Mw = new T.Matrix4(), MBase = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), Sv = new T.Vector3(), ZERO = new T.Matrix4().makeScale(0, 0, 0);
   function draw(v, dt) {
     if (v.kind === 'jet') { v.g.position.set(v.x, v.y, v.z); v.g.rotation.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); return; }
-    const k = v.k; let far = false, off = v.hidden;
+    const k = v.k; contactCars[k]=v; let far = false, off = v.hidden;
     if (!off && v.mode !== 'player') { const c = G.camera.position, e = G.camera.matrixWorld.elements, dx = v.x - c.x, dz = v.z - c.z, d2 = dx * dx + dz * dz; far = d2 > 2600; off = (d2 > 230000 || (d2 > 900 && dx * -e[8] + dz * -e[10] < 0)) && !(G.Traffic && G.Traffic.visivel(v.x, v.y || 0, v.z)); } // far or behind the camera: nothing to draw
     if (off) { IB.setMatrixAt(k, ZERO); IG.setMatrixAt(k, ZERO); IL.setMatrixAt(k, ZERO); IH.setMatrixAt(k, ZERO); for (let w = 0; w < 4; w++) IW.setMatrixAt(k * 4 + w, ZERO); return; }
     E.set(v.pitch || 0, v.h, v.roll || 0, 'YXZ'); Q.setFromEuler(E);

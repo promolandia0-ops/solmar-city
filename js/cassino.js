@@ -55,13 +55,33 @@
     const local=p=>({x:(p.x-x)*cos-(p.z-z)*sin,z:(p.x-x)*sin+(p.z-z)*cos});
     const entrada=G.Portas.correr({...mundo(0,-10.25),y,h:a,w:6,hh:3.35,R:2.8});
     const porta=G.Portas.add({...mundo(0,-43),y,h:a,w:1.61,hh:2.65,cor:'#5d3041',nome:'Sala reservada'});
-    G.Cassino={mundo,local,y,porta,entrada};
+    const acesso=mundo(28.4,-40.9), fundos=mundo(0,-41.3);
+    // Keep this barrier active independently of the streamed decorative mesh.
+    const paredeTraseira=mundo(0,-38.725);
+    G.addBox(paredeTraseira.x,paredeTraseira.z,27,.275,a,y+7,true,y);
+    G.Cassino={mundo,local,y,porta,entrada,acesso,fundos};
     const gr=new T.Group();gr.position.set(x,y,z);gr.rotation.y=a;G.scene.add(gr);
     placa(gr,'CASSINO',0,14.5,-12.55,14,3.4);
     placa(gr,'D O U R A D O',0,5.36,1.25,12,1.9,'#90eeff');
+    // One repeat texture across the gaming floor.
+    const tile=G.cv(128,128), ctx=tile.getContext('2d');
+    ctx.fillStyle='#321d37';ctx.fillRect(0,0,128,128);
+    ctx.strokeStyle='#704657';ctx.lineWidth=2;
+    for(const [u,v] of [[32,32],[96,96]]){
+      ctx.beginPath();ctx.ellipse(u,v,20,10,Math.PI/4,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(u,v,20,10,-Math.PI/4,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#a17b55';ctx.fillRect(u-2,v-2,4,4);
+    }
+    const mapa=new T.CanvasTexture(tile);
+    mapa.encoding=T.sRGBEncoding;mapa.wrapS=mapa.wrapT=T.RepeatWrapping;mapa.repeat.set(21,11);
+    const tapete=new T.Mesh(new T.PlaneGeometry(52.45,27.8),
+      new T.MeshStandardMaterial({map:mapa,roughness:1}));
+    tapete.rotation.x=-Math.PI/2;tapete.position.set(0,.019,-24.48);tapete.receiveShadow=true;gr.add(tapete);
+    placa(gr,'BAR DOURADO',0,3.44,-38,8,1.07);
     placa(gr,'SALA RESERVADA',0,2.98,-42.73,3.2,.68);
-    placa(gr,'TEXAS HOLD’EM',-12,2.87,-19,4,1);
-    placa(gr,'BLACKJACK',12,2.87,-19,4,1);
+    placa(gr,'TEXAS HOLD’EM',-12,3.04,-19,5.8,1);
+    placa(gr,'BLACKJACK',12,3.04,-19,5.8,1);
+    placa(gr,'ACESSO AOS FUNDOS  ›',28.4,1.8,-11,5,.75);
     for(const [u,v,h,c] of [[0,-9,3.8,0xffba79],[-11,-21,3.7,0xffdfb1],[11,-21,3.7,0xffdfb1],[0,-34,5,0xc7b5ff],[-12,-36,4,0xffb08a],[12,-36,4,0xffb08a],[0,-48,3.6,0xffce98]]){
       const luz=new T.PointLight(c,2.1,25);
       luz.position.set(u,h,v);gr.add(luz);

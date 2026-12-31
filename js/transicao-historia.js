@@ -280,17 +280,24 @@
         }
       } finally { G.camOverride = previous; }
     },
-    resultado({cash, xp, seconds, objectives}) {
+    resultado({cash, xp, seconds, objectives, title = 'O MALOTE'}) {
       const el = document.createElement('section');
       el.className = 'historia-resultado';
       el.setAttribute('aria-label','Missão concluída');
-      const time = Math.floor(seconds);
-      const timer = `${Math.floor(time/60)}:${String(time%60).padStart(2,'0')}`;
-      el.innerHTML = `<small>MISSÃO CONCLUÍDA</small><h2>O MALOTE</h2>
-        <dl><div><dt>Recompensa</dt><dd>$${cash}</dd></div>
-        <div><dt>Experiência</dt><dd>+${xp} XP</dd></div>
-        <div><dt>Tempo</dt><dd>${timer}</dd></div></dl>
-        <b>Objetivos concluídos</b><ul></ul>`;
+      el.innerHTML = '<small>MISSÃO CONCLUÍDA</small><h2></h2><dl></dl><b>Objetivos concluídos</b><ul></ul>';
+      el.querySelector('h2').textContent = title;
+      const stats = el.querySelector('dl');
+      function stat(label,value){
+        const box=document.createElement('div'), term=document.createElement('dt'), data=document.createElement('dd');
+        term.textContent=label;data.textContent=value;box.append(term,data);stats.append(box);
+      }
+      if(cash!=null)stat('Recompensa','$'+cash);
+      if(xp!=null)stat('Experiência','+'+xp+' XP');
+      if(seconds!=null){
+        const time=Math.floor(seconds);
+        stat('Tempo',Math.floor(time/60)+':'+String(time%60).padStart(2,'0'));
+      }
+      stats.hidden=!stats.firstChild;
       for (const objective of objectives) {
         const item = document.createElement('li');
         item.textContent = objective;

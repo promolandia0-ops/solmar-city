@@ -87,8 +87,21 @@
   }
   const livre = (x, z, X, Z) => { if (!G.rayCols) return true; const y = G.ground(x, z) + 0.9, Y = G.ground(X, Z) + 0.9; return G.rayCols(x, y, z, X, Y, Z) >= 0.98 && !(G.World && G.World.landSD && G.World.landSD((x + X) / 2, (z + Z) / 2) < 0); };
   // op.acesso: [x, z] of the gate or parking place, when the caller knows it; op.raio: how near counts as arrived; op.fica: the caller decides when it is over
+  GPS.emVoo = () => !!G.Player?.vehicle?.aer;
+  function marcaAerea(x,z) {
+    GPS.dest=[x,z];
+    GPS.route=null;GPS.fimRua=null;GPS.total=0;
+    beacon.position.set(x,G.ground(x,z),z);
+    beacon.visible=!(GPS.op&&GPS.op.semLuz);
+  }
   GPS.set = (x, z, silent, op) => {
-    const P = G.Player, o = P.vehicle || P; if (op || !silent) GPS.op = op || {}; if (GPS.op && GPS.op.acesso) [x, z] = GPS.op.acesso; const h = P.vehicle ? o.h : undefined, S = naRua(o.x, o.z, h), D = naRua(x, z);
+    const P = G.Player, o = P.vehicle || P; if (op || !silent) GPS.op = op || {}; if (GPS.op && GPS.op.acesso) [x, z] = GPS.op.acesso;
+    if (GPS.emVoo()) {
+      marcaAerea(x,z);
+      if(!silent)G.toast?.('Destino aéreo marcado',2);
+      return true;
+    }
+    const h = P.vehicle ? o.h : undefined, S = naRua(o.x, o.z, h), D = naRua(x, z);
     const q = S && D ? rota(S, D, P.vehicle && Math.abs(o.vf || 0) > 2 ? h : undefined) : null;
     // Never invent a direct line across the map if the street graph has no path.
     if (!q) { GPS.clear(); if (!silent && G.toast) G.toast('Não foi possível traçar uma rota pelas ruas', 3); return false; }
@@ -113,7 +126,24 @@
   GPS.falta = () => { const R = GPS.route; let L = 0; if (R) for (let i = 1; i < R.length; i++) L += Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]); return L; };
   GPS.naRua = naRua; GPS.rota = rota; GPS.clear = () => { GPS.route = null; GPS.dest = null; GPS.op = null; GPS.total = 0; if (beacon) beacon.visible = false; };
   // draw onto the mini/big map: toS(x,z) → [sx,sy]
-  GPS.draw = (ctx, toS, width) => {
+  GPS.draw = (ctx, toS, width, raioMini=0) => {
+    if (!GPS.dest) return;
+    if (GPS.emVoo()) {
+      let [x,y]=toS(...GPS.dest);
+      const meio=ctx.canvas.width/2;
+      const dx=x-meio,dy=y-meio,d=Math.hypot(dx,dy);
+      const fora=raioMini && d>raioMini;
+      if(fora){x=meio+dx*raioMini/d;y=meio+dy*raioMini/d;}
+      const r=Math.max(8,Math.min(16,width+.5));
+      ctx.save();ctx.translate(x,y);
+      if(fora)ctx.rotate(Math.atan2(dy,dx)+Math.PI/2);
+      ctx.fillStyle='#ffcb6b';ctx.strokeStyle='#181126';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(0,-r);
+      if(fora){ctx.lineTo(r*.78,r*.8);ctx.lineTo(0,r*.45);ctx.lineTo(-r*.78,r*.8);}
+      else{ctx.lineTo(r*.75,0);ctx.lineTo(0,r);ctx.lineTo(-r*.75,0);}
+      ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+      return;
+    }
     if (!GPS.route) return;
     ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
     for (const [w, col] of [[width + 3, 'rgba(25,5,50,.85)'], [width, '#8b45ff']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); GPS.route.forEach(([x, z], i) => { const [sx, sy] = toS(x, z); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); }
@@ -124,8 +154,20 @@
     name: 'gps', label: 'Calibrando o GPS…',
     init() { build(); buildBeacon(); },
     update(dt) {
-      if (!GPS.route) return;
+      if (!GPS.dest) return;
       const P = G.Player, o = P.vehicle || P;
+      if (GPS.emVoo()) {
+        if(GPS.route)marcaAerea(...GPS.dest);
+        const alt=o.y-G.ground(o.x,o.z);
+        if(!GPS.op?.fica && alt<3 && Math.hypot(o.x-GPS.dest[0],o.z-GPS.dest[1])<(GPS.op?.raio||25)){
+          GPS.clear();G.toast?.('Você chegou ao destino',2);
+        }
+        return;
+      }
+      if (!GPS.route) {
+        GPS.set(...GPS.dest,true);
+        return;
+      }
       beacon.material.opacity = 0.55 + 0.25 * Math.sin(G.clock * 3);
       const op = GPS.op || {}, dd = Math.hypot(o.x - GPS.dest[0], o.z - GPS.dest[1]); if (!op.fica && (dd < (op.raio || 25) || (!GPS.liga && Math.hypot(o.x - GPS.fimRua[0], o.z - GPS.fimRua[1]) < 14))) { G.toast && G.toast('Você chegou ao destino', 2); GPS.clear(); return; }
       // cut what was already driven; off the line for more than a second = a new route from the street where the car is
