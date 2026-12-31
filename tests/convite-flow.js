@@ -24,7 +24,7 @@ async () => {
  if(!JSON.parse(localStorage.getItem('solmar_hist')).feito.m2||!available||!open||etapaAntes!=='endereco')throw Error('Falha no fluxo de O Convite');
  for(const [x,nome] of [[-12,'Texas Hold’em'],[12,'Blackjack']]){
    piso(x,-16.7,0);
-   await wait(()=>G.actLabel?.includes(nome.toUpperCase()),10000);
+   await wait(()=>document.getElementById('bAct').textContent.includes(nome.toUpperCase()),10000);
    G.onAct();
    await wait(()=>document.querySelector('#mesaDourado[open]'),3500);
    const mesa=document.querySelector('#mesaDourado[open]');
