@@ -13,7 +13,26 @@ async () => {
  G.Food.use('camPreta');await sleep(650);if(G.Convite.fase!=='roupa')throw Error('Faltou a calça');
  G.Food.use('calPreta');await wait(()=>G.Convite.fase==='pier',5000);
  const acesso=G.Sites.list.find(s=>s.key==='pier'), ruaPier=G.GPS.naRua(acesso.x,acesso.z);car.x=ruaPier.x;car.z=ruaPier.z;car.vf=0;P.enterVehicle(car);await wait(()=>S.sv.convite.pierCarro,5000);const pier=G.Sites.pier;P.exitVehicle({x:pier[0],z:pier[1],h:0});P.y=G.standY(P.x,P.z,G.ground(P.x,P.z)+1);await wait(()=>G.Ato.cena);G.Ato.cena.pula();await wait(()=>G.Convite.fase==='endereco');
- const etapaAntes=G.Convite.fase; const dest=G.Sites.list.find(p=>p.key==='cassino');S.poeP(dest.x,dest.z,0);
- await sleep(1100);G.onAct();await wait(()=>G.Convite.dentroSala,6000);await sleep(750); const room={dentro:G.Convite.dentroSala,ground:G.ground(P.x,P.z),y:P.y,done:!!S.sv.feito.m2}; G.onAct();await wait(()=>!G.Convite.dentroSala,6000);
- if(!JSON.parse(localStorage.getItem('solmar_hist')).feito.m2)throw Error('Progresso perdido'); if (!available || !open || !parts.includes('camisa') || !parts.includes('calca') || etapaAntes !== 'endereco' || !room.dentro || !room.done || G.Convite.dentroSala || G.travelling) throw Error('Falha no fluxo de O Convite'); return {pierStreetDistance:ruaPier.d,available,shop:shop?.name,open,parts,pier,etapaAntes,room,saiu:!G.Convite.dentroSala,travel:G.travelling,save:S.sv.convite,voiceCount:Object.keys(FALAS1).filter(k=>+k>100).length};
+ const etapaAntes=G.Convite.fase, casino=G.Cassino;
+ const piso=(x,z,h)=>{const pt=casino.mundo(x,z);S.poeP(pt.x,pt.z,h);P.y=casino.y;};
+ piso(0,-41.9,0); await sleep(650);
+ if(S.sv.feito.m2||casino.porta.k!==0)throw Error('A sala deve começar fechada');
+ G.onAct();await wait(()=>casino.porta.k>.8,6500);
+ piso(0,-45,0);await wait(()=>G.Ato.cena,13000);
+ if(S.sv.feito.m2)throw Error('Conclusão antes do briefing');
+ G.Ato.cena.pula();await wait(()=>!!S.sv.feito.m2&&!G.Ato.cena,6500);
+ if(!JSON.parse(localStorage.getItem('solmar_hist')).feito.m2||!available||!open||etapaAntes!=='endereco')throw Error('Falha no fluxo de O Convite');
+ for(const [x,nome] of [[-12,'Texas Hold’em'],[12,'Blackjack']]){
+   piso(x,-16.7,0);
+   await wait(()=>G.actLabel?.includes(nome.toUpperCase()),10000);
+   G.onAct();
+   await wait(()=>document.querySelector('#mesaDourado[open]'),3500);
+   const mesa=document.querySelector('#mesaDourado[open]');
+   if(!mesa?.textContent.includes(nome))throw Error('Mesa indisponível: '+nome);
+   const click=text=>[...mesa.querySelectorAll('button')].find(b=>b.textContent===text)?.click();
+   if(x<0){click('Pagar 1');click('Mesa');click('Mesa');click('Mesa e revelar');if(!mesa.textContent.includes('Nova mão'))throw Error('Showdown ausente');}
+   else{click('Parar');if(!mesa.textContent.includes('Nova mão'))throw Error('Rodada de blackjack incompleta');}
+   click('Sair da mesa');await sleep(150);
+ }
+ return {available,shop:shop.name,parts,pier,etapaAntes,salaAberta:casino.porta.k>.8,briefingConcluido:true,mesas:2};
 }

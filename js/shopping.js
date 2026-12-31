@@ -8,6 +8,12 @@
 (function () {
   const G = window.G, T = G.T, DS = G.Dist, PL = G.Places, S = G.Sites, LJ = G.Lojas, PI = Math.PI, SH = (G.Shopping = {}), cl = G.clamp;
   const X0 = 690, Z0 = 590, RY = PI / 2, U = 35, D = 50, PIT = -4.6, FY = [PIT, 0.1, 5.1, 10.1], NM = ['S', 'T', '1', '2'], A = { u0: -9, u1: 9, v0: 9, v1: 27 }, L = { u0: -1.7, u1: 1.7, v0: 23.7, v1: 27 };
+  // Local coordinates used by the garage, the service room and Valter's board.
+  const garagem=[-30.2,30.2,3.8,46.2], rampa=[36,43.4,-6,29.6];
+  const deposito=[-28.5,-20.5,38.5,45.8], galeria=[-29.65,42.2];
+  SH.planta={garagem,rampa,deposito,galeria,patamar:[30.2,43.4,29.6,38.6],
+    elevador:[L.u0,L.u1,L.v0,L.v1],
+    pilares:[-20,-10,10,20].flatMap(u=>[14,25,36].map(v=>[u,v]))};
   const loc = (x, z) => [Z0 - z, X0 - x], W = (u, v) => [X0 - v, Z0 - u]; let Y = null; const y0 = () => (Y === null ? (Y = base(700, 560)) : Y), base = G.terrain;
   const inE = (u, v) => u > -35 && u < 48 && v > -8 && v < 51;
   G.terrain = (x, z) => { if (x > 638 && x < 699 && z > 541 && z < 626) { const q = loc(x, z); if (inE(q[0], q[1])) return y0() - 7.5; } return base(x, z); };
@@ -20,7 +26,7 @@
     // daylight: skylight over the atrium + glass front; the rest comes from the lamps
     const clar = (x, y, z, nx, ny) => { if (y < -0.5) return [0, 0]; const u = -z, v = -x, d = Math.hypot(Math.max(0, Math.abs(u) - 9), Math.max(0, 9 - v, v - 27)); return [Math.exp(-d / 3) * (0.3 + 0.45 * Math.max(0, ny)) + Math.exp(-Math.max(0, v) / 4.5) * 0.3, 0]; };
     const mk = (id, hide, o = {}) => { const K = PL.kit('shop_' + id, at[0], at[1], RY, 70, 50, hide); I.veste(K, { te: 1.2, solto: 1, ...o, luz: { day: 0.06, lamp: 0.42, fn: clar, ...o.luz } }); K.after = () => K.done(); PL.LATE.push(K); return K; };
-    const C = mk('casca', 900, { te: 1.8, F0: y1 }), CI = mk('miolo', 130, { te: 1.1, F0: y1 }), C1 = '#f4f1ea', AZ = '#1f3f6b', IX = '#d9dde0', LZ = { e: [1, 1.7], noc: 1, bot: 1 }; lv.push(mk('n0', 80, { F0: PIT, te: 1.8, luz: { lamp: 0.34 } }), mk('n1', 80, { F0: y1, te: 1, solto: 0 }), mk('n2', 80, { F0: y2, te: 1, solto: 0 }), mk('n3', 80, { F0: y3, te: 1, solto: 0 })); const FL = mk('flip', 80, { F0: y2, te: 0.8, cor: (u, n) => { u.uDay.value.setScalar(0.12); u.uLA.value.setRGB(1.25, 0.5, 1.15); u.uLB.value.setRGB(0.4, 0.95, 1.35); const t = G.clock; u.uE.value.set(1, 0.85 + 0.15 * Math.sin(t * 2.1), 0.8 + 0.2 * Math.sin(t * 1.3 + 2), 0.86 + 0.14 * Math.sin(t * 7) * Math.sin(t * 2.3)); void n; } }); SH.lv = lv; SH.C = C; SH.CI = CI; SH.FL = FL;
+    const C = mk('casca', 900, { te: 1.8, F0: y1 }), CI = mk('miolo', 130, { te: 1.1, F0: y1 }), C1 = '#e8edf0', AZ = '#263547', IX = '#d9dde0', LZ = { e: [1, 1.7], noc: 1, bot: 1 }; lv.push(mk('n0', 80, { F0: PIT, te: 1.8, luz: { lamp: 0.34 } }), mk('n1', 80, { F0: y1, te: 1, solto: 0 }), mk('n2', 80, { F0: y2, te: 1, solto: 0 }), mk('n3', 80, { F0: y3, te: 1, solto: 0 })); const FL = mk('flip', 80, { F0: y2, te: 0.8, cor: (u, n) => { u.uDay.value.setScalar(0.12); u.uLA.value.setRGB(1.25, 0.5, 1.15); u.uLB.value.setRGB(0.4, 0.95, 1.35); const t = G.clock; u.uE.value.set(1, 0.85 + 0.15 * Math.sin(t * 2.1), 0.8 + 0.2 * Math.sin(t * 1.3 + 2), 0.86 + 0.14 * Math.sin(t * 7) * Math.sin(t * 2.3)); void n; } }); SH.lv = lv; SH.C = C; SH.CI = CI; SH.FL = FL;
     const GL = (SH.gl = []), wq = (u, v, y) => { const q = W(u, v); return [q[0], Y + y, q[1]]; }, vidro = (u0, v0, u1, v1, a, b) => GL.push([wq(u0, v0, a), wq(u1, v1, a), wq(u1, v1, b), wq(u0, v0, b)]), mv = (K, f, u, v, r, fn) => K.k.at(u, v, r, fn, FY[f] - PL.F0); // MV furniture on storey f
     const wall = (K, u0, v0, u1, v1, y, h, col, gaps = [], th = 0.22, out) => { const al = v0 === v1, a0 = Math.min(al ? u0 : v0, al ? u1 : v1), a1 = Math.max(al ? u0 : v0, al ? u1 : v1); let t = a0; const sg = (a, b, yy, hh, c) => { if (b - a < 0.03) return; const m = (a + b) / 2, u = al ? m : u0, v = al ? v0 : m, w = al ? b - a : th, d = al ? th : b - a; K.box(u, v, w, d, yy, hh, col); if (out) K.outSkin(u, v, w, d, yy, hh, out[0], out[1]); if (c) K.col(u, v, w, d, yy + hh, yy, true); }; for (const [g0, g1, gh] of gaps) { sg(t, g0, y, h, 1); sg(g0, g1, y + (gh || 2.8), h - (gh || 2.8), 0); t = g1; } sg(t, a1, y, h, 1); };
     const slab = (K, y, holes, top, bot, R0 = [-U, U, 0, D]) => { for (const r of cut(R0, holes)) { const u = (r[0] + r[1]) / 2, v = (r[2] + r[3]) / 2, w = r[1] - r[0], d = r[3] - r[2]; K.box(u, v, w, d, y - 0.3, 0.29, bot); K.box(u, v, w, d, y - 0.02, 0.02, top); K.col(u, v, w, d, y, y - 0.32, true); } };
@@ -32,6 +38,17 @@
     wall(C, -U, D, U, D, 0, 15.6, C1, [], 0.3, ['#ece6da', 1]); wall(C, -U, 0, -U, D, 0, 15.6, C1, [], 0.3, ['#ece6da', -1]); wall(C, U, 0, U, D, 0, 10.2, C1, [], 0.3, ['#ece6da', 1]); wall(C, 11, 0, 11, D, 10.1, 5.4, C1, [[20, 28]], 0.24, ['#ece6da', 1]);
     for (const [a, b] of [[-U, -5], [5, U]]) C.glass(a, b, 0, 0.7, 9.4); C.out(0, -0.1, 10.4, 0.7, 6.2, 3.8, AZ); C.out(-12, -0.05, 46.2, 0.5, 10, 5.7, AZ); C.out(23, -0.05, 24.2, 0.5, 9.6, 1.6, AZ); for (const u of [-5, 5]) { C.out(u, -0.6, 0.9, 1.6, 0, 10, '#f4f1ea'); C.col(u, -0.6, 0.9, 1.6, 10, -1, true); } C.out(0, -2.6, 13, 5.2, 4.1, 0.4, '#f4f1ea'); C.sign('SHOPPING SOLMAR', { bg: '#1f3f6b', fg: '#ffd27a', neon: true }, -12, -0.42, 13.1, 26, 4.6); C.sign('MERCADO • FARMÁCIA • MODA', { bg: '#1f3f6b', fg: '#ffffff', neon: false }, 20, -0.42, 10.4, 16, 1.2); C.sign('ENTRADA', { bg: '#ffffff', fg: '#1f3f6b' }, 0, -5.3, 4.3, 5, 0.55);
     const neon = (u, v, w, d, y, h, c) => { const [X, Z] = W(u, v); DS.box(C.D.neon, d, h, w, X, Y * 0 + y, Z, 0, c); }; for (const u of [-34, -28, -22, 28.6, 34]) neon(u, -0.32, 0.22, 0.2, 0.4, u > 20 ? 9.4 : 14.6, '#37c8ff'); neon(-12, -0.34, 46, 0.12, 10.05, 0.16, '#ffb52e'); neon(-12, -0.34, 46, 0.12, 15.5, 0.16, '#ffb52e'); neon(0, -5.24, 13, 0.1, 4.1, 0.12, '#ffb52e'); for (const y of [5, 10, 15]) { neon(-U - 0.2, 25, 0.1, 49, y, 0.18, '#37c8ff'); if (y < 12) neon(U + 0.2, 25, 0.1, 49, y, 0.18, '#37c8ff'); neon(0, D + 0.2, 69, 0.1, y, 0.18, '#37c8ff'); }
+    // Dark metal portal, projecting canopy and vertical sunshades.
+    C.out(0,-2.16,15.4,4.3,3.86,.33,'#253543');
+    C.out(0,-4.28,15.4,.065,3.91,.071,'#80e2e2');
+    for(const u of [-35.1,-32.1,-29.1,-26.1,-23.1,-20.1,-17.1,-14.1,14.1,17.1,20.1,23.1,26.1,29.1,32.1,35.1])
+      C.out(u,-.57,.17,.95,1.14,8.35,'#425669');
+    for(const s of [-1,1]){
+      C.out(s*6.1,-1.16,.37,1.8,0,4.08,'#aebac3');
+      C.col(s*6.1,-1.16,.37,1.8,4.08,0,true);
+    }
+    for(let u=-6.5;u<=6.5;u+=1.3)
+      neon(u,-2.26,.74,.25,3.822,.047,'#fff0d4');
     // entrance: sliding doors that open by themselves between fixed panes
     { const q = W(0, 0); G.Portas.correr({ x: q[0], z: q[1], y: Y + y1, w: 4.6, hh: 2.6, h: PI / 2, R: 3.4 }); for (const s of [-1, 1]) { vidro(s * 2.3, 0.02, s * 4.6, 0.02, y1, y1 + 2.6); CI.k.box(s * 2.3, 0.02, 0.07, 0.12, y1, 2.66, 'inox', IX, { noc: 1 }); CI.col(s * 3.45, 0.02, 2.3, 0.1, y1 + 2.7, y1); } CI.k.box(0, 0.02, 9.2, 0.16, y1 + 2.62, 0.14, 'inox', IX, { bot: 1 }); vidro(-4.6, 0.02, 4.6, 0.02, y1 + 2.76, 6.2); CI.col(0, 0.02, 9.2, 0.14, 6.2, y1 + 2.66, true); CI.piso(-4, 4, 0.5, 2.4, y1 + 0.008, 'borracha', '#ffffff', 1); }
 
@@ -39,6 +56,17 @@
     const k = CI.k, tira = (u0, u1, v0, v1, y, c, m = 'granito') => CI.piso(u0, u1, v0, v1, y + 0.012, m, c, 1.4);
     CI.piso(-11.4, 11.4, 0.3, 49.7, y1 + 0.006, 'porcelanato', '#f7f1e6', 0.9); for (const r of cut([-11.4, 11.4, 0.3, 49.7], HA2)) CI.piso(...r, y2 + 0.006, 'porcelanato', '#f6eee0', 1); for (const r of cut([-34.6, 10.9, 0.3, 49.7], HA3)) CI.piso(...r, y3 + 0.006, 'porcelanato', '#f1ece2', 1.1);
     for (const f of [1, 2]) for (const s of [-1, 1]) tira(Math.min(s * 10.7, s * 11.3), Math.max(s * 10.7, s * 11.3), 0.4, 49.6, FY[f], '#c9b9a0'); for (const [a, b, c, d] of [[-8.6, 8.6, 28.6, 29], [-8.6, 8.6, 47.6, 48], [-8.6, -8.2, 29, 47.6], [8.2, 8.6, 29, 47.6]]) for (const f of [1, 2]) tira(a, b, c, d, FY[f], '#b08d5c'); // inlays
+    // Pendant strips and low terrazzo planters leave the atrium circulation clear.
+    for(const u of [-6.6,0,6.6]) for(const v of [10.6,18,25.4]){
+      k.box(u,v,.055,.055,12.74,2.30,'inox','#707f88',{noc:1});
+      k.box(u,v,2.72,.11,12.73,.12,'liso','#b9f7ee',LZ);
+    }
+    for(const u of [-8.4,8.4]) for(const v of [6.5,32.4,42.5]){
+      k.rbox(u,v,1.58,2.8,y1,.51,.14,'marmore','#a5b3bc',{noc:1});
+      k.box(u,v,1.36,2.61,y1+.488,.02,'fosco','#36382d',{noc:1});
+      CI.col(u,v,1.56,2.77,y1+.51,y1);
+      for(const offset of [-.78,0,.78])k.cil(u,v+offset,y1+.51,.37,.03,.54,8,'liso','#52755a');
+    }
     // glass rails: steel cap, white edge with a line of light
     const rail = (u0, v0, u1, v1, y, nu, nv) => { const al = v0 === v1, w = al ? Math.abs(u1 - u0) : 0.06, d = al ? 0.06 : Math.abs(v1 - v0), u = (u0 + u1) / 2, v = (v0 + v1) / 2; if (Math.max(w, d) < 0.05) return; k.box(u, v, w, d, y + 1.04, 0.05, 'inox', IX, { noc: 1, bot: 1 }); k.box(u, v, w + (al ? 0 : 0.02), d + (al ? 0.02 : 0), y, 0.09, 'inox', '#b9bfc4', { noc: 1 }); vidro(u0, v0, u1, v1, y + 0.09, y + 1.04); CI.col(u, v, al ? w : 0.1, al ? 0.1 : d, y + 1.08, y - 0.3); k.box(u + nu * 0.05, v + nv * 0.05, al ? w : 0.1, al ? 0.1 : d, y - 0.42, 0.42, 'laca', '#ffffff', { bot: 1, noc: 1, te: 1.5 }); k.box(u + nu * 0.107, v + nv * 0.107, al ? w : 0.014, al ? 0.014 : d, y - 0.3, 0.05, 'liso', '#ffe2b0', LZ); };
     rail(-9, 9, 9, 9, y2, 0, 1); rail(9, 9, 9, 10.2, y2, -1, 0); rail(E0, 10.2, 9, 10.2, y2, 0, -1); rail(E0, 13.5, E0, 14.3, y2, -1, 0); rail(E0, 17.6, 9, 17.6, y2, 0, 1); rail(9, 17.6, 9, 27, y2, -1, 0); rail(-9, 9, -9, 27, y2, 1, 0); rail(-9, 27, -1.8, 27, y2, 0, -1); rail(1.8, 27, 9, 27, y2, 0, -1);
@@ -70,6 +98,16 @@
     { const K = lv[0], y = PIT; for (const [a, b, c, d, g] of [[-30.2, 4, -30.2, 46], [30.2, 4, 30.2, 46, [[30.4, 37.9, 3.4]]], [-30.2, 3.8, 30.2, 3.8], [-30.2, 46.2, 30.2, 46.2]]) wall(K, a, b, c, d, y, 4.4, '#cfd2d3', g || [], 0.3); K.piso(-30, 30, 4, 46, y + 0.008, 'concreto', '#8f9396', 1.6); for (const v of [4.2, 45.8]) K.box(0, v, 60, 0.05, y + 1, 0.5, '#e8b62e'); for (const u of [-20, -10, 10, 20]) for (const v of [14, 25, 36]) { K.k.box(u, v, 0.7, 0.7, y, 4.4, 'concreto', '#f0f0ec'); K.box(u, v, 0.72, 0.72, y + 0.1, 1.1, '#e8b62e'); K.col(u, v, 0.7, 0.7, 0, y, true); }
       const PS = G.World.parkSpots, bay = (u, v) => { K.box(u, v, 0.1, 5.2, y + 0.012, 0.004, '#f4f4f0'); }; void PS; for (const [v, h] of [[7, 1], [43, -1]]) for (let i = 0; i <= 18; i++) { const u = -27 + i * 3; bay(u, v); if (i < 18 && i % 3 !== 1) { const q = W(u + 1.5, v); SH.vagas.push([q[0], q[1], RY + (h > 0 ? PI : 0), 1]); } } for (let i = 0; i <= 5; i++) for (const s of [-1, 1]) { bay(s * (13 + i * 3) - 0, 20); bay(s * (13 + i * 3), 30.2); if (i < 5 && i % 2) for (const v of [20, 30.2]) { const q = W(s * (14.5 + i * 3), v); SH.vagas.push([q[0], q[1], RY, 1]); } }
       for (const u of [-24, -12, 0, 12, 24]) for (const v of [12.5, 37]) { K.k.box(u, v, 2.4, 0.24, y + 4.1, 0.07, 'liso', '#ffffff', LZ); K.k.luz(u, y + 3.9, v, 2.4, 0); } for (const [u, r] of [[22, 0], [6, 0], [-14, 0]]) { K.box(u, 13.4, 2.4, 0.3, y + 0.013, 0.004, '#ffffff'); K.box(u + 1, 13.4, 0.7, 0.9, y + 0.013, 0.004, '#ffffff', 0.78); void r; } K.sign('ELEVADOR', { bg: '#1f3f6b', fg: '#ffffff' }, 0, 27.3, y + 3.6, 3, 0.6, true); K.sign('SAÍDA ›', { bg: '#1d7a3e', fg: '#ffffff' }, 26, 38.6, y + 3.7, 3, 0.6); }
+    {
+      const K=lv[0], [u0,u1,v0,v1]=deposito;
+      wall(K,u0,v0,u0,v1,PIT,4.34,'#5a6670');
+      wall(K,u1,v0,u1,v1,PIT,4.34,'#5a6670');
+      wall(K,u0,v1,u1,v1,PIT,4.34,'#5a6670');
+      wall(K,u0,v0,u1,v0,PIT,4.34,'#5a6670',[[-26.6,-23.1,3.5]]);
+      K.piso(u0+.13,u1-.13,v0+.13,v1-.13,PIT+.018,'concreto','#536473',1);
+      K.sign('RECEBIMENTO',{bg:'#293947',fg:'#f9c97b',neon:false},(u0+u1)/2,v0-.14,PIT+3.72,5,.42);
+      K.sign('GALERIA TÉCNICA',{bg:'#273749',fg:'#83dcd5',neon:false},-29.9,42.2,PIT+2.3,2.2,.43);
+    }
     // ======================================================= GROUND FLOOR
     { const K = lv[1], y = y1, WI = '#fbfaf6'; K.piso(-34.7, -11.6, 0.3, 49.7, y + 0.006, 'porcelanato', '#f4f6f5', 0.9); lights(K, -34, -12, 2, 49, y + 4.6); K.k.box(-34.72, 25, 0.05, 49.4, y + 3.0, 1.2, 'laca', '#c8281e', { noc: 1, te: 2 }); K.k.box(-23, 49.72, 23, 0.05, y + 3.0, 1.2, 'laca', '#c8281e', { noc: 1, te: 2 });
       const M = LJ.store({ name: 'Supermercado Solmar', y: Y + y, rect: LJ.rect(K, -34.8, -11.6, 0.2, 49.8), K, doorNear: (P) => loc(P.x, P.z)[0] > -13.4 }); const c = '#c8281e';

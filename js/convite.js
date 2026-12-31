@@ -54,6 +54,46 @@
     const tr=G.TransicaoHistoria;
     await tr.troca({origem,personagem:jogador(),destino:tr.gameplayView()});
   }
+  function poseDeSono(ator, base, yaw) {
+    const corpo=ator.c, ossos=ator.B;
+    const rotacao=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,yaw,0,'YXZ'));
+    const lateral=V(1,0,0).applyQuaternion(rotacao);
+    const frente=V(0,0,1).applyQuaternion(rotacao);
+    const comprimento=V(0,1,0).applyQuaternion(rotacao);
+    rotacao.multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),-1.02));
+    function dobra(osso,eixo,angulo) {
+      const b=ossos[osso];
+      if(!b)return;
+      const local=eixo.clone().applyQuaternion(b.parent.getWorldQuaternion(new T.Quaternion()).invert());
+      b.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(local,angulo));
+      b.updateMatrixWorld(true);
+    }
+    return dt=>{
+      corpo.root.visible=true;
+      G.People.playPose(corpo,'idle',.25);
+      corpo.mix.update(dt*.16);
+      corpo.root.position.copy(base);
+      corpo.root.quaternion.copy(rotacao);
+      corpo.root.updateMatrixWorld(true);
+
+      const flexao=lateral.clone().applyAxisAngle(comprimento,-1.02);
+      dobra('LeftUpLeg',flexao,-.56);
+      dobra('LeftLeg',flexao,1.02);
+      dobra('RightUpLeg',flexao,-.48);
+      dobra('RightLeg',flexao,.94);
+      dobra('Spine1',flexao,.12+Math.sin(G.clock*1.65)*.018);
+      dobra('Head',comprimento,.18);
+      ator.ik('R',coord(-5.77,7.67,.67),coord(-6.2,7.6).sub(coord(-5.7,7.6)),1);
+      ator.ik('L',coord(-6.01,7.8,.31),V(0,-1,0),1,V(0,-1,0),lateral);
+      ator.dedos('R',.2);ator.dedos('L',.18);
+
+      ator.inf.fill(0);
+      ator.inf[8]=1.48;
+      ator.inf[10]=-.14;
+      // Reapply after the mixer. Some imported eye meshes share the face weights.
+      for(const [mesh] of ator.velho||[]) mesh.morphTargetInfluences=ator.inf;
+    };
+  }
   let sono;
   async function ligacao() {
     if(S.ocupado) return; S.ocupado=true; salva('ligacao'); objetivo('');
@@ -61,7 +101,7 @@
     try {
       await A.carrega([101,102,103,104,105,106]); E=await preparaElenco();
       const R=E.R, Th=H.theo, K=casa().K, c=new A.Cena();
-      const couch=coord(-5.555,7.6), feet=coord(-5.555,6.77,.644), axis=feet.clone().sub(couch).setY(0).normalize();
+      const couch=coord(-5.555,7.6), feet=coord(-5.41,6.8,.65), axis=feet.clone().sub(couch).setY(0).normalize();
       Th.larga(); Th.caminho=[]; Th.st='some'; poseSono=true; Th.t=1;
       Th.x=couch.x;Th.z=couch.z;Th.y=couch.y;H.solto=true; await E.T.rosto();
       const interior=G.Int.casas.l.find(q=>q.h.id===casa().id); if(interior) interior.tv=1;
@@ -71,14 +111,7 @@
       const tela=new T.Mesh(new T.BoxGeometry(.063,.001,.12),new T.MeshStandardMaterial({color:'#11171d',emissive:'#548fb0',emissiveIntensity:0}));
       tela.position.y=.0076;telefone.add(tela);
       const yaw=Math.atan2(axis.x,axis.z);
-      const dormir=(dt)=>{
-        const tc=Th.c;
-        tc.root.visible=true; G.People.playPose(tc,'idle',dt*.18);tc.mix.update(dt*.18);
-        tc.root.position.copy(feet); tc.root.position.y+=Math.sin(G.clock*1.45)*.004;
-        tc.root.rotation.set(-Math.PI/2,yaw,0,'YXZ');
-        tc.root.updateMatrixWorld(true);
-        E.T.inf[8]=1;
-      };
+      const dormir=poseDeSono(E.T,feet,yaw);
       let pegou=null,tocando=false;
       const orientacao=new T.Quaternion().setFromEuler(new T.Euler(0,Math.PI/2,Math.PI/2)).multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),Math.PI));
       c.depois=[dt=>{
@@ -109,17 +142,18 @@
         const frente=R.dir2mundo([0,-.26,1],V());
         R.pega('R',{alvo:()=>phonePos.clone().add(V(0,.038,0)),dedos:frente,palma:V(0,-1,0),fecha:.1,k:4});
         await s.s(1.23);tocando=false;pegou=s.t;R.ded.R=.44;await s.s(.21);
-        const lado=R.dir2mundo([1,0,0],V());
-        R.pega('R',{alvo:()=>R.frente(.38,-.22,1.1-.95*R.agacha),dedos:V(0,1,0),palma:lado,fecha:.43,k:6,vel:7});
+        const lado=R.dir2mundo([1,0,.15],V());
+        const cotovelo=R.dir2mundo([-.38,-1,.62],V());
+        R.pega('R',{alvo:()=>R.frente(.38,-.22,1.1-.95*R.agacha),dedos:V(0,1,0),palma:lado,polo:cotovelo,fecha:.43,k:6,vel:7});
         s.close(R,{ang:-32,d:1.6,ly:-.19,fov:42});await s.s(1.18);
         R.olha=null;
-        R.pega('R',{alvo:()=>R.cab(V()).add(R.dir2mundo([-.138,-.049,-.05],V()).multiplyScalar(.155)),dedos:V(0,1,0),palma:lado,fecha:.45,vel:5});
+        R.pega('R',{alvo:()=>R.frente(.13,-.205,R.cab(V()).y-R.y-.085),dedos:R.dir2mundo([.18,1,-.12],V()),palma:lado,polo:cotovelo,fecha:.37,vel:4.5});
         tela.material.emissiveIntensity=.04;s.close(R,{ang:-50,d:1.38,ly:-.12,fov:33});await s.s(.78);
         for(const id of [101,102,103,104,105]) { await s.diz(id,{telefone:id===102||id===104});if(id!==105)await s.s(.22); }
         tela.material.emissiveIntensity=.85;parar=sinal(true);await s.s(.35);
-        R.pega('R',{alvo:()=>R.frente(.36,-.15,1.29),dedos:V(0,1,0),palma:R.dir2mundo([0,.4,-1],V()),fecha:.42,vel:5});
+        R.pega('R',{alvo:()=>R.frente(.36,-.15,1.29),dedos:V(0,1,0),palma:R.dir2mundo([.25,.4,-1],V()),polo:cotovelo,fecha:.42,vel:5});
         R.olha=()=>telefone.position;R.exp={cenho:.65};s.close(R,{ang:-12,d:1.28,ly:-.14,fov:39});await s.s(.76);await s.diz(106);await s.s(1.4);
-        const thCam=coord(-7.03,8.78,1.38),thLook=coord(-5.51,7.98,.72);
+        const thCam=coord(-7.02,8.52,1.36),thLook=coord(-5.49,7.88,.74);
         s.linha(thCam,thCam,thLook,null,2.5,32,{tremor:0});await s.s(2.5);
       },async pulou=>{
         R.larga('R');R.agacha=0;Th.st='some';Th.caminho=[];
@@ -130,7 +164,7 @@
       if(c.error) throw c.error;
       salva('roupa'); G.Nivel?.liberaLoja('FIO SOLTO');defineObjetivo();A.titulo('CAPÍTULO 1 · MISSÃO 2','O CONVITE','Vá à Fio Solto',4);
     } catch(e) { console.error('[convite ligação]',e);salva('ligacao');C.fase='aguardando';saiu=false;G.toast('Não foi possível iniciar O Convite. Tente novamente.',4); }
-    finally { parar?.(); if(!sono&&poseSono&&H.theo){ E?.T?.semRosto();H.theo.c.root.rotation.x=0;H.theo.caminho=[];H.theo.st='tv';H.theo.t=1; } if(telefone){G.scene.remove(telefone);telefone.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});} if(E)fimElenco(E);S.ocupado=false; }
+    finally { parar?.(); if(!sono&&poseSono&&H.theo){ E?.T?.semRosto();H.theo.c.root.rotation.set(0,0,0,'XYZ');H.theo.caminho=[];H.theo.st='tv';H.theo.t=1; } if(telefone){G.scene.remove(telefone);telefone.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});} if(E)fimElenco(E);S.ocupado=false; }
   }
   async function encontro() {
     if(S.ocupado) return; S.ocupado=true;salva('encontro');objetivo('');let E,papel;const P=jogador();
@@ -199,48 +233,247 @@
     } catch(e) {console.error('[convite encontro]',e);salva('pier');defineObjetivo();G.toast('Não foi possível iniciar o encontro. Tente novamente.',4);}
     finally {if(papel){G.scene.remove(papel);papel.children[0]?.geometry.dispose();papel.children[0]?.material.dispose();papel.geometry.dispose();papel.material.dispose();}if(E)fimElenco(E);S.ocupado=false;}
   }
-  // The casino model is a solid shell, so the reserved room is an isolated interior,
-  // entered through its existing entrance. Only its own temporary floor and walls are added.
-  const sala = {x:4000,z:4000,y:90, group:null, cols:[], dentro:false};
-  const naSala=(x,z)=>Math.abs(x-sala.x)<4.4&&Math.abs(z-sala.z)<3.4;
-  function montaSala() {
-    if(sala.group)return;
-    const gr=sala.group=new T.Group(), M=(color)=>new T.MeshStandardMaterial({color,roughness:.85});
-    const wall=M('#71645b'),wood=M('#554236'),floor=M('#413c37'),board=M('#292e30'),cloth=M('#6c5544');
-    function box(x,y,z,w,h,d,mat){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(sala.x+x,sala.y+y,sala.z+z);m.castShadow=true;m.receiveShadow=true;gr.add(m);return m;}
-    box(0,-.1,0,8,.2,6,floor);box(0,3.1,0,8,.2,6,wall);
-    box(-4,1.5,0,.2,3,6,wall);box(4,1.5,0,.2,3,6,wall);box(0,1.5,-3,8,3,.2,wall);box(0,1.5,3,8,3,.2,wall);
-    box(0,1.1,2.88,1.15,2.2,.08,wood);box(.42,1.05,2.81,.06,.06,.04,M('#bba165'));
-    box(0,.78,-.35,3,.12,1.35,wood);for(const x of [-1.25,1.25])for(const z of [-.82,.12])box(x,.36,z,.09,.72,.09,wood);
-    for(const x of [-1,0,1]) for(const z of [-1.55,.95]) {box(x,.45,z,.55,.1,.55,cloth);box(x,.86,z+(z<0?-.23:.23),.55,.8,.08,wood);for(const dx of [-.2,.2])for(const dz of [-.2,.2])box(x+dx,.22,z+dz,.05,.44,.05,wood);}
-    box(0,1.7,-2.85,2.8,1.28,.08,board);box(0,1.0,-2.78,2.9,.08,.1,wood);
-    const light=new T.PointLight(0xffd4a2,1.2,11);light.position.set(sala.x,sala.y+2.75,sala.z);gr.add(light);gr.visible=false;G.scene.add(gr);
+  const falasPlano=[
+    [
+      ['V','Sabe o que eu acho bonito nessa cidade? Todo mundo aqui tem um preço. A diferença é que alguns usam uniforme e outros usam gravata.'],
+      ['R','Bonito é o dinheiro cair na minha conta. Que porra é essa toda?'],
+      ['V','Conhece esse sujeito?'],
+      ['R','Já vi a cara dele na televisão. Empresário, não é?'],
+      ['V','Empresário exemplar. Patrocina evento beneficente, doa dinheiro pra hospital, aparece sorrindo com prefeito… E financia metade da droga que circula nas ruas de Solmar.'],
+      ['R','Então por que o amigo de farda aí não prende ele?'],
+      ['P','Você faz muita pergunta pra quem veio procurar serviço.'],
+      ['R','E você fala pouca coisa pra quem recebe salário pra prender bandido.'],
+      ['V','Gostei de você.']
+    ],[
+      ['V','Quinta-feira à noite chega um carregamento. A mercadoria entra por baixo do shopping. Junto dela, vem o dinheiro que movimenta essa operação.'],
+      ['R','Quanto dinheiro?'],
+      ['V','O suficiente pra você nunca mais reclamar daquele carro.'],
+      ['R','Tá. E qual é a parte que você ainda não me contou?'],
+      ['V','A parte em que o dono não pode chamar a polícia sem explicar de onde veio o dinheiro.'],
+      ['R','Ah, então é por isso que tem um policial dentro dessa sala. Que cidade maravilhosa.'],
+      ['P','Acabou a gracinha?'],
+      ['R','Por enquanto.'],
+      ['V','A mercadoria não me interessa. Quero o dinheiro e uma maleta de documentos. O resto fica onde está.']
+    ],[
+      ['V','Existem duas maneiras de chegar lá embaixo. Pelo próprio shopping ou pelas galerias antigas do esgoto que passam sob o prédio.'],
+      ['R','Shopping ou esgoto? Nossa, que escolha do caralho.'],
+      ['V','Pelo shopping vocês vão ter que lidar com gente. Pelo esgoto, com um caminho que nem eu conheço inteiro.'],
+      ['R','E quando você diz vocês…'],
+      ['V','Duas pessoas, Ravi. Como combinamos.'],
+      ['R','Meu irmão tá fora.'],
+      ['V','Então arruma alguém. Quinta-feira não muda de dia porque você tem problema de família.']
+    ],[
+      ['R','Por que você tem uma foto do meu irmão?'],
+      ['V','Porque eu gosto de saber com quem estou trabalhando.'],
+      ['R','Escuta bem. Se acontecer alguma coisa com ele, não vai existir dinheiro nessa cidade que resolva o teu problema.'],
+      ['V','Quinta-feira, então.'],
+      ['P','E se ele descobrir?'],
+      ['V','Até lá, ele já vai estar envolvido demais.']
+    ]
+  ];
+
+  function papeisPlano(gr,pos,angulo) {
+    const cn=G.cv(1024,420),ctx=cn.getContext('2d');
+    function foto(x,y,w,h,grupo){
+      ctx.fillStyle='#e9dabc';ctx.fillRect(x,y,w,h);
+      ctx.fillStyle='#645e68';ctx.fillRect(x+6,y+6,w-12,h-24);
+      for(let i=0;i<grupo;i++){
+        const px=x+w*(i+1)/(grupo+1);
+        ctx.fillStyle=['#47313e','#233446','#4b4444'][i];
+        ctx.fillRect(px-19,y+h*.46,38,h*.4);
+        ctx.fillStyle=['#ad806a','#d3a38a','#78544d'][i];
+        ctx.beginPath();ctx.ellipse(px,y+h*.4,11,16,0,0,Math.PI*2);ctx.fill();
+      }
+    }
+    function planta(rotas){
+      ctx.fillStyle='#242d34';ctx.fillRect(0,0,cn.width,cn.height);
+      ctx.fillStyle='#e5d9b9';ctx.font='bold 36px system-ui';ctx.fillText('SHOPPING · SUBSOLO',64,68);
+      const planta=G.Shopping.planta;
+      const px=u=>85+(u+31)*8.1, py=v=>110+(v+6)*5.3;
+      const ret=([u0,u1,v0,v1],fill)=>ctx[fill?'fillRect':'strokeRect'](px(u0),py(v0),px(u1)-px(u0),py(v1)-py(v0));
+      ctx.strokeStyle='#91a6a8';ctx.lineWidth=3;
+      for(const parte of [planta.garagem,planta.elevador,planta.rampa,planta.patamar,planta.deposito])ret(parte,false);
+      ctx.fillStyle='#91a6a8';
+      for(const [u,v] of planta.pilares)ctx.fillRect(px(u)-4,py(v)-4,8,8);
+      ctx.fillStyle='#f5cd68';ret(planta.deposito,true);
+      ctx.font='16px system-ui';ctx.fillStyle='#e5d9b9';
+      ctx.fillText('RAMPA',px(31),py(0)-5);
+      ctx.fillText('ELEVADOR',px(3),py(24));
+      ctx.fillText('RECEBIMENTO',px(-30),py(48));
+      foto(728,76,220,128,1);foto(715,223,245,135,3);
+      ctx.fillStyle='#d7c8a4';ctx.font='19px system-ui';ctx.fillText('PROPRIETÁRIO',739,222);ctx.fillText('EVENTO BENEFICENTE',723,387);
+      if(rotas)for(const [nome,cor,pontos,alturaLegenda] of [
+        ['SHOPPING','#ecb85c',[[0,26],[0,34],[-16,34],[-24,37],[-24,42]],102],
+        ['GALERIAS','#5ed8da',[[-33,42.2],G.Shopping.planta.galeria,[-27,42.2]],403]
+      ]){
+        ctx.strokeStyle=cor;ctx.lineWidth=7;ctx.beginPath();
+        pontos.forEach(([u,v],i)=>i?ctx.lineTo(px(u),py(v)):ctx.moveTo(px(u),py(v)));ctx.stroke();
+        ctx.fillStyle=cor;ctx.fillText(nome,69,alturaLegenda);
+      }
+    }
+    function folha(canvas,w,h){
+      const mapa=new T.CanvasTexture(canvas);mapa.encoding=T.sRGBEncoding;
+      const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:mapa,roughness:.9}));
+      gr.add(mesh);return mesh;
+    }
+    planta(false);
+    const lousa=folha(cn,6.35,1.86);
+    lousa.position.copy(pos(0,2.34,-53.251));lousa.rotation.y=angulo;
+    for(const [x,z,quantidade,tag] of [[-2,-49.18,3,'EVENTO'],[-1.5,-49.42,1,'PROPRIETÁRIO'],[.45,-49.35,0,'CARREGAMENTO']]){
+      const cv=G.cv(256,160),c=cv.getContext('2d');
+      c.fillStyle='#e5dcc5';c.fillRect(0,0,256,160);c.fillStyle='#65646a';c.fillRect(7,7,242,124);
+      if(quantidade){
+        for(let i=0;i<quantidade;i++){
+          const px=256*(i+1)/(quantidade+1);
+          c.fillStyle='#363c4d';c.fillRect(px-21,62,42,61);
+          c.fillStyle='#bc9480';c.beginPath();c.ellipse(px,49,15,21,0,0,Math.PI*2);c.fill();
+        }
+      }else{
+        c.fillStyle='#b5b5ae';c.fillRect(29,43,139,53);c.fillRect(167,65,61,31);
+        c.fillStyle='#282a30';for(const bx of [55,144,206]){c.beginPath();c.arc(bx,101,12,0,Math.PI*2);c.fill();}
+      }
+      c.font='14px system-ui';c.fillStyle='#25282c';c.fillText(tag,12,152);
+      const m=folha(cv,.35,.22);m.position.copy(pos(x,.897,z));m.rotation.set(-Math.PI/2,angulo,0,'YXZ');
+    }
+    return {lousa,rotas(){planta(true);lousa.material.map.needsUpdate=true;},folha};
   }
-  function paredesSala(on) {
-    if(!on){G.delCols(sala.cols);sala.cols=[];return;}
-    const x=sala.x,z=sala.z,y=sala.y;
-    sala.cols.push(G.addCol(x-1.51,x+1.51,z-1.85,z+1.24,y+.93,false,y-.1));
-    for(const [x0,x1,z0,z1] of [[x-4.2,x-3.9,z-3.1,z+3.1],[x+3.9,x+4.2,z-3.1,z+3.1],[x-4.1,x+4.1,z-3.2,z-2.9],[x-4.1,x+4.1,z+2.9,z+3.2]])sala.cols.push(G.addCol(x0,x1,z0,z1,y+3,true,y-.2));
+
+  async function planoCassino() {
+    if(S.ocupado || C.fase!=='endereco')return;
+    S.ocupado=true;
+    const cassino=G.Cassino, P=jogador(), cena=new A.Cena();
+    const angulo=cassino.porta.h;
+    const pos=(x,y,z)=>{const p=cassino.mundo(x,z);return V(p.x,cassino.y+y,p.z);};
+    const grupo=new T.Group();G.scene.add(grupo);
+    let E,envelope,dono=null,imagemTheo;
+    try{
+      const entradas=falasPlano.flat();
+      const ids=new Map(entradas.map((linha,index)=>[linha,201+index]));
+      const prontas=entradas.map(linha=>ids.get(linha)).filter(id=>window.FALAS1[id]);
+      await A.carrega(prontas);
+      E=await preparaElenco();
+      const {R,V:Valter,P:Pol}=E;
+      const poe=(a,x,z,h)=>{const p=pos(x,0,z);a.poe(p.x,p.z,h,p.y);};
+      const rota=(...pontos)=>pontos.map(([x,z])=>{const p=pos(x,0,z);return [p.x,p.z];});
+      const volta=(a,h)=>a.anda([[a.x,a.z]],h,1);
+      const aponta=()=>pos(1.7,2.12,-53);
+      const objetos=papeisPlano(grupo,pos,angulo);
+      envelope=A.envelope();grupo.add(envelope);envelope.visible=false;
+      const foto=G.cv(240,160),f=foto.getContext('2d');
+      f.fillStyle='#d9ccab';f.fillRect(0,0,240,160);
+      f.fillStyle='#363950';f.fillRect(7,7,226,127);
+      f.fillStyle='#42b7ef';f.fillRect(19,34,201,6);
+      f.fillStyle='#203e69';f.fillRect(94,66,47,59);
+      f.fillStyle='#c49071';f.beginPath();f.ellipse(117,58,13,18,0,0,Math.PI*2);f.fill();
+      f.fillStyle='#161922';f.fillRect(102,40,29,10);
+      f.font='13px system-ui';f.fillText('CASSINO DOURADO',10,151);
+      imagemTheo=objetos.folha(foto,.143,.096);imagemTheo.visible=false;
+      R.poe(P.x,P.z,angulo+Math.PI,P.y);
+      poe(Valter,2.45,-51.8,angulo+Math.PI);
+      poe(Pol,-1.3,-44.65,angulo);
+      cena.ator(R,Valter,Pol);
+      cena.depois=[()=>{
+        if(!dono)return;
+        A.naMao(envelope,dono,'R',{f:.006,n:.029,pende:true,rx:-.18});
+        imagemTheo.position.copy(envelope.position).add(V(0,.038,.013));
+        imagemTheo.quaternion.copy(envelope.quaternion);
+      }];
+      const enquadra=(s,eye,alvo,fov=36)=>s.linha(eye,eye.clone(),alvo,null,2.6,fov,{tremor:0});
+      const fala=async(s,linha,close=true)=>{
+        const [quem,texto]=linha, id=ids.get(linha);
+        const a=E[quem], gravada=window.FALAS1[id];
+        const dur=gravada?.[2]||Math.max(2.4,texto.split(/\s+/).length*.39+.72);
+        if(close)s.close(a,{ang:quem==='R'?-26:23,d:1.35,ly:-.1,fov:35});
+        a.gesto('aberta',Math.min(2.4,dur),quem==='V'?'L':'R');
+        if(gravada)await s.diz(id,{sala:true});
+        else{A.legenda(texto,quem);await s.s(dur);A.legenda('');}
+        await s.s(.42);
+      };
+      await cena.roda(async s=>{
+        R.anda(rota([-3.9,-47.25],[-3.85,-50.15]),angulo+1.8,1.48);
+        Pol.olha=()=>pos(0,1.25,-43);
+        s.linha(pos(-.3,1.68,-43.56),pos(-2.32,1.63,-46.05),pos(1.7,1.72,-51.4),null,4.5,49,{tremor:0});
+        await s.s(1.05);G.Portas.fecha(cassino.porta);
+        await s.ate(()=>!R.andando,7);
+        Valter.olha=()=>R.cab(V());R.olha=()=>Valter.cab(V());Pol.olha=()=>R.cab(V());
+        volta(Valter,angulo-1.26);
+        await fala(s,falasPlano[0][0],false);
+        await fala(s,falasPlano[0][1]);
+        Valter.pega('R',{alvo:aponta,fecha:.12,k:5});
+        enquadra(s,pos(2.3,2.15,-50.65),pos(1.7,2.23,-53.24),32);
+        await fala(s,falasPlano[0][2],false);Valter.larga('R');
+        for(const trecho of falasPlano[0].slice(3))await fala(s,trecho);
+        enquadra(s,pos(.25,2.5,-48.38),pos(-.34,.9,-49.39),34);
+        await s.s(1.15);
+        await fala(s,falasPlano[1][0],false);
+        for(const trecho of falasPlano[1].slice(1))await fala(s,trecho);
+        objetos.rotas();
+        enquadra(s,pos(-2.35,2.2,-48.3),pos(0,2.13,-53),45);
+        await fala(s,falasPlano[2][0],false);
+        for(const trecho of falasPlano[2].slice(1))await fala(s,trecho);
+
+        R.anda(rota([-2.5,-51.62],[-.92,-51.68]),angulo+Math.PI/2,1.28);
+        Valter.anda(rota([.26,-51.75]),angulo-Math.PI/2,1.16);
+        await s.ate(()=>!R.andando&&!Valter.andando,6);
+        dono=Valter;const meio=pos(-.33,1.13,-51.54);
+        Valter.pega('R',{alvo:meio,k:5,fecha:.38});await s.s(.55);
+        R.pega('R',{alvo:meio.clone().add(V(0,-.035,0)),k:5,fecha:.35});
+        enquadra(s,pos(-.3,1.38,-50.67),meio,36);
+        await s.s(.78);dono=R;Valter.larga('R');
+        R.pega('R',{alvo:()=>R.frente(.27,-.14,1.23),fecha:.37});
+        R.olha=()=>envelope.position;await s.s(.65);imagemTheo.visible=true;
+        await fala(s,falasPlano[3][0],false);
+        imagemTheo.visible=false;R.olha=()=>Valter.cab(V());
+        await fala(s,falasPlano[3][1]);
+        await fala(s,falasPlano[3][2]);await s.s(2);
+        await fala(s,falasPlano[3][3]);
+        envelope.visible=false;dono=null;R.larga('R');
+        R.anda(rota([-3.8,-51.55],[-3.8,-46.4],[0,-44.6],[0,-41.5]),angulo,1.65);
+        enquadra(s,pos(2.7,1.62,-50.9),pos(-.62,1.37,-45.4),42);
+        await s.ate(()=>Math.hypot(R.x-cassino.porta.x,R.z-cassino.porta.z)<2.2,9);
+        G.Portas.abre(cassino.porta,R.x,R.z);
+        await s.ate(()=>!R.andando,6);R.on=false;G.Portas.fecha(cassino.porta);
+        Pol.olha=()=>Valter.cab(V());Valter.olha=()=>Pol.cab(V());
+        await fala(s,falasPlano[3][4]);await fala(s,falasPlano[3][5]);await s.s(1.4);
+      },async()=>{
+        A.legenda('');
+        fimElenco(E);
+        if(!cena.error){const p=pos(0,0,-41.2);S.poeP(p.x,p.z,angulo);}
+      },{ajustaCamera,escurece:true});
+      if(cena.error)throw cena.error;
+      S.sv.feito.m2 ||= Date.now();
+      delete dados().fase;C.fase=null;
+      S.grava();G.saveGame?.();objetivo('');
+      A.titulo('MISSÃO CONCLUÍDA','O CONVITE','',4);
+    }catch(error){
+      console.error('[convite plano]',error);
+      G.toast('O briefing foi interrompido. Volte à sala para tentar de novo.',4);
+      const p=pos(0,0,-41.2);S.poeP(p.x,p.z,angulo);
+    }finally{
+      if(E)fimElenco(E);
+      G.scene.remove(grupo);
+      grupo.traverse(m=>{if(m.isMesh){m.material.map?.dispose();m.material.dispose();m.geometry.dispose();}});
+      S.ocupado=false;
+    }
   }
-  async function entraSala() {
-    if(S.ocupado||sala.dentro||jogador().vehicle||(!S.sv.feito.m2&&(C.fase!=='endereco'||G.Bodies.hero!=='moreno')))return;S.ocupado=true;const P=jogador();
-    try {
-      G.saveGame?.();salva('sala');A.fade(1);await S.espera(400);montaSala();sala.dentro=true;C.dentroSala=true;sala.group.visible=true;paredesSala(true);
-      const ground=G.ground,stand=G.standY;sala.restore=()=>{G.ground=ground;G.standY=stand;};
-      G.ground=(x,z)=>sala.dentro&&naSala(x,z)?sala.y:ground(x,z);
-      G.standY=(x,z,y,step)=>sala.dentro&&naSala(x,z)?sala.y:stand(x,z,y,step);
-      G.travelling=true;S.poeP(sala.x,sala.z+1.8,Math.PI);G.GPS?.clear();S.obj('');
-      S.sv.feito.m2 ||= Date.now();delete dados().fase;C.fase=null;S.grava();G.saveGame?.();
-      A.fade(0);A.titulo('MISSÃO CONCLUÍDA','O CONVITE','',4);
-    } catch(e) {console.error('[convite sala]',e); if(sala.dentro){sala.dentro=C.dentroSala=false;if(sala.group)sala.group.visible=false;paredesSala(false);sala.restore?.();G.travelling=false;const p=destinoCasino();S.poeP(p[0],p[1],site('cassino')?.h||0);} salva('endereco');G.toast('Não foi possível abrir a sala.',3);A.fade(0);}
-    finally {S.ocupado=false;}
+
+  function verificaSala(P) {
+    const cassino=G.Cassino;
+    if (!cassino || P.vehicle) return;
+    const local=cassino.local(P);
+    if (local.z < -43.6 && local.z > -53.2 && Math.abs(local.x)<7.65 &&
+        Math.abs(P.y-cassino.y)<1.6) {
+      if (G.GPS.dest) G.GPS.clear();
+      S.obj('');
+      planoCassino();
+    } else if(local.z < -10.55 && local.z > -43.6 && Math.abs(local.x)<26) {
+      if(G.GPS.dest)G.GPS.clear();
+      S.obj('Atravesse o salão e abra a porta da sala reservada');
+    } else {
+      S.obj('Vá ao Cassino Dourado e entre no salão');
+    }
   }
-  async function saiSala() {
-    if(!sala.dentro||S.ocupado)return;S.ocupado=true;
-    try {A.fade(1);await S.espera(400);sala.dentro=C.dentroSala=false;sala.group.visible=false;paredesSala(false);sala.restore?.();G.travelling=false;const p=destinoCasino();S.poeP(p[0],p[1],site('cassino')?.h||0);G.saveGame?.();A.fade(0);}
-    finally {S.ocupado=false;}
-  }
-  C.entraSala=entraSala; C.saiSala=saiSala;
+
   function estacionou(dest, raio) {
     const v=H.carro;
     return !!(dest&&v&&!v.burnt&&!v.hidden&&jogador().vehicle===v&&
@@ -277,11 +510,9 @@
         registraParada('pierCarro');G.GPS.clear();
       }
       if(dados().pierCarro)caminhada();
-    }else{
-      const p=destinoCasino();
-      S.obj(p&&!P.vehicle&&Math.hypot(P.x-p[0],P.z-p[1])<5?'Entre na sala reservada no cassino':'Vá ao endereço indicado por Valter');
-    }
+    }else verificaSala(P);
   }
+
   function registraParada(chave) {
     const v=H.carro, d=dados();
     d[chave]=true;
@@ -307,16 +538,7 @@
     defineObjetivo();
   }
   let saiu=false, relogio=0, retomado=false, iniciando=false;
-  G.register({name:'convite',init(){
-    const p=destinoCasino();
-    if(p)G.Places.spots.push({
-      x:p[0],z:p[1],r:3,label:'ENTRAR NA SALA RESERVADA',pri:2,
-      on:()=>!sala.dentro&&!S.ocupado&&((C.fase==='endereco'&&G.Bodies.hero==='moreno')||!!S.sv.feito.m2),
-      act:entraSala
-    });
-    G.Places.spots.push({x:sala.x,z:sala.z+2.45,y:sala.y,r:1.1,label:'SAIR DA SALA',
-      pri:3,on:()=>sala.dentro&&!S.ocupado,act:saiSala});
-  },update(dt){
+  G.register({name:'convite',update(dt){
     const P=jogador(), h=casa(); if(!P||!h?.K||!document.body.classList.contains('playing')) return;
     if(sono){
       if(S.est||Math.hypot(P.x-sono.Th.x,P.z-sono.Th.z)>65){
